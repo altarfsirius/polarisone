@@ -653,7 +653,7 @@ const DB={
    OPTION LISTS (admins can add more values in Admin → Master Data)
    ===================================================================== */
 const OPT={
- status:['Not Started','In Progress','On Hold','Completed','Cancelled'],
+ status:['Not Started','In Progress','On Hold','Deferred','Completed','Verified','Closed','Cancelled'],
  priority:['Low','Medium','High','Critical'],
  actType:['Project','Routine','Meeting','Learning','Admin','Personal','Family','Ibadah','Trading','Other'],
  horizon:['Annual','Semi-Annual','Quarterly','Monthly','Weekly'],
@@ -830,8 +830,8 @@ MOD.activities={t:'activities',one:'Activity',many:'Activities',main:'name',sort
   F('completed_on','Completed on','date','The day it was finished. Leave empty for today. Pick an earlier day to back-date the completion.',{when:{k:'status',in:['Completed']}})
  ],cols:['code','name','portfolio_id','status','priority','_flags','planned_finish','progress'],filters:['status','priority','portfolio_id','type'],
  before(d,o){if(!d.code)d.code=o&&o.code||nextCode('ACT','activities');
-   if(d.status==='Completed'){d.progress=100;d.completed_on=d.completed_on||(o&&o.completed_on)||todayS();if(d.completed_on>todayS())d.completed_on=todayS()}else{d.completed_on=null}},
- after(r,o){if(o&&r.recurrence&&r.recurrence!=='None'&&o.status!=='Completed'&&r.status==='Completed')setTimeout(()=>offerNext(r),300)}};
+   if(isDone(d.status)){d.progress=100;d.completed_on=d.completed_on||(o&&o.completed_on)||todayS();if(d.completed_on>todayS())d.completed_on=todayS()}else{d.completed_on=null}},
+ after(r,o){if(o&&r.recurrence&&r.recurrence!=='None'&&!isDone(o.status)&&isDone(r.status))setTimeout(()=>offerNext(r),300)}};
 
 MOD.daily_actions={t:'daily_actions',one:'Daily Action',many:'Daily Actions',main:'title',sort:['action_date','desc'],
  fields:[
@@ -855,7 +855,7 @@ MOD.daily_actions={t:'daily_actions',one:'Daily Action',many:'Daily Actions',mai
   F('lesson_learned','Lesson learned','textarea','What would you do differently next time?',{wide:1,rows:2})
  ],cols:['action_date','title','time_cat','start_time','status','progress'],filters:['status','time_cat'],
  before(d,o){if(d.planned_min==null&&d.start_time&&d.end_time){const m=mins(d.end_time)-mins(d.start_time);if(m>0)d.planned_min=m}
-   if(d.status==='Completed'){d.progress=100;if(d.actual_min==null&&d.planned_min!=null)d.actual_min=d.planned_min}}};
+   if(isDone(d.status)){d.progress=100;if(d.actual_min==null&&d.planned_min!=null)d.actual_min=d.planned_min}}};
 
 MOD.evidence={t:'evidence',one:'Evidence',many:'Evidence',main:'title',sort:['evidence_date','desc'],
  fields:[
@@ -1531,8 +1531,9 @@ function refLabel(t,id){const r=byId(t,id);return r?labelOf(t,r):'—'}
 function opts(key){const base=OPT[key]||[];if(base.length&&Array.isArray(base[0]))return base;const extra=(D().master_data||[]).filter(r=>r.category===key&&r.active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order)).map(r=>r.value);return [...base,...extra.filter(x=>!base.includes(x))]}
 function optList(f){let o=f.opts;if(o==='@masterlists')return MASTER_LISTS;if(typeof o==='string')o=opts(o);return (o||[]).map(x=>Array.isArray(x)?x:[x,x])}
 function nextCode(prefix,table){const y=new Date().getFullYear(),rows=D()[table]||[],w=prefix==='PRJ'?3:5;let n=rows.length+1,c;do{c=`${prefix}-${y}-${String(n).padStart(w,'0')}`;n++}while(rows.some(r=>r.code===c));return c}
-const isClosed=a=>a.status==='Completed'||a.status==='Cancelled';
-const pOf=a=>a.status==='Completed'?100:num(a.progress);
+const DONE_ST=['Completed','Verified','Closed'];const isDone=st=>DONE_ST.includes(st);
+const isClosed=a=>isDone(a.status)||a.status==='Cancelled';
+const pOf=a=>isDone(a.status)?100:num(a.progress);
 function avgProg(list){const l=list.filter(a=>a.status!=='Cancelled');return l.length?Math.round(avg(l.map(pOf))):null}
 function goalProgress(g,depth=0){if(depth>6)return num(g.progress);const kids=D().goals.filter(x=>x.parent_id===g.id),acts=D().activities.filter(a=>a.goal_id===g.id&&a.status!=='Cancelled');const parts=[...kids.map(k=>goalProgress(k,depth+1)),...acts.map(pOf)];return parts.length?Math.round(avg(parts)):num(g.progress)}
 function projectProgress(p){const v=avgProg(D().activities.filter(a=>a.project_id===p.id));return v==null?num(p.progress):v}
@@ -1874,18 +1875,18 @@ function attention(){
 function weeklyCounts(n){const t=todayS(),w0=weekStart(t),labels=[],a=[],d=[];
   for(let i=n-1;i>=0;i--){const ws=addD(w0,-7*i),we=addD(ws,6);labels.push(fmtS(ws));
     a.push(FD('activities').filter(x=>x.completed_on&&x.completed_on>=ws&&x.completed_on<=we).length);
-    d.push(FD('daily_actions').filter(x=>x.status==='Completed'&&!isLight(x)&&x.action_date>=ws&&x.action_date<=we).length)}
+    d.push(FD('daily_actions').filter(x=>isDone(x.status)&&!isLight(x)&&x.action_date>=ws&&x.action_date<=we).length)}
   return {labels,a,d}}
 function peakHours(){const m={};(D().daily_actions||[]).filter(x=>x.energy&&x.start_time).forEach(x=>{const h=+tm(x.start_time).slice(0,2);(m[h]=m[h]||[]).push(+x.energy)});
   return Object.keys(m).map(h=>({h:+h,avg:avg(m[h]),n:m[h].length})).sort((a,b)=>a.h-b.h)}
 function bestHour(){const p=peakHours().filter(x=>x.n>=2).sort((a,b)=>b.avg-a.avg||b.n-a.n);return p[0]||null}
 
 VIEWS['dashboard/overview']=()=>{
-  const t=todayS(),A=FD('activities'),all=A.filter(a=>a.status!=='Cancelled'),open=all.filter(a=>a.status!=='Completed');
+  const t=todayS(),A=FD('activities'),all=A.filter(a=>a.status!=='Cancelled'),open=all.filter(a=>!isDone(a.status));
   const done=all.length-open.length,overdue=open.filter(a=>a.planned_finish&&a.planned_finish<t).length;
   const due7=open.filter(a=>a.planned_finish&&a.planned_finish>=t&&diffD(a.planned_finish,t)<=7).length;
   const est=sum(all.map(a=>a.est_hours)),act=sum(all.map(a=>a.actual_hours));
-  const todays=FD('daily_actions').filter(x=>x.action_date===t&&!isLight(x)),tdone=todays.filter(x=>x.status==='Completed').length;
+  const todays=FD('daily_actions').filter(x=>x.action_date===t&&!isLight(x)),tdone=todays.filter(x=>isDone(x.status)).length;
   const tpct=todays.length?Math.round(tdone/todays.length*100):0;
   const hr=new Date().getHours(),first=String(S.profile.full_name||'').split(' ')[0]||'there',d0=new Date();
   /* finished actions are not listed: what is left is what comes next */
@@ -1894,7 +1895,7 @@ VIEWS['dashboard/overview']=()=>{
   const hero=`<div class="card" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;border-top:4px solid var(--brand)">
     <div style="flex:1;min-width:260px"><div class="sm mut">${DOW[d0.getDay()]}, ${fmtD(ymd(d0))}</div>
     <h2 style="font:700 28px var(--serif);letter-spacing:-.02em;margin:2px 0 10px">${hr<11?'Good morning':hr<15?'Good afternoon':'Good evening'}, ${esc(first)}</h2>
-    ${todays.length?`<p class="ink2" style="margin-bottom:8px">${tdone} of ${todays.length} daily actions done.${!openT.length?' Everything planned for today is done. Plan tomorrow tonight.':topShow.length?' Focus on:':''}</p><div class="list">${topShow.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${x.status==='Completed'?ic('check',16):ic('target',16)}<span class="t" style="${x.status==='Completed'?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</span><span class="sm mut">${tm(x.start_time)}</span></div>`).join('')}</div>`:`<p class="ink2">Nothing planned for today yet. Pick your Top 3 and block time for them.</p>`}
+    ${todays.length?`<p class="ink2" style="margin-bottom:8px">${tdone} of ${todays.length} daily actions done.${!openT.length?' Everything planned for today is done. Plan tomorrow tonight.':topShow.length?' Focus on:':''}</p><div class="list">${topShow.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${isDone(x.status)?ic('check',16):ic('target',16)}<span class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</span><span class="sm mut">${tm(x.start_time)}</span></div>`).join('')}</div>`:`<p class="ink2">Nothing planned for today yet. Pick your Top 3 and block time for them.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn p" data-act="go" data-p="execute" data-s="daily">${ic('bolt')} Open today</button><button class="btn" data-act="quick" data-k="activities">${ic('plus')} New activity</button><button class="btn hl" data-act="dayguide">${ic('book')} Daily Activity Guide</button><button class="btn" data-act="go" data-p="toolkit" data-s="daily" title="Daily Playbook, Eisenhower Matrix, Weekly Rhythm, 20 Time Tips, Focus &amp; Energy, Time &amp; Priority, Goals &amp; Planning">${ic('tool')} Productivity Toolkit</button><button class="btn" data-act="prdopen" title="Read the text of a PDF or a picture, with OCR for scans. Nothing leaves this device.">${ic('up')} Read PDF / picture (OCR)</button></div>${typeof dgNowLabel==='function'?`<p class="xs mut" style="margin-top:6px">${esc(dgNowLabel())}</p>`:''}</div>
     <div class="hero-ring" style="text-align:center;margin-right:12px">${ring(tpct,120)}<div class="sm mut" style="margin-top:6px">Today's progress</div></div></div>`;
   const stats=`<div class="g g6 mt">${ovS('all',stat('Activities',all.length,'in all plans'))}${ovS('prog',stat('In progress',A.filter(a=>a.status==='In Progress').length,'being worked on','blue'))}${ovS('done',stat('Completed',all.length?Math.round(done/all.length*100)+'%':'—',done+' of '+all.length,'green'))}${ovS('over',stat('Overdue',overdue,'past planned finish',overdue?'red':''))}${stat('Due in 7 days',due7,'open and close to deadline',due7?'amber':'')}${stat('Hours',fmtN(act,0)+' / '+fmtN(est,0),'actual vs planned')}</div>`;
@@ -1903,7 +1904,7 @@ VIEWS['dashboard/overview']=()=>{
   const attHtml=att.length?`<div class="list">${att.map(i=>`<div class="item" data-act="open" data-k="${i.k}" data-id="${i.id}"><div style="flex:1;min-width:0"><div class="t" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.title)}</div><div class="sm mut">${esc(i.meta)}</div></div><div class="row" style="gap:4px;flex:none">${i.flags.map(f=>badge(f[0],f[1])).join('')}</div></div>`).join('')}</div>`:`<div class="empty-mini">Nothing is critical or urgent right now.</div>`;
   const row2=`<div class="g g21 mt"><div class="card"><div class="ch"><h3>Needs attention</h3><span class="badge b-red">Critical</span><span class="badge b-orange">Urgent</span><span class="badge b-amber">Highlight</span><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="activities">All activities</button></div>${attHtml}</div><div class="card"><div class="ch"><h3>Progress status</h3></div>${statusPie}</div></div>`;
   const w0=addD(weekStart(t),-7),w1=addD(w0,56);let tl=[];
-  FD('projects').filter(p=>p.start_date&&p.end_date&&p.status!=='Completed'&&p.status!=='Cancelled'&&p.end_date>=w0&&p.start_date<=w1).slice(0,4).forEach(p=>tl.push({label:p.name,start:p.start_date,end:p.end_date,color:'#12263A',pct:projectProgress(p),act:`data-act="open" data-k="projects" data-id="${p.id}"`}));
+  FD('projects').filter(p=>p.start_date&&p.end_date&&!isDone(p.status)&&p.status!=='Cancelled'&&p.end_date>=w0&&p.start_date<=w1).slice(0,4).forEach(p=>tl.push({label:p.name,start:p.start_date,end:p.end_date,color:'#12263A',pct:projectProgress(p),act:`data-act="open" data-k="projects" data-id="${p.id}"`}));
   open.filter(a=>a.planned_start&&a.planned_finish&&a.planned_finish>=w0&&a.planned_start<=w1).sort((a,b)=>flagRank(b)-flagRank(a)||a.planned_finish.localeCompare(b.planned_finish)).slice(0,10).forEach(a=>tl.push({label:a.name,start:a.planned_start,end:a.planned_finish,color:flags(a).some(f=>f[0]==='Overdue')?'#D64545':STATUS_COLOR[a.status]||'#94A3B8',pct:pOf(a),act:`data-act="open" data-k="activities" data-id="${a.id}"`}));
   const row3=`<div class="card mt"><div class="ch"><h3>Timeline</h3><span class="sm mut">8 weeks · red line = today · dark bars = projects · lighter part = done</span></div>${gantt(tl,w0,w1)}</div>`;
   const focused=focusId()!=='all';
@@ -2013,7 +2014,7 @@ VIEWS['execute/activities']=()=>{
   const fs=S.f.activities;
   const filt=['status','priority','portfolio_id'].filter(k=>k!=='status').map(k=>{const f=MOD.activities.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="activities" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(MOD.activities,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],36))}</option>`).join('')}</select>`}).join('');
   return `<div class="toolbar noprint"><input class="in search" id="q-activities" data-input="q" data-k="activities" placeholder="Search activities…" value="${esc(fs.q||'')}">${filt}${ordSel('activities',MOD.activities,{})}<span class="sp"></span>${tog}${backBtn('activities')}<button class="btn p" data-act="new" data-k="activities">${ic('plus')} New activity</button></div>
-  <div class="board">${cols.map(c=>{const items=rows.filter(a=>a.status===c).sort(ordCmp('activities')||((a,b)=>flagRank(b)-flagRank(a)||String(a.planned_finish).localeCompare(String(b.planned_finish)))),fold=c==='Completed'&&!S.ui.boardDone;
+  <div class="board">${cols.map(c=>{const items=rows.filter(a=>stCol(a.status)===c).sort(ordCmp('activities')||((a,b)=>flagRank(b)-flagRank(a)||String(a.planned_finish).localeCompare(String(b.planned_finish)))),fold=c==='Completed'&&!S.ui.boardDone;
    return `<div class="col"><h3 class="row" style="gap:6px;font-size:1em"><i class="sw" style="background:${STATUS_COLOR[c]}"></i>${c} <span class="badge">${items.length}</span>${c==='Completed'&&items.length?`<span class="sp"></span><button class="btn s noprint" data-act="togboard" aria-pressed="${!fold}">${fold?'Show':'Hide'}</button>`:''}</h3>${fold&&items.length?`<p class="sm mut">${items.length} completed, hidden so the open work stands out.</p>`:''}${(fold?[]:items).slice(0,40).map(a=>`<div class="kc" data-act="open" data-k="activities" data-id="${a.id}"><div class="b" style="margin-bottom:4px">${esc(a.name)}</div>${a.description?`<div class="xs mut" style="margin-bottom:4px">${esc(trunc(a.description,80))}</div>`:''}<div class="row sm" style="gap:4px">${flagHtml(a)}<span class="mut">${a.planned_finish?'due '+fmtS(a.planned_finish):''}</span></div><div style="margin-top:6px">${pbar(pOf(a))}</div></div>`).join('')||(fold&&items.length?'':'<p class="sm mut">Empty</p>')}${items.length>40?`<p class="sm mut">+${items.length-40} more. Use the filters or the list view.</p>`:''}</div>`}).join('')}</div>`;
 };
 EXTRA.activities_top=a=>{const proj=a.project_id?byId('projects',a.project_id):null,g=a.goal_id?byId('goals',a.goal_id):null;
@@ -2030,7 +2031,7 @@ CHG.pkfilter=t=>{const w=t.closest('[data-pk-wrap]');if(!w)return;
   w.querySelectorAll('[data-pk-row]').forEach(r=>{tot++;const ok=(!q||r.dataset.q.includes(q))&&(st==='all'||r.dataset.st===st);r.hidden=!ok;if(ok)n++});
   const c=w.querySelector('[data-pk-count]');if(c)c.textContent=tot===0?'':n?`Showing ${n} of ${tot}. Scroll the list and press one to open it.`:'Nothing matches. Clear the search or change the filter.'};
 EXTRA.activities=a=>{const da=(D().daily_actions||[]).filter(x=>x.activity_id===a.id).sort((x,y)=>String(y.action_date).localeCompare(String(x.action_date)));return `<div class="ch" style="margin-top:14px"><h3>Daily actions (${da.length})</h3></div>${da.length?scrollPick('da'+a.id,'daily actions',da.map(x=>({open:!isClosed(x),html:`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}"${pkAttr(x.title+' '+fmtS(x.action_date)+' '+x.action_date+' '+x.status,!isClosed(x))}><span class="t" style="flex:1">${esc(x.title)}</span><span class="sm mut">${fmtS(x.action_date)}</span>${badge(x.status)}</div>`})),true):'<p class="sm mut">Nothing scheduled yet. Break this activity into daily actions.</p>'}`};
-BTNS.activities=a=>`${a.status!=='Completed'?`<button class="btn" data-act="complete" data-id="${a.id}">${ic('check',15)} Mark completed</button>`:''}<button class="btn" data-act="newda" data-id="${a.id}">${ic('clock',15)} Plan today</button>`;
+BTNS.activities=a=>`${!isDone(a.status)?`<button class="btn" data-act="complete" data-id="${a.id}">${ic('check',15)} Mark completed</button>`:''}<button class="btn" data-act="newda" data-id="${a.id}">${ic('clock',15)} Plan today</button>`;
 ACT.complete=async el=>{await patchRow('activities',el.dataset.id,{status:'Completed'});closeModal(true);toast('Marked as completed');render()};
 ACT.newda=el=>{const a=byId('activities',el.dataset.id);openForm('daily_actions',null,{activity_id:a.id,title:a.name,action_date:todayS(),priority:a.priority})};
 function addMonths(s,n){const d=pd(s);d.setMonth(d.getMonth()+n);return ymd(d)}
@@ -2045,7 +2046,7 @@ async function offerNext(r){if(!await ask('Create the next occurrence?',`“${es
 const fmtDay=s=>{const d=pd(s);return `${DOW[d.getDay()]}, ${fmtD(s)}`};
 const dMin=x=>num(x.actual_min!=null?x.actual_min:x.planned_min);
 function timerInner(day){const T=S.timer,tot=(T.mode==='work'?(T.preset==='50'?50:25):(T.preset==='50'?10:5))*60;
-  const open=(D().daily_actions||[]).filter(x=>x.action_date===(day||S.ui.day)&&x.status!=='Completed');
+  const open=(D().daily_actions||[]).filter(x=>x.action_date===(day||S.ui.day)&&!isDone(x.status));
   return `<div class="sm mut c" style="margin-bottom:4px">${T.mode==='work'?'Focus session':'Break'} · ${T.preset==='50'?'50 / 10':'25 / 5'}</div><div class="pomo" id="pomo-time" aria-live="off">${pad(Math.floor(T.left/60))}:${pad(T.left%60)}</div><div class="pbar" style="margin:10px 0"><i style="width:${clamp((1-T.left/tot)*100,0,100)}%"></i></div>
   <div class="row" style="justify-content:center"><button class="btn p" data-act="timerToggle">${ic(T.run?'pause':'play',15)} ${T.run?'Pause':'Start'}</button><button class="btn" data-act="timerReset">Reset</button></div>
   <div class="row" style="margin-top:10px"><select class="in" data-change="timerPreset" aria-label="Timer preset"><option value="25" ${T.preset==='25'?'selected':''}>25 min work / 5 min break</option><option value="50" ${T.preset==='50'?'selected':''}>50 min work / 10 min break</option></select></div>
@@ -2063,7 +2064,7 @@ CHG.timerPreset=el=>{S.timer.preset=el.value;ACT.timerReset()};
 CHG.timerAct=el=>{S.timer.actionId=el.value};
 
 function nudges(rows,day){
-  const t=todayS(),out=[],bn=typeof breakNudge==='function'?breakNudge(day):null,planned=sum(rows.map(x=>x.planned_min))+(typeof icsBusyMin==='function'?icsBusyMin(day):0),open=rows.filter(x=>x.status!=='Completed'&&x.status!=='Cancelled');
+  const t=todayS(),out=[],bn=typeof breakNudge==='function'?breakNudge(day):null,planned=sum(rows.map(x=>x.planned_min))+(typeof icsBusyMin==='function'?icsBusyMin(day):0),open=rows.filter(x=>!isDone(x.status)&&x.status!=='Cancelled');
   if(bn)out.push(bn);
   if(!rows.length)out.push(['Nothing planned yet','Decide your 3 most important actions for the day and time-block them.','target']);
   else if(!rows.some(x=>x.is_top3))out.push(['Pick your Top 3','Star up to three actions that matter most today.','star']);
@@ -2085,22 +2086,22 @@ function timeBlocks(rows){
   const nowM=new Date().getHours()*60+new Date().getMinutes();
   const now=S.ui.day===todayS()&&nowM>=H0*60&&nowM<=H1*60?`<div style="position:absolute;left:-5px;right:0;top:${(nowM-H0*60)/60*HH}px;border-top:2px solid var(--red);z-index:3"></div>`:'';
   return `<div class="tb" style="height:${(H1-H0+1)*HH}px;margin-bottom:6px">${h}${now}${bl.map(b=>{if(b.m){const t0=Math.max(0,(b.s-H0*60)/60*HH),h0=Math.max(24,(b.e-b.s)/60*HH-2);return `<div class="tbb tbm" data-act="open" data-k="meetings" data-id="${b.m.id}" style="top:${t0}px;height:${h0}px;left:calc(${b.l*100/b.L}% + 3px);width:calc(${100/b.L}% - 6px);background:#7C5CD6" title="Meeting: ${esc(b.m.title)}">${tm(b.m.start_time)} ${esc(trunc(b.m.title,40))}</div>`}if(b.o){const t0=Math.max(0,(b.s-H0*60)/60*HH),h0=Math.max(24,(b.e-b.s)/60*HH-2);return `<div class="tbb tbo ${b.o.busy==='FREE'?'free':''}" data-act="icsopen" data-i="${b.o.i}" style="top:${t0}px;height:${h0}px;left:calc(${b.l*100/b.L}% + 3px);width:calc(${100/b.L}% - 6px)" title="${esc(b.o.title)}">${esc(trunc(b.o.title,40))}</div>`}const top=Math.max(0,(b.s-H0*60)/60*HH),ht=Math.max(24,(b.e-b.s)/60*HH-2),c=TIMECAT_COLOR[b.x.time_cat]||'#64748B';
-    return `<div class="tbb" data-act="open" data-k="daily_actions" data-id="${b.x.id}" style="top:${top}px;height:${ht}px;left:calc(${b.l*100/b.L}% + 3px);width:calc(${100/b.L}% - 6px);background:${c};${b.x.status==='Completed'?'text-decoration:line-through;filter:saturate(.6)':''}" title="${esc(b.x.title)}">${tm(b.x.start_time)} ${esc(trunc(b.x.title,40))}</div>`}).join('')}</div>`}
+    return `<div class="tbb" data-act="open" data-k="daily_actions" data-id="${b.x.id}" style="top:${top}px;height:${ht}px;left:calc(${b.l*100/b.L}% + 3px);width:calc(${100/b.L}% - 6px);background:${c};${isDone(b.x.status)?'text-decoration:line-through;filter:saturate(.6)':''}" title="${esc(b.x.title)}">${tm(b.x.start_time)} ${esc(trunc(b.x.title,40))}</div>`}).join('')}</div>`}
 VIEWS['execute/daily']=()=>{
   if(S.ui.dayView==='all')return dayTog()+crud('daily_actions',{add:{action_date:S.ui.day},tools:backBtn('daily_actions')});
   const day=S.ui.day,t=todayS();
   const rows=dayOrder((D().daily_actions||[]).filter(x=>x.action_date===day).sort((a,b)=>(tm(a.start_time)||'99:99').localeCompare(tm(b.start_time)||'99:99')||String(a.created_at).localeCompare(String(b.created_at))));
-  const real=rows.filter(x=>!isLight(x)),done=real.filter(x=>x.status==='Completed').length,pl=sum(real.map(x=>x.planned_min)),ac=sum(real.map(x=>x.actual_min));
+  const real=rows.filter(x=>!isLight(x)),done=real.filter(x=>isDone(x.status)).length,pl=sum(real.map(x=>x.planned_min)),ac=sum(real.map(x=>x.actual_min));
   const head=`<div class="toolbar noprint"><div class="daynav"><button class="btn" data-act="dayshift" data-n="-1" aria-label="Previous day">${ic('cl')}</button><b style="min-width:170px;text-align:center">${fmtDay(day)}${day===t?' · Today':''}</b><button class="btn" data-act="dayshift" data-n="1" aria-label="Next day">${ic('cr')}</button>${day!==t?`<button class="btn" data-act="dayshift" data-n="0">Today</button>`:''}</div><div class="daybar"><input class="in" type="date" value="${day}" data-change="daypick" style="max-width:160px" aria-label="Pick a date">${dayOrdSel()}</div><span class="sp"></span>${canDo('daily_actions','create')==='deny'?'':`<button class="btn" data-act="actpick" data-mode="reuse" data-date="${day}">${ic('refresh',15)} Reuse an action</button>`}${backBtn('daily_actions')}<button class="btn hl" data-act="dayguide">${ic('book')} Activity guide</button><button class="btn p" data-act="new" data-k="daily_actions" data-add='${esc(JSON.stringify({action_date:day}))}'>${ic('plus')} Add action</button></div>`;
   const nd=nudges(real,day),nudgeHtml=nd.length?`<div class="g g3 g1m" style="margin-bottom:14px">${nd.slice(0,3).map(n=>`<div class="card flat" style="display:flex;gap:10px;padding:12px;background:var(--soft)"><span style="color:var(--brand)">${ic(n[2])}</span><div><b>${esc(n[0])}</b><div class="sm ink2">${esc(n[1])}</div></div></div>`).join('')}</div>`:'';
   const showDone=!!S.ui.showDone,vis=showDone?rows:rows.filter(x=>!isClosed(x)),nFin=rows.length-rows.filter(x=>!isClosed(x)).length;
-  const list=vis.length?`<div class="list">${vis.map(x=>`<div class="item" style="gap:12px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--brand)" data-act="toggleDone" data-id="${x.id}" ${x.status==='Completed'?'checked':''} aria-label="Done"><div style="flex:1;min-width:0" data-act="open" data-k="daily_actions" data-id="${x.id}"><div class="t" style="${x.status==='Completed'?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</div>${x.description?`<div class="sm ink2" style="white-space:normal">${esc(trunc(x.description,140))}</div>`:''}<div class="sm mut">${x.start_time?tm(x.start_time)+(x.end_time?'–'+tm(x.end_time):'')+' · ':''}${esc(x.time_cat||'')}${x.activity_id?' · '+esc(trunc(refLabel('activities',x.activity_id),30)):''}${x.pomodoros?' · '+x.pomodoros+' focus':''}</div>${isSoftAction(x)?breakChips(x):''}</div>${isBack('daily_actions',x)?badge('Back-dated','slate'):''}${+x.postpone_count>0&&x.status!=='Completed'?`<span title="${esc(x.postpone_reason||'')}">${badge('Postponed '+x.postpone_count+'×','amber')}</span>`:''}${x.status!=='Completed'&&x.status!=='Not Started'?badge(x.status):''}${isSoftAction(x)?'':`<button class="iconbtn" style="border:0;color:${x.is_top3?'var(--saf,#F0A202)':'var(--mut)'}" data-act="toggleTop" data-id="${x.id}" aria-label="Top 3" title="Top 3">${ic('star',18)}</button>`}</div>`).join('')}</div>`:rows.length?`<div class="empty-mini">Everything on this day is done. Well done.</div>`:`<div class="empty"><b>No actions for this day</b>Plan the day: pick 3 priorities, then block time for them.<br><button class="btn p" data-act="new" data-k="daily_actions" data-add='${esc(JSON.stringify({action_date:day}))}'>${ic('plus')} Add first action</button></div>`;
+  const list=vis.length?`<div class="list">${vis.map(x=>`<div class="item" style="gap:12px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--brand)" data-act="toggleDone" data-id="${x.id}" ${isDone(x.status)?'checked':''} aria-label="Done"><div style="flex:1;min-width:0" data-act="open" data-k="daily_actions" data-id="${x.id}"><div class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</div>${x.description?`<div class="sm ink2" style="white-space:normal">${esc(trunc(x.description,140))}</div>`:''}<div class="sm mut">${x.start_time?tm(x.start_time)+(x.end_time?'–'+tm(x.end_time):'')+' · ':''}${esc(x.time_cat||'')}${x.activity_id?' · '+esc(trunc(refLabel('activities',x.activity_id),30)):''}${x.pomodoros?' · '+x.pomodoros+' focus':''}</div>${isSoftAction(x)?breakChips(x):''}</div>${isBack('daily_actions',x)?badge('Back-dated','slate'):''}${+x.postpone_count>0&&!isDone(x.status)?`<span title="${esc(x.postpone_reason||'')}">${badge('Postponed '+x.postpone_count+'×','amber')}</span>`:''}${!isDone(x.status)&&x.status!=='Not Started'?badge(x.status):''}${isSoftAction(x)?'':`<button class="iconbtn" style="border:0;color:${x.is_top3?'var(--saf,#F0A202)':'var(--mut)'}" data-act="toggleTop" data-id="${x.id}" aria-label="Top 3" title="Top 3">${ic('star',18)}</button>`}</div>`).join('')}</div>`:rows.length?`<div class="empty-mini">Everything on this day is done. Well done.</div>`:`<div class="empty"><b>No actions for this day</b>Plan the day: pick 3 priorities, then block time for them.<br><button class="btn p" data-act="new" data-k="daily_actions" data-add='${esc(JSON.stringify({action_date:day}))}'>${ic('plus')} Add first action</button></div>`;
   const left=`<div class="card"><div class="ch"><h3>Plan · Do · Check</h3><span class="sp"></span><span class="badge b-green">${done}/${real.length} done</span>${nFin?`<button class="btn s noprint" data-act="togdone" aria-pressed="${showDone}">${showDone?'Hide':'Show'} completed (${nFin})</button>`:''}</div>${list}</div>${typeof icsDayList==='function'?icsDayList(day):''}<div class="card mt"><div class="ch"><h3>Time blocks</h3><span class="sm mut">05:00 – 23:00</span></div>${vis.some(x=>x.start_time)||(typeof icsDayBlocks==='function'&&icsDayBlocks(day).length)||(D().meetings||[]).some(m=>m.meeting_date===day&&m.status!=='Cancelled'&&/\d{1,2}:\d{2}/.test(String(m.start_time||'')))?timeBlocks(vis):`<div class="empty-mini">${rows.some(x=>x.start_time)?'Every timed action is done.':'Add a start and end time to an action to see it here.'}</div>`}</div>`;
   const top3=rows.filter(x=>x.is_top3&&(showDone||!isClosed(x))).slice(0,3),top3all=rows.filter(x=>x.is_top3).length;
   const cats={};rows.forEach(x=>{cats[x.time_cat||'Other']=(cats[x.time_cat||'Other']||0)+dMin(x)});const used=sum(Object.values(cats));
   const pieData=Object.keys(cats).map(c=>({label:c,value:cats[c],color:TIMECAT_COLOR[c]||'#94A3B8',fmt:fmtN(cats[c]/60,1)+' h'}));if(used<1440)pieData.push({label:'Free time',value:1440-used,color:'#E3E8EE',fmt:fmtN((1440-used)/60,1)+' h'});
   const blockers=rows.filter(x=>x.blocker),lessons=rows.filter(x=>x.lesson_learned);
-  const right=`<div class="card"><div class="ch"><h3>Top 3 today</h3></div>${top3.length?`<div class="list">${top3.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${x.status==='Completed'?ic('check',16):ic('star',16)}<span class="t" style="${x.status==='Completed'?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</span></div>`).join('')}</div>`:`<p class="sm mut">${top3all?'All of today\'s Top 3 are done.':'Tap the star on up to three actions.'}</p>`}</div>
+  const right=`<div class="card"><div class="ch"><h3>Top 3 today</h3></div>${top3.length?`<div class="list">${top3.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${isDone(x.status)?ic('check',16):ic('star',16)}<span class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</span></div>`).join('')}</div>`:`<p class="sm mut">${top3all?'All of today\'s Top 3 are done.':'Tap the star on up to three actions.'}</p>`}</div>
   <div class="mt">${prayerCard(day,false)}</div>
   <div class="card mt" id="timerbox">${timerInner()}</div>
   <div class="card mt"><div class="ch"><h3>24 hours</h3></div>${pie(pieData,{size:140,donut:true,center:fmtN(used/60,1)+' h'})}<div class="row sm" style="margin-top:8px;justify-content:space-between"><span>Planned: <b>${fmtN(pl/60,1)} h</b></span><span>Actual: <b>${fmtN(ac/60,1)} h</b></span></div></div>
@@ -2113,7 +2114,7 @@ CHG.daypick=el=>{if(el.value){S.ui.day=el.value;renderView()}};
 ACT.dayshift=el=>{const n=+el.dataset.n;S.ui.day=n===0?todayS():addD(S.ui.day,n);renderView()};
 ACT.togdone=()=>{S.ui.showDone=!S.ui.showDone;renderView()};
 ACT.togboard=()=>{S.ui.boardDone=!S.ui.boardDone;renderView()};
-ACT.toggleDone=async el=>{const x=byId('daily_actions',el.dataset.id);await patchRow('daily_actions',x.id,{status:x.status==='Completed'?'Not Started':'Completed',progress:x.status==='Completed'?0:100});renderView();renderNav()};
+ACT.toggleDone=async el=>{const x=byId('daily_actions',el.dataset.id);await patchRow('daily_actions',x.id,{status:isDone(x.status)?'Not Started':'Completed',progress:isDone(x.status)?0:100});renderView();renderNav()};
 ACT.toggleTop=async el=>{const x=byId('daily_actions',el.dataset.id);if(!x.is_top3&&(D().daily_actions||[]).filter(r=>r.action_date===x.action_date&&r.is_top3).length>=3)return toast('Keep it to 3 — unstar one first',1);await patchRow('daily_actions',x.id,{is_top3:!x.is_top3});renderView()};
 ACT.carry=async()=>{const day=S.ui.day,tom=addD(day,1),un=(D().daily_actions||[]).filter(x=>x.action_date===day&&!isLight(x)&&!['Completed','Cancelled'].includes(x.status));
   if(!un.length)return toast('Everything is done — nothing to carry over.');
@@ -2121,7 +2122,7 @@ ACT.carry=async()=>{const day=S.ui.day,tom=addD(day,1),un=(D().daily_actions||[]
   S.t3.bulk=[];try{for(const x of un){await patchRow('daily_actions',x.id,{action_date:tom,is_top3:false,start_time:null,end_time:null})}}
   finally{const ids=S.t3.bulk.filter((v,i,a)=>a.indexOf(v)===i);S.t3.bulk=null;if(ids.length){S.t3.q.push({id:ids[0],ids,why:'Carried over to '+fmtD(tom)});setTimeout(t3Next,450)}}
   toast(un.length+' action(s) moved to tomorrow');renderView()};
-ACT.dayreview=()=>{const day=S.ui.day,rows=(D().daily_actions||[]).filter(x=>x.action_date===day&&!isLight(x)),done=rows.filter(x=>x.status==='Completed');
+ACT.dayreview=()=>{const day=S.ui.day,rows=(D().daily_actions||[]).filter(x=>x.action_date===day&&!isLight(x)),done=rows.filter(x=>isDone(x.status));
   openForm('reviews',null,{review_type:'Daily',period_start:day,period_end:day,score:rows.length?Math.round(done.length/rows.length*100):70,wins:done.map(x=>'• '+x.title).join('\n'),gaps:rows.filter(x=>x.blocker).map(x=>'• '+x.blocker).join('\n'),insights:rows.filter(x=>x.lesson_learned).map(x=>'• '+x.lesson_learned).join('\n'),next_actions:rows.filter(x=>x.next_action).map(x=>'• '+x.next_action).join('\n')})};
 EXTRA.daily_actions=x=>{const a=x.activity_id?byId('activities',x.activity_id):null;return a?`<p class="sm" style="margin-top:12px">Linked activity: <a href="#" data-act="open" data-k="activities" data-id="${a.id}">${esc(labelOf('activities',a))}</a></p>`:''};
 
@@ -2143,7 +2144,7 @@ VIEWS['execute/calendar']=()=>{
    <div class="list">${mtV.map(m=>`<div class="item" data-act="open" data-k="meetings" data-id="${m.id}">${ic('users',16)}<span class="t" style="flex:1">${esc(m.title)}</span><span class="sm mut">${tm(m.start_time)}${m.end_time?'–'+tm(m.end_time):''}</span>${badge('Meeting','violet')}</div>`).join('')}
    ${it.due.map(a=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(a.name)}</span>${flagHtml(a)||''}<span class="badge">Due</span></div>`).join('')}
    ${it.ms.map(m=>`<div class="item" data-act="open" data-k="milestones" data-id="${m.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(m.name)}</span>${badge('Milestone','amber')}</div>`).join('')}
-   ${daV.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${x.status==='Completed'?ic('check',16):ic('clock',16)}<span class="t" style="flex:1">${esc(x.title)}</span><span class="sm mut">${tm(x.start_time)}</span>${badge(x.status)}</div>`).join('')}
+   ${daV.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${isDone(x.status)?ic('check',16):ic('clock',16)}<span class="t" style="flex:1">${esc(x.title)}</span><span class="sm mut">${tm(x.start_time)}</span>${badge(x.status)}</div>`).join('')}
    ${it.acts.filter(a=>a.planned_finish!==sel).slice(0,6).map(a=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}">${ic('bolt',16)}<span class="t" style="flex:1">${esc(a.name)}</span><span class="sm mut">until ${fmtS(a.planned_finish)}</span></div>`).join('')}</div>
    ${!mtV.length&&!it.due.length&&!daV.length&&!it.ms.length&&!it.acts.length&&!it.lv.length&&!it.ics.length?`<div class="empty-mini">${nFin?'Everything scheduled is done.':'Nothing scheduled — a free day.'}</div>`:''}</div>`;
   return `<div class="toolbar noprint"><button class="btn" data-act="calshift" data-n="-1" aria-label="Previous month">${ic('cl')}</button><b style="min-width:150px;text-align:center;font-size:16px">${MON[mo-1]} ${y}</b><button class="btn" data-act="calshift" data-n="1" aria-label="Next month">${ic('cr')}</button><button class="btn" data-act="calshift" data-n="0">Today</button><span class="sp"></span><span class="badge b-red">Holiday</span><span class="badge b-violet">Meeting</span><span class="badge b-orange">Due</span><span class="badge b-amber">Milestone</span><span class="badge b-green">Daily actions</span></div>
@@ -2208,7 +2209,7 @@ const periodRange=(y,p)=>p==='H1'?[`${y}-01-01`,`${y}-06-30`]:p==='H2'?[`${y}-07
 const inPer=(kp,p)=>p==='Annual'?true:p==='H1'?['H1','Q1','Q2'].includes(kp):['H2','Q3','Q4'].includes(kp);
 function perfMetrics(y,p){
   const [a,b]=periodRange(y,p),A=FD('activities'),ev=D().evidence||[],dt=x=>x.planned_finish||x.planned_start;
-  const acts=A.filter(x=>x.status!=='Cancelled'&&dt(x)&&dt(x)>=a&&dt(x)<=b),done=acts.filter(x=>x.status==='Completed');
+  const acts=A.filter(x=>x.status!=='Cancelled'&&dt(x)&&dt(x)>=a&&dt(x)<=b),done=acts.filter(x=>isDone(x.status));
   const goals=FD('goals').filter(g=>g.type==='Goal'&&(!g.end_date||g.end_date>=a)&&(!g.start_date||g.start_date<=b));
   const ot=done.filter(x=>x.planned_finish&&x.completed_on),withEv=done.filter(x=>x.link||ev.some(e=>e.link_type==='activities'&&e.link_id===x.id));
   const imps=FD('improvements').filter(x=>{const d=x.start_date||x.due_date||String(x.created_at).slice(0,10);return d>=a&&d<=b});
@@ -2221,7 +2222,7 @@ function perfMetrics(y,p){
    ['On-time delivery',pc(ot.filter(x=>x.completed_on<=x.planned_finish).length,ot.length),'completed on or before the planned finish'],
    ['Evidence compliance',pc(withEv.length,done.length),'completed activities that have proof'],
    ['Improvement',pc(imps.filter(x=>['Standardized','Closed'].includes(x.status)).length,imps.length),imps.length+' improvement cycles'],
-   ['Competency development',pc(comps.filter(x=>x.status==='Completed').length,comps.length),comps.length+' trainings or certificates'],
+   ['Competency development',pc(comps.filter(x=>isDone(x.status)).length,comps.length),comps.length+' trainings or certificates'],
    ['Productivity (plan vs actual)',hrs.length?Math.min(150,sum(hrs.map(x=>x.est_hours))/sum(hrs.map(x=>x.actual_hours))*100):null,'estimated hours ÷ actual hours'],
    ['Quality (problems resolved)',pc(probs.filter(x=>['Verified','Closed'].includes(x.status)).length,probs.length),probs.length+' problems logged']]}}
 const rating=s=>s>=100?['Outstanding','green']:s>=90?['Excellent','green']:s>=75?['Good','blue']:s>=60?['Fair','amber']:['Needs improvement','red'];
@@ -2269,14 +2270,14 @@ VIEWS['performance/reviews']=()=>{
   return crud('reviews',{tools,head:focusBar(),pre:r=>inFocus('reviews',r)});
 };
 ACT.weeklyreview=()=>{const t=todayS(),ws=weekStart(t),we=addD(ws,6),A=FD('activities'),done=A.filter(a=>a.completed_on&&a.completed_on>=ws&&a.completed_on<=we),open=A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish<=we);
-  const da=FD('daily_actions').filter(x=>x.action_date>=ws&&x.action_date<=we&&!isLight(x)),dd=da.filter(x=>x.status==='Completed');
+  const da=FD('daily_actions').filter(x=>x.action_date>=ws&&x.action_date<=we&&!isLight(x)),dd=da.filter(x=>isDone(x.status));
   openForm('reviews',null,{portfolio_id:(focusId()!=='all'&&focusId()!=='none')?focusId():undefined,review_type:'Weekly',period_start:ws,period_end:we,score:da.length?Math.round(dd.length/da.length*100):70,wins:done.map(a=>'• Completed: '+a.name).join('\n')||'',gaps:open.map(a=>'• Not finished: '+a.name).join('\n'),insights:`${dd.length} of ${da.length} daily actions done · ${done.length} activities completed this week.`,next_actions:''})};
 
 /* =====================================================================
    EVIDENCE
    ===================================================================== */
 VIEWS['evidence/vault']=()=>{
-  const done=(D().activities||[]).filter(a=>a.status==='Completed'),ev=D().evidence||[],proved=done.filter(a=>a.link||ev.some(e=>e.link_type==='activities'&&e.link_id===a.id));
+  const done=(D().activities||[]).filter(a=>isDone(a.status)),ev=D().evidence||[],proved=done.filter(a=>a.link||ev.some(e=>e.link_type==='activities'&&e.link_id===a.id));
   const missing=done.filter(a=>!proved.includes(a));
   const head=`<div class="g g4" style="margin-bottom:14px">${stat('Evidence items',ev.length,'documents, links and files')}${stat('Compliance',done.length?Math.round(proved.length/done.length*100)+'%':'—','completed activities with proof',done.length&&proved.length===done.length?'green':'amber')}${stat('Missing proof',missing.length,'completed without evidence',missing.length?'red':'')}${stat('Types',new Set(ev.map(e=>e.type)).size,'kinds of evidence')}</div>${missing.length?`<div class="callout warn" style="background:var(--ambersoft);color:#6B4400">${ic('alert')}<div><b>${missing.length} completed ${missing.length===1?'activity has':'activities have'} no evidence:</b> ${missing.slice(0,4).map(a=>`<a href="#" data-act="open" data-k="activities" data-id="${a.id}">${esc(trunc(a.name,30))}</a>`).join(', ')}${missing.length>4?'…':''}</div></div>`:''}`;
   return crud('evidence',{head});
@@ -2342,7 +2343,7 @@ EXTRA.improvements=i=>`<div class="ch" style="margin-top:14px"><h3>Improvement c
 /* =====================================================================
    SKILLS & KNOWLEDGE
    ===================================================================== */
-VIEWS['growth/competency']=()=>{const cs=D().competencies||[],done=cs.filter(c=>c.status==='Completed'),t=todayS();
+VIEWS['growth/competency']=()=>{const cs=D().competencies||[],done=cs.filter(c=>isDone(c.status)),t=todayS();
   const head=`<div class="g g4" style="margin-bottom:14px">${stat('Programs',cs.length,'trainings, degrees, seminars')}${stat('Learning hours',fmtN(sum(done.map(c=>c.hours)),0),'completed')}${stat('Certificates',done.filter(c=>c.type==='Certification').length,'earned','green')}${stat('Expiring ≤ 60 d',cs.filter(c=>c.expiry_date&&diffD(c.expiry_date,t)<=60&&diffD(c.expiry_date,t)>=0).length,'renew soon',cs.some(c=>c.expiry_date&&diffD(c.expiry_date,t)<=60&&diffD(c.expiry_date,t)>=0)?'amber':'')}</div>`;
   return crud('competencies',{head})};
 const monthsOf=(a,b)=>{if(!a)return 0;const x=new Date(a+'T00:00:00'),y=new Date(addD(b||todayS(),1)+'T00:00:00');if(isNaN(x)||isNaN(y)||y<=x)return 0;let m=(y.getFullYear()-x.getFullYear())*12+(y.getMonth()-x.getMonth());if(y.getDate()<x.getDate())m--;return Math.max(0,m)};
@@ -2358,11 +2359,11 @@ VIEWS['growth/workexp']=()=>{if((S.missingTables||[]).includes('work_experience'
   return crud('work_experience',{head,emptyMsg:'Add your positions, or import a list from a PDF or CSV (for example a “Summary of employment”).'})};
 const SPEAKER_ROLES=['Speaker','Keynote speaker','Panelist','Moderator','Trainer / facilitator'];
 VIEWS['growth/seminars']=()=>{if((S.missingTables||[]).includes('seminars'))return missingCard('Seminars & Conferences');const es=D().seminars||[],t=todayS(),ok=e=>e.status!=='Cancelled';
-  const sp=es.filter(e=>ok(e)&&SPEAKER_ROLES.includes(e.role)),inv=es.filter(e=>ok(e)&&e.role==='Invited guest'),up=es.filter(e=>ok(e)&&e.date_start>=t&&e.status!=='Completed');
+  const sp=es.filter(e=>ok(e)&&SPEAKER_ROLES.includes(e.role)),inv=es.filter(e=>ok(e)&&e.role==='Invited guest'),up=es.filter(e=>ok(e)&&e.date_start>=t&&!isDone(e.status));
   const head=`<div class="g g4" style="margin-bottom:14px">${stat('Events',es.filter(ok).length,'seminars and conferences')}${stat('As speaker',sp.length,'speaker, panelist, moderator, trainer','green')}${stat('As invited guest',inv.length,'invitations')}${stat('Coming up',up.length,'planned, invited or confirmed',up.length?'amber':'')}</div>`;
   return crud('seminars',{head,emptyMsg:'Add the events you spoke at, were invited to or attended, or import a list from a PDF or CSV.'})};
 VIEWS['growth/skills']=()=>{
-  const cs=(D().competencies||[]).filter(c=>c.status==='Completed'||c.status==='In Progress'),sk={};
+  const cs=(D().competencies||[]).filter(c=>isDone(c.status)||c.status==='In Progress'),sk={};
   cs.forEach(c=>String(c.skills||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{const k=s.toLowerCase();const o=sk[k]=sk[k]||{name:s,lvl:0,n:0,h:0};o.lvl=Math.max(o.lvl,num(c.level));o.n++;o.h+=num(c.hours)}));
   const list=Object.values(sk).sort((a,b)=>b.lvl-a.lvl||b.h-a.h);
   const byType={};cs.forEach(c=>{byType[c.type]=(byType[c.type]||0)+num(c.hours)});const byYear={};cs.forEach(c=>{const y=String(c.date_end||c.date_start||'').slice(0,4);if(y)byYear[y]=(byYear[y]||0)+num(c.hours)});
@@ -2546,7 +2547,7 @@ ACT.adduser=()=>{openModal('Add user',`<form id="uform" onsubmit="return false">
 ACT.saveuser=async()=>{const f=$('#uform').elements,o={full_name:f.full_name.value.trim(),email:f.email.value.trim(),password:f.password.value,role:f.role.value};if(!o.full_name||!o.email||o.password.length<6)return toast('Fill name, email and a password of 6+ characters',1);await DB.addUserLocal(o);closeModal(true);toast('User added');await PRE['admin/users']();renderView()};
 PRE['admin/team']=async()=>{S.snap=await DB.snapshot()};
 const teamHtml=()=>{const sn=S.snap||{users:[],activities:[],kpis:[]},t=todayS();
-  const rows=sn.users.map(u=>{const a=sn.activities.filter(x=>x.owner===u.id&&x.status!=='Cancelled'),dn=a.filter(x=>x.status==='Completed'),od=a.filter(x=>x.status!=='Completed'&&x.planned_finish&&x.planned_finish<t),k=sn.kpis.filter(x=>x.owner===u.id),w=sum(k.map(x=>num(x.weight)||1));
+  const rows=sn.users.map(u=>{const a=sn.activities.filter(x=>x.owner===u.id&&x.status!=='Cancelled'),dn=a.filter(x=>isDone(x.status)),od=a.filter(x=>!isDone(x.status)&&x.planned_finish&&x.planned_finish<t),k=sn.kpis.filter(x=>x.owner===u.id),w=sum(k.map(x=>num(x.weight)||1));
     return {u,total:a.length,done:dn.length,od:od.length,prog:a.length?Math.round(avg(a.map(pOf))):0,kpi:k.length&&w?Math.round(sum(k.map(x=>Math.min(kpiAch(x),120)*(num(x.weight)||1)))/w):null,last:a.map(x=>x.updated_at).sort().pop()}});
   return `<div class="g g4" style="margin-bottom:14px">${stat('Users',sn.users.length,'registered')}${stat('Activities',sum(rows.map(r=>r.total)),'across the team')}${stat('Completed',sum(rows.map(r=>r.done)),'activities','green')}${stat('Overdue',sum(rows.map(r=>r.od)),'across the team',sum(rows.map(r=>r.od))?'red':'')}</div>
   <div class="tw"><table class="tbl stack"><thead><tr><th>User</th><th>Role</th><th>Activities</th><th>Completed</th><th>Overdue</th><th>Avg progress</th><th>KPI score</th><th>Last update</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.u.full_name||r.u.email)}</b></td><td data-l="Role">${badge(r.u.role==='admin'?'Admin':'User',r.u.role==='admin'?'violet':'slate')}</td><td data-l="Activities">${r.total}</td><td data-l="Completed">${r.done}</td><td data-l="Overdue">${r.od?`<span class="badge b-red">${r.od}</span>`:0}</td><td data-l="Avg progress">${pbar(r.prog)}</td><td data-l="KPI score">${r.kpi==null?'—':r.kpi+'%'}</td><td data-l="Last update">${r.last?fmtD(String(r.last).slice(0,10)):'—'}</td></tr>`).join('')}</tbody></table></div>
@@ -4918,7 +4919,7 @@ MOD.activities.fields.find(f=>f.k==='actual_hours').help='Total hours spent so f
 MOD.daily_actions.fields.find(f=>f.k==='actual_min').help='Total minutes spent so far. When you reopen a finished action and continue, the extra time is added on top of what was saved. The minutes also count toward the linked activity.';
 
 /* ---------- hooks ---------- */
-const isDoneish=s=>s==='Completed'||s==='Cancelled';
+const isDoneish=s=>isDone(s)||s==='Cancelled';
 const _ab=MOD.activities.before;
 MOD.activities.before=function(d,o){
   if(_ab)_ab.call(this,d,o);
@@ -4929,7 +4930,7 @@ MOD.activities.before=function(d,o){
 const _aa=MOD.activities.after;
 MOD.activities.after=function(row,old){
   if(_aa)_aa.call(this,row,old);
-  if(old&&old.status!=='Completed'&&row.status==='Completed'&&row.reopen_open)setTimeout(()=>reopenPrompt('activities',row,old),250)};
+  if(old&&!isDone(old.status)&&isDone(row.status)&&row.reopen_open)setTimeout(()=>reopenPrompt('activities',row,old),250)};
 const _db=MOD.daily_actions.before;
 MOD.daily_actions.before=function(d,o){
   if(_db)_db.call(this,d,o);
@@ -4939,11 +4940,11 @@ const _da=MOD.daily_actions.after;
 MOD.daily_actions.after=async function(row,old){
   if(_da)_da.call(this,row,old);
   await syncDaily(row,old);
-  if(old&&old.status!=='Completed'&&row.status==='Completed'&&(byId('daily_actions',row.id)||row).reopen_open)setTimeout(()=>reopenPrompt('daily_actions',row,old),250)};
+  if(old&&!isDone(old.status)&&isDone(row.status)&&(byId('daily_actions',row.id)||row).reopen_open)setTimeout(()=>reopenPrompt('daily_actions',row,old),250)};
 async function syncDaily(row,old){
   const act=row.activity_id&&byId('activities',row.activity_id);
   /* work resumes on a finished activity → the activity is open again */
-  if(act&&act.status==='Completed'&&!isDoneish(row.status)&&canDo('activities','edit')==='allow'){await patchRow('activities',act.id,{status:'In Progress'},{sys:true});toast('Activity reopened: '+trunc(act.name,40))}
+  if(act&&isDone(act.status)&&!isDoneish(row.status)&&canDo('activities','edit')==='allow'){await patchRow('activities',act.id,{status:'In Progress'},{sys:true});toast('Activity reopened: '+trunc(act.name,40))}
   if(!act)return;
   const cur=num(row.actual_min),prev=row.logged_min!=null?num(row.logged_min):(old?num(old.actual_min):0),delta=cur-prev,patch={};
   if(delta!==0&&canDo('time_logs','create')==='allow')await saveRow('time_logs',{activity_id:act.id,daily_action_id:row.id,log_date:row.action_date,hours:r2(delta/60),source:'Daily action',note:row.title},undefined,{sys:true});
@@ -5321,7 +5322,7 @@ function breakChips(x){return `<div class="row" style="gap:6px;margin-top:6px;fl
 ACT.brk=async el=>{await patchRow('daily_actions',el.dataset.id,{title:'Break: '+el.dataset.k,status:'Completed'});toast('Break noted: '+el.dataset.k);render()};
 function breakNudge(day){
   if(day!==todayS())return null;const now=new Date(),cur=now.getHours()*60+now.getMinutes();
-  const b=(D().daily_actions||[]).filter(x=>x.action_date===day&&isSoftAction(x)&&x.start_time&&x.status!=='Completed'&&x.status!=='Cancelled').find(x=>{const s=mins(x.start_time),e=x.end_time?mins(x.end_time):s+15;return cur>=s&&cur<e+30});
+  const b=(D().daily_actions||[]).filter(x=>x.action_date===day&&isSoftAction(x)&&x.start_time&&!isDone(x.status)&&x.status!=='Cancelled').find(x=>{const s=mins(x.start_time),e=x.end_time?mins(x.end_time):s+15;return cur>=s&&cur<e+30});
   return b?['It is break time ('+tm(b.start_time)+')','Refresh, cool down, pray Dhuha or just rest for a few minutes. It has the lowest priority, so any task can come first.','clock']:null}
 const _ed2=EXTRA.daily_actions;
 EXTRA.daily_actions=x=>{
@@ -5409,8 +5410,8 @@ function wgAuto(){
     carry:!DA.some(x=>x.action_date===yd&&!isLight(x)&&!['Completed','Cancelled'].includes(x.status)),
     top3:top.length>0&&top.length>=Math.min(3,today.length),
     block:top.length>0&&top.every(x=>x.start_time),
-    brk1:!!brk[0]&&brk[0].status==='Completed',brk2:!!brk[1]&&brk[1].status==='Completed',
-    rec:(D().time_logs||[]).some(l=>l.log_date===t)||(D().evidence||[]).some(e=>e.evidence_date===t)||today.some(x=>x.status==='Completed'),
+    brk1:!!brk[0]&&isDone(brk[0].status),brk2:!!brk[1]&&isDone(brk[1].status),
+    rec:(D().time_logs||[]).some(l=>l.log_date===t)||(D().evidence||[]).some(e=>e.evidence_date===t)||today.some(x=>isDone(x.status)),
     evidence:(D().evidence||[]).some(e=>e.evidence_date===t),
     review:(D().reviews||[]).some(r=>r.review_type==='Daily'&&r.period_start===t),
     planTomorrow:DA.some(x=>x.action_date===tm1&&x.is_top3)}}
@@ -5438,7 +5439,7 @@ function workBands(H0,HH){
 function softBlocks(rows,H0,HH){
   /* a hatched strip behind everything, plus a small label on top so a break stays visible even when a task covers it */
   return rows.filter(x=>isSoftAction(x)&&x.start_time).map(x=>{const a=mins(x.start_time),b=x.end_time?mins(x.end_time):a+num(x.planned_min||15),top=Math.max(0,(a-H0*60)/60*HH);
-    return `<div class="tbk" aria-hidden="true" style="top:${top}px;height:${Math.max(24,(b-a)/60*HH-2)}px" title="Lowest priority: refresh, cool down, Sholat Dhuha or rest">${tm(x.start_time)} ${esc(trunc(x.title,34))}${x.status==='Completed'?' ✓':''}</div><span class="tbk-pill" aria-hidden="true" style="top:${top+2}px">${tm(x.start_time)} Break${x.status==='Completed'?' ✓':''}</span>`}).join('')}
+    return `<div class="tbk" aria-hidden="true" style="top:${top}px;height:${Math.max(24,(b-a)/60*HH-2)}px" title="Lowest priority: refresh, cool down, Sholat Dhuha or rest">${tm(x.start_time)} ${esc(trunc(x.title,34))}${isDone(x.status)?' ✓':''}</div><span class="tbk-pill" aria-hidden="true" style="top:${top+2}px">${tm(x.start_time)} Break${isDone(x.status)?' ✓':''}</span>`}).join('')}
 
 /* =====================================================================
    EDGE FUNCTION CHECK + FILL IN KEYS WITH A TEXT FILE
@@ -6270,7 +6271,7 @@ function gwPrepare(c,cfg,main,subRecs,lk){
   const frac=all.length>0&&Math.max(...all)<=1&&all.some(v=>v>0&&v<1);
   const startOfParent=new Map(),byParent=new Map(),noDate=[],parentRec=new Map(parents.map(p=>[p.key,p.rec]));
   subs.forEach(s=>{const d=toDateStr(g(s.rec,sc.date)||'');s.d0=d&&/^\d{4}/.test(d)?d:null;const e=toDateStr(g(s.rec,sc.date_end)||'');s.d1=e&&/^\d{4}/.test(e)?e:null;
-    s.status=gwStatus(g(s.rec,sc.status),sm);const pr=gwProgress(g(s.rec,sc.progress),frac);s.progress=s.status==='Completed'?100:pr;
+    s.status=gwStatus(g(s.rec,sc.status),sm);const pr=gwProgress(g(s.rec,sc.progress),frac);s.progress=isDone(s.status)?100:pr;
     s.hours=parseFloat(String(g(s.rec,sc.hours)==null?'':g(s.rec,sc.hours)).replace(',','.'));
     (byParent.get(s.pkey)||byParent.set(s.pkey,[]).get(s.pkey)).push(s)});
   /* the text note that travels with every record */
@@ -6288,8 +6289,8 @@ function gwPrepare(c,cfg,main,subRecs,lk){
     if(st)startOfParent.set(p.key,st);
     let status=gwStatus(g(p.rec,pc.status),sm),progress=gwProgress(g(p.rec,pc.progress),frac),hours=parseFloat(String(g(p.rec,pc.est_hours)==null?'':g(p.rec,pc.est_hours)).replace(',','.'));
     if(cfg.derive!==false&&kids.length){
-      if(!status){const done=kids.filter(k=>k.status==='Completed').length,moving=kids.filter(k=>k.status==='In Progress').length;status=done===kids.length?'Completed':(done||moving)?'In Progress':'Not Started'}
-      if(progress===undefined)progress=Math.round(kids.reduce((a,k)=>a+(k.progress!==undefined?k.progress:(k.status==='Completed'?100:0)),0)/kids.length);
+      if(!status){const done=kids.filter(k=>isDone(k.status)).length,moving=kids.filter(k=>k.status==='In Progress').length;status=done===kids.length?'Completed':(done||moving)?'In Progress':'Not Started'}
+      if(progress===undefined)progress=Math.round(kids.reduce((a,k)=>a+(k.progress!==undefined?k.progress:(isDone(k.status)?100:0)),0)/kids.length);
       if(isNaN(hours)){const h=kids.map(k=>k.hours).filter(x=>!isNaN(x)&&x>0);if(h.length)hours=Math.round(h.reduce((a,b)=>a+b,0)*100)/100}}
     if(status==='Completed'&&progress===undefined)progress=100;
     let name=p.group||gwClean(g(p.rec,pc.name));
@@ -6526,7 +6527,7 @@ ACT.gwpreview=el=>busy(el,async()=>{
   S.gwPrev={id:c.id,cfg};
   const pn=B.planP,an=B.planA,sn=B.planS,orph=sn.unresolved+an.unresolved,subsOf=k=>P.subs.filter(s=>s.__pkey===k),midsOf=k=>(P.acts||[]).filter(m=>m.__pkey===k),noP=P.counts.parents===0,cf=P.conflicts||[];
   const line=(pad,mark,txt,sub)=>`<div class="sm" style="padding-left:${pad}px">${mark} ${esc(trunc(txt||'(no name)',60))} <span class="mut">${sub}</span></div>`;
-  const tree=P.parents.slice(0,5).map(p=>{const k=subsOf(p.__key),m=midsOf(p.__key);return `<div class="item" style="display:block"><div class="row"><b>${p.__sno?esc(p.__sno)+' · ':''}${esc(trunc(p.name||'(no name)',60))}</b> ${badge('Activity','blue')}${p.status?badge(p.status,p.status==='Completed'?'green':p.status==='In Progress'?'blue':'slate'):''}<span class="sm mut">${p.planned_start?esc(fmtS(p.planned_start)):''}${p.planned_finish?' – '+esc(fmtS(p.planned_finish)):''}${p.progress!==undefined?' · '+p.progress+'%':''}</span></div>${m.slice(0,4).map(x=>line(18,'↳',(x.__sno?x.__sno+' · ':'')+x.name,'sub-Activity'+(x.status?' · '+esc(x.status):''))+subsOf(x.__key).slice(0,3).map(s=>line(36,'↳',(s.__sno?s.__sno+' · ':'')+s.title,'Daily Action · '+esc(fmtS(s.action_date))+(s.__sdepth>3?' · depth '+s.__sdepth:''))).join('')).join('')}${m.length>4?`<div class="sm mut" style="padding-left:18px">… and ${m.length-4} more sub-activities</div>`:''}${P.three?'':k.slice(0,4).map(s=>`<div class="sm" style="padding-left:18px">↳ ${esc(trunc(s.title||'(no title)',60))} <span class="mut">${esc(fmtS(s.action_date))}${s.status?' · '+esc(s.status):''}</span></div>`).join('')+(k.length>4?`<div class="sm mut" style="padding-left:18px">… and ${k.length-4} more</div>`:'')}</div>`}).join('');
+  const tree=P.parents.slice(0,5).map(p=>{const k=subsOf(p.__key),m=midsOf(p.__key);return `<div class="item" style="display:block"><div class="row"><b>${p.__sno?esc(p.__sno)+' · ':''}${esc(trunc(p.name||'(no name)',60))}</b> ${badge('Activity','blue')}${p.status?badge(p.status,isDone(p.status)?'green':p.status==='In Progress'?'blue':'slate'):''}<span class="sm mut">${p.planned_start?esc(fmtS(p.planned_start)):''}${p.planned_finish?' – '+esc(fmtS(p.planned_finish)):''}${p.progress!==undefined?' · '+p.progress+'%':''}</span></div>${m.slice(0,4).map(x=>line(18,'↳',(x.__sno?x.__sno+' · ':'')+x.name,'sub-Activity'+(x.status?' · '+esc(x.status):''))+subsOf(x.__key).slice(0,3).map(s=>line(36,'↳',(s.__sno?s.__sno+' · ':'')+s.title,'Daily Action · '+esc(fmtS(s.action_date))+(s.__sdepth>3?' · depth '+s.__sdepth:''))).join('')).join('')}${m.length>4?`<div class="sm mut" style="padding-left:18px">… and ${m.length-4} more sub-activities</div>`:''}${P.three?'':k.slice(0,4).map(s=>`<div class="sm" style="padding-left:18px">↳ ${esc(trunc(s.title||'(no title)',60))} <span class="mut">${esc(fmtS(s.action_date))}${s.status?' · '+esc(s.status):''}</span></div>`).join('')+(k.length>4?`<div class="sm mut" style="padding-left:18px">… and ${k.length-4} more</div>`:'')}</div>`}).join('');
   const body=`<div class="g g4" style="margin-bottom:12px">${stat(P.three?'Level 1':'Parent items',P.counts.parents,'→ Activities',noP?'amber':'')}${P.three?stat('Level 2',P.counts.mids,'→ sub-Activities'):''}${stat(P.three?'Level 3 and deeper':'Sub items',P.counts.subs,'→ Daily Actions')}${stat('New',pn.created+an.created+sn.created,`${pn.created+an.created} activities · ${sn.created} actions`,'green')}${stat('To update',pn.updated+an.updated+sn.updated,`${pn.updated+an.updated} activities · ${sn.updated} actions`,'blue')}</div>
    ${cf.length?`<div class="callout warn" data-gw-conflicts style="background:var(--ambersoft);color:#6B4400;margin-bottom:10px">${ic('alert')}<div><b>${cf.length}</b> row${cf.length>1?'s are':' is'} not imported because the numbering or the parent does not agree. Nothing is guessed. ${cf.slice(0,3).map(x=>esc((x.no||x.id)+': '+x.why)).join(' · ')}${cf.length>3?' …':''}</div></div>`:''}
    ${noP?`<div class="callout warn" style="background:var(--ambersoft);color:#6B4400;margin-bottom:10px">${ic('alert')}<div><b>No parent items were found.</b> The structure may be wrong: go back and pick another way Altair Project Management stores parent and sub items.</div></div>`:''}
@@ -7430,7 +7431,7 @@ const srcLabel=k=>({problems:'Problem',risks:'Risk',processes:'Process',improvem
 function actHistory(){
   const g=new Map();
   (D().daily_actions||[]).forEach(a=>{if(String(a.ext_key||'').indexOf('auto:')===0||isLight(a))return;const k=idRaw(String(a.title||'')).trim().toLowerCase();if(!k)return;
-    const e=g.get(k)||{key:k,title:idRaw(a.title),n:0,done:0,last:'',mins:[],tpl:a};e.n++;if(a.status==='Completed')e.done++;if(String(a.action_date)>=e.last){e.last=String(a.action_date);e.tpl=a}if(num(a.actual_min)>0)e.mins.push(num(a.actual_min));g.set(k,e)});
+    const e=g.get(k)||{key:k,title:idRaw(a.title),n:0,done:0,last:'',mins:[],tpl:a};e.n++;if(isDone(a.status))e.done++;if(String(a.action_date)>=e.last){e.last=String(a.action_date);e.tpl=a}if(num(a.actual_min)>0)e.mins.push(num(a.actual_min));g.set(k,e)});
   return [...g.values()].sort((a,b)=>String(b.last).localeCompare(String(a.last)))}
 function pickContext(el){
   const d=el.dataset;let c={date:d.date||todayS(),title:'',description:'',priority:'Medium',activity_id:'',src_table:'',src_id:'',back:null};
@@ -8795,7 +8796,7 @@ function r9Rule(i,d,s){
   return T('slate','','')}
 /* the title carries the Daily Action number (ACN-… · ) once saved, so it is read without it */
 const r9Name=a=>idRaw(String(a.title||'')).replace(/^Decide: buy /,'');
-function r9Wait(){return (D().daily_actions||[]).filter(a=>/^Decide: buy /.test(idRaw(a.title||''))&&a.status!=='Completed'&&a.status!=='Cancelled').sort((a,b)=>String(a.action_date).localeCompare(String(b.action_date)))}
+function r9Wait(){return (D().daily_actions||[]).filter(a=>/^Decide: buy /.test(idRaw(a.title||''))&&!isDone(a.status)&&a.status!=='Cancelled').sort((a,b)=>String(a.action_date).localeCompare(String(b.action_date)))}
 function r9Results(){const d=r9Data(),s=r9St();return {d,s,rules:R9_NAMES.map((n,i)=>Object.assign({n,i},r9Rule(i,d,s)))}}
 
 /* ---------- the inputs of each rule ---------- */
@@ -8922,7 +8923,7 @@ function asSetupHtml(){
 /* ---------- Today: what needs me now ---------- */
 function asSignals(){
   const t=todayS(),out=[],push=(tone,text,p,s,lab,tab)=>out.push({tone,text,p,s,lab,tab}),safe=f=>{try{f()}catch(e){console.warn('assistant',e)}};
-  const DA=(D().daily_actions||[]).filter(a=>!/^auto:/.test(String(a.ext_key||''))),open=a=>a.status!=='Completed'&&a.status!=='Cancelled';
+  const DA=(D().daily_actions||[]).filter(a=>!/^auto:/.test(String(a.ext_key||''))),open=a=>!isDone(a.status)&&a.status!=='Cancelled';
   safe(()=>{const td=DA.filter(a=>String(a.action_date).slice(0,10)===t&&open(a));
     if(td.length){const nx=td.slice().sort((a,b)=>String(a.start_time||'99').localeCompare(String(b.start_time||'99')))[0];push('blue',td.length+' action'+(td.length===1?'':'s')+' to do today. Next: '+idRaw(nx.title)+(nx.start_time?' at '+tm(nx.start_time):'')+'.','execute','daily','Open Daily Action')}
     else if(DA.some(a=>String(a.action_date).slice(0,10)===t))push('green','Everything planned for today is done.','execute','daily','Open Daily Action');
@@ -9162,8 +9163,8 @@ const DG=()=>S.ui.dg=S.ui.dg||{day:null,show:false,quiet:0};
 const dgDay=()=>{const d=DG().day;return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d:todayS()};
 const dgHM=m=>hhmm(((Math.round(m)%1440)+1440)%1440);
 const dgNowM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
-const dgOpen=x=>x.status!=='Completed'&&x.status!=='Cancelled';
-const dgFin=x=>x.status==='Completed'||x.status==='Cancelled';
+const dgOpen=x=>!isDone(x.status)&&x.status!=='Cancelled';
+const dgFin=x=>isDone(x.status)||x.status==='Cancelled';
 const dgStore=()=>{const p=prefs().dg;return p&&typeof p==='object'?p:{}};
 const dgTicks=()=>{const p=dgStore();return p.date===todayS()&&Array.isArray(p.done)?p.done:[]};
 const dgWorkIds=()=>{const o=new Set();try{wgPhases().forEach(p=>p.steps.forEach(s=>o.add(s[0])))}catch(e){}return o};
@@ -9357,11 +9358,11 @@ function dgCollect(day,cfg,W,work,skip,lines){
   /* activities that are running, planned over this day, or due soon */
   const more={},t3=addD(day,3),withAct=new Set(DA.filter(x=>x.action_date===day&&dgOpen(x)&&x.activity_id).map(x=>x.activity_id)),perG={};
   const acts=FD('activities').filter(a=>a.status!=='Cancelled');
-  acts.filter(a=>a.status==='Completed'&&a.completed_on===day).forEach(a=>{
+  acts.filter(a=>isDone(a.status)&&a.completed_on===day).forEach(a=>{
     const area=areaOf('activities',a),k=dgTrackOf(area,null,a.type);
     U.push({t:'activity',k:'activities',id:a.id,title:a.name,meta:'Activity completed',m:null,done:true,g:dgGroupOf(area,a.type&&a.type!=='Other'?a.type:'Other'),win:slot(null,k)||'any',ord:9000})});
   const cand=[];
-  acts.filter(a=>a.status!=='Completed'&&!withAct.has(a.id)).forEach(a=>{
+  acts.filter(a=>!isDone(a.status)&&!withAct.has(a.id)).forEach(a=>{
     const s=a.planned_start,f=a.planned_finish,span=!!(s&&f&&s<=day&&day<=f),running=a.status==='In Progress'&&day>=t&&(!s||s<=day),late=!!(f&&f<day&&day>=t),soon=!!(f&&f>=day&&f<=t3);
     if(!(span||running||late||soon))return;
     cand.push({a,rank:late?0:(f===day?1:running?2:soon?3:4)})});
@@ -9578,7 +9579,7 @@ ACT.dgstep=async el=>{
   const st=dgStore(),cur=(st.date===todayS()&&Array.isArray(st.done)?st.done:[]).slice(),i=cur.indexOf(id);if(i>=0)cur.splice(i,1);else cur.push(id);
   await setPrefs({dg:Object.assign({},st,{date:todayS(),done:cur})});renderView()};
 ACT.dgdone=async el=>{
-  const x=byId('daily_actions',el.dataset.id);if(!x)return;const fin=x.status==='Completed';
+  const x=byId('daily_actions',el.dataset.id);if(!x)return;const fin=isDone(x.status);
   await patchRow('daily_actions',x.id,{status:fin?'Not Started':'Completed',progress:fin?0:100});renderView();renderNav()};
 ACT.dgact=async el=>{
   const a=byId('activities',el.dataset.id);if(!a)return;
@@ -15517,9 +15518,9 @@ EXTRA.activities=a=>{
   const done=kids.filter(isClosed).length;
   const blk=S.ad.bad?`<div class="callout err" role="alert" data-ad-bad>${ic('alert')}<div><b>Not saved.</b> ${esc(S.ad.bad)}</div></div>`:'';
   const h=`<div class="ch" style="margin-top:16px"><h3>Structure</h3></div><div data-ad-structure>${blk}
-   <p class="sm">Level <b>${adLevel(a)}</b>${par?` · sub-item of <a href="#" data-act="open" data-k="activities" data-id="${par.id}">${esc(par.name)}</a>`:' · a main activity'}. Below it: ${kids.length?kids.length+' sub-item'+(kids.length===1?'':'s'):'no sub-items'}, then Daily Actions.</p>
-   ${kids.length?`<div class="sm mut">${done} of ${kids.length} sub-items finished</div><div style="margin:6px 0">${kids.map(k=>`<div class="item" data-act="open" data-k="activities" data-id="${k.id}"><span class="t" style="flex:1">${esc(k.name)}</span>${badge(k.status)}</div>`).join('')}</div>`:''}
-   ${!a.parent_id&&canDo('activities','create')!=='deny'?`<button class="btn s" data-act="adaddsub" data-id="${a.id}">${ic('plus',14)} Add a sub-item</button>`:''}
+   <p class="sm">Level <b>${adLevel(a)}</b>${par?` · Sub Activity of <a href="#" data-act="open" data-k="activities" data-id="${par.id}">${esc(par.name)}</a>`:' · a main activity'}. Below it: ${kids.length?kids.length+' Sub Activit'+(kids.length===1?'y':'ies'):'no Sub Activities'}, then Daily Actions.</p>
+   ${kids.length?`<div class="sm mut">${done} of ${kids.length} Sub Activities finished · progress from them ${(()=>{const w=kids.map(k=>Math.max(1,num(k.est_hours)||1)),t=w.reduce((x,y)=>x+y,0);return Math.round(kids.reduce((x,k,n)=>x+(isDone(k.status)?100:num(k.progress))*w[n],0)/t)})()}% (weighted by planned hours)</div><div style="margin:6px 0">${kids.map(k=>`<div class="item" data-act="open" data-k="activities" data-id="${k.id}"><span class="t" style="flex:1">${esc(k.name)}</span>${badge(k.status)}</div>`).join('')}</div>`:''}
+   ${!a.parent_id&&canDo('activities','create')!=='deny'?`<button class="btn s" data-act="adaddsub" data-id="${a.id}">${ic('plus',14)} Add a Sub Activity</button>`:''}
    <h4 style="margin:14px 0 4px">Depends on (predecessors)</h4>
    ${pr.length?pr.map(p=>`<div class="item"><span class="t" style="flex:1"><a href="#" data-act="open" data-k="activities" data-id="${p.a.id}">${esc(p.a.name)}</a></span>${badge(p.a.status)}<button class="btn s d" data-act="addepdel" data-id="${p.dep.id}" data-aid="${a.id}" aria-label="Remove dependency on ${esc(p.a.name)}">${ic('trash',14)}</button></div>`).join(''):'<p class="sm mut">Nothing must be finished first.</p>'}
    ${wait.length?`<div class="callout" role="status" data-ad-wait>${ic('info')}<div><b>Waiting for</b> ${wait.map(w=>esc(w.name)).join(', ')}. This is a warning, not a lock.</div></div>`:''}
@@ -18427,9 +18428,9 @@ ACT.hpsave=async()=>{
 /* ---------- My work: read an Activity and say what is missing ---------- */
 function hpReady(a){
   const t=todayS(),das=(D().daily_actions||[]).filter(x=>x.activity_id===a.id),ev=(D().evidence||[]).filter(e=>e.link_type==='activities'&&e.link_id===a.id),
-    imp=(D().improvements||[]).filter(x=>x.activity_id===a.id),pr=(D().problems||[]).filter(x=>x.activity_id===a.id),done=a.status==='Completed';
+    imp=(D().improvements||[]).filter(x=>x.activity_id===a.id),pr=(D().problems||[]).filter(x=>x.activity_id===a.id),done=isDone(a.status);
   const miss=[!a.deliverable&&'deliverable',!a.planned_finish&&'finish date',!(a.kpi_id||a.goal_id||a.project_id)&&'what it serves (KPI, goal or project)'].filter(Boolean);
-  const open=das.filter(x=>x.status!=='Completed'&&x.action_date>=t),moved=num(a.progress)>0||das.some(x=>x.status==='Completed')||done;
+  const open=das.filter(x=>!isDone(x.status)&&x.action_date>=t),moved=num(a.progress)>0||das.some(x=>isDone(x.status))||done;
   return [
    {k:'clarity',label:'Clear',ok:!miss.length,why:miss.length?'Missing: '+miss.join(', ')+'.':'It has a deliverable, a finish date and says what it serves.',fix:{act:'hpedit',t:'Complete the Activity'}},
    {k:'focus',label:'Planned',ok:done||(num(a.est_hours)>0&&open.length>0),why:done?'Finished.':num(a.est_hours)>0?(open.length?`${open.length} Daily Action${open.length>1?'s':''} planned from today.`:'No Daily Action planned from today.'):'No estimated hours'+(open.length?'.':' and no Daily Action planned from today.'),fix:{act:'hpda',pr:'focus',t:'Plan a focus block'}},
@@ -19024,7 +19025,7 @@ async function psReconcile(k,day){
   const r=psResolve(k);
   if(r.state==='suggest'){await psLink({[k]:r.habit.id});r.state='linked'}
   const acts=(D().daily_actions||[]).filter(a=>prayDay(a.action_date)===day&&prayerOf(a.title)===k);
-  const doneActs=acts.filter(a=>a.status==='Completed');
+  const doneActs=acts.filter(a=>isDone(a.status));
   if(r.state!=='linked'){
     if(!doneActs.length)return {ok:true,what:'none'};            /* nothing to write, so nothing is missing */
     return {ok:false,why:'unlinked',msg:r.state==='inactive'?`The habit linked to ${psName(k)} is switched off.`:r.state==='several'?`Several habits look like ${psName(k)}: choose one.`:`No habit is linked to ${psName(k)} yet.`}}
@@ -19063,15 +19064,15 @@ MOD.daily_actions.after=async function(row,old){
   try{
     if(!psOn())return;
     const nk=prayerOf(row.title),ok=old?prayerOf(old.title):'',nd=prayDay(row.action_date),od=old?prayDay(old.action_date):'';
-    const was=!!(old&&old.status==='Completed'&&ok),is=!!(row.status==='Completed'&&nk),pairs=[];
+    const was=!!(old&&isDone(old.status)&&ok),is=!!(isDone(row.status)&&nk),pairs=[];
     if(was&&(!is||ok!==nk||od!==nd))pairs.push([ok,od]);
-    if(is&&(!old||old.status!=='Completed'||ok!==nk||od!==nd))pairs.push([nk,nd]);
+    if(is&&(!old||!isDone(old.status)||ok!==nk||od!==nd))pairs.push([nk,nd]);
     if(pairs.length){await psRun(pairs);if(typeof renderView==='function'&&S.route&&(S.route.p==='execute'))renderView()}}
   catch(e){console.warn('prayer sync',e)}};
 const _psAfterDel=MOD.daily_actions.afterDelete;
 MOD.daily_actions.afterDelete=async function(old){
   if(_psAfterDel)await _psAfterDel.call(this,old);
-  try{if(psOn()&&old&&old.status==='Completed'){const k=prayerOf(old.title);if(k)await psRun([[k,prayDay(old.action_date)]])}}
+  try{if(psOn()&&old&&isDone(old.status)){const k=prayerOf(old.title);if(k)await psRun([[k,prayDay(old.action_date)]])}}
   catch(e){console.warn('prayer sync',e)}};
 
 /* what is out of step right now (derived, so it survives a reload): from the day the link was made, at most the last 30 days */
@@ -19079,11 +19080,11 @@ function psCheck(){
   const c=psCfg();if(!psOn()||!c.map)return [];
   const to=todayS(),lo=addD(to,-30),from=c.since&&c.since>lo?c.since:lo,out=new Map();
   const acts=D().daily_actions||[],logs=D().habit_logs||[],doneAt=new Set(logs.filter(l=>l.done).map(l=>l.habit_id+'|'+prayDay(l.log_date)));
-  acts.forEach(a=>{if(a.status!=='Completed')return;const d=prayDay(a.action_date);if(d<from||d>to)return;const k=prayerOf(a.title);if(!k)return;
+  acts.forEach(a=>{if(!isDone(a.status))return;const d=prayDay(a.action_date);if(d<from||d>to)return;const k=prayerOf(a.title);if(!k)return;
     const r=psResolve(k);if(r.state==='linked'&&!doneAt.has(r.habit.id+'|'+d))out.set(k+'|'+d,{key:k,day:d,kind:'missing'})});
   logs.forEach(l=>{if(l.source!=='prayer-sync'||!l.done)return;const d=prayDay(l.log_date);if(d<from||d>to)return;
     const k=PS_KEYS.find(x=>(c.map||{})[x]===l.habit_id);if(!k)return;
-    if(!acts.some(a=>prayDay(a.action_date)===d&&prayerOf(a.title)===k&&a.status==='Completed'))out.set(k+'|'+d,{key:k,day:d,kind:'stale'})});
+    if(!acts.some(a=>prayDay(a.action_date)===d&&prayerOf(a.title)===k&&isDone(a.status)))out.set(k+'|'+d,{key:k,day:d,kind:'stale'})});
   Object.keys(S.psBad).forEach(x=>{if(!out.has(x))out.set(x,Object.assign({kind:'failed'},S.psBad[x]))});
   return [...out.values()].sort((a,b)=>a.day.localeCompare(b.day)||PS_KEYS.indexOf(a.key)-PS_KEYS.indexOf(b.key))}
 ACT.praysyncfix=async()=>{
@@ -19115,7 +19116,7 @@ function psCardHtml(){
     return `<tr><td data-l="Prayer"><b>${esc(prayName(k))}</b></td>
      <td data-l="Habit"><select class="in" data-change="praylink" data-k="${k}" aria-label="Habit for ${esc(prayName(k))}" style="min-width:170px"><option value="">Not linked</option>${hs.map(h=>`<option value="${h.id}" ${h.id===sel?'selected':''}>${esc(h.name)}${psHabitKey(h.name)===k?' (same name)':''}</option>`).join('')}</select></td>
      <td data-l="Status">${r.state==='linked'?badge('Linked','green'):badge(stateTxt(r),r.state==='suggest'?'blue':'amber')}${r.state==='suggest'?` <button class="btn s" data-act="praylinkone" data-k="${k}">Link</button>`:''}</td>
-     <td data-l="Today">${act?(act.status==='Completed'?'Action done':'Action open'):'No action'} · ${r.habit?(hab?'habit ticked':'habit not ticked'):'—'}</td></tr>`};
+     <td data-l="Today">${act?(isDone(act.status)?'Action done':'Action open'):'No action'} · ${r.habit?(hab?'habit ticked':'habit not ticked'):'—'}</td></tr>`};
   return `<details class="card mt" ${open?'open':''} id="praycard"><summary class="ch" style="cursor:pointer"><h3 style="display:inline">Prayer ticks → Habits</h3> <span class="sm mut">the five obligatory prayers</span></summary>
    <p class="sm ink2" style="margin:8px 0">When you tick Shalat Subuh, Dzuhur, Ashar, Maghrib or Isya under <b>Plan · Do · Check</b>, the habit of the same prayer is ticked for the <b>same day</b>, one prayer at a time. Nothing else changes: <b>Dhuha</b> and every other habit keep working as before, and <b>Block prayer times</b> only plans the day, it never ticks anything. Unticking the action removes only the tick this link made; a tick you made yourself stays.</p>
    <label class="row sm" style="gap:8px;margin:6px 0"><input type="checkbox" data-change="praysyncon" ${on?'checked':''}> Tick the habit when I tick the prayer</label>
@@ -19666,7 +19667,7 @@ function tgRunStats(){
   return {n:R.length,blocks,dec,undecided:R.length?(dec['Not decided']||0)/R.length:null,acted:acted.length,done:done.length,winRate:done.length?done.filter(r=>r.outcome==='Win').length/done.length:null,pnl:sum(done.map(r=>r.pnl).filter(hasN).map(Number))}}
 function tgConsistency(){
   const t=todayS(),from=addD(t,-29),A=(D().daily_actions||[]).filter(a=>String(a.ext_key||'').indexOf('tg:')===0&&a.action_date>=from&&a.action_date<=t),
-   rd=A.filter(a=>/^tg:[a-z]+:read:/.test(a.ext_key)),rv=A.filter(a=>/^tg:[a-z]+:review:/.test(a.ext_key)),dn=l=>l.filter(a=>a.status==='Completed').length;
+   rd=A.filter(a=>/^tg:[a-z]+:read:/.test(a.ext_key)),rv=A.filter(a=>/^tg:[a-z]+:review:/.test(a.ext_key)),dn=l=>l.filter(a=>isDone(a.status)).length;
   const hs=(D().habits||[]).filter(h=>h.active!==false&&String(h.ext_key||'').indexOf('tg:')===0&&habCad(h)==='Weekly').map(h=>{
     const from28=addD(t,-27),n=(D().habit_logs||[]).filter(l=>l.habit_id===h.id&&l.done&&l.log_date>=from28&&l.log_date<=t).length,goal=Math.max(1,(+h.target_per_week||1)*4);
     return {name:h.name,n,goal,pct:Math.min(100,Math.round(n/goal*100))}});
@@ -19819,19 +19820,19 @@ function vgData(){
   const das=(d.daily_actions||[]).filter(x=>!isLight(x));
   const V=goals.filter(g=>g.type==='Vision'),M=goals.filter(g=>g.type==='Mission');
   const G=goals.filter(g=>(g.type==='Goal'||g.type==='Objective')&&vgActive(g.status));
-  const openActs=acts.filter(a=>a.status!=='Completed');
+  const openActs=acts.filter(a=>!isDone(a.status));
   const worldOfAction=x=>{const a=vgFind(d.activities,x.activity_id);return vgWorldOf(x.time_cat)||(a?vgWorldOf(pname(a.portfolio_id)):null)};
   const worlds={};VG_WORLDS.forEach(w=>{worlds[w[0]]={done:0,min:0,ahead:0,goals:0,acts:0}});
   das.forEach(x=>{const w=worlds[worldOfAction(x)];if(!w)return;
-    if(x.status==='Completed'&&x.action_date>=w0&&x.action_date<=t){w.done++;w.min+=num(x.actual_min!=null?x.actual_min:x.planned_min)}
-    else if(x.status!=='Completed'&&x.action_date>=t&&x.action_date<=w1)w.ahead++});
+    if(isDone(x.status)&&x.action_date>=w0&&x.action_date<=t){w.done++;w.min+=num(x.actual_min!=null?x.actual_min:x.planned_min)}
+    else if(!isDone(x.status)&&x.action_date>=t&&x.action_date<=w1)w.ahead++});
   G.forEach(g=>{const w=worlds[vgWorldOf(pname(g.portfolio_id))];if(w)w.goals++});
   openActs.forEach(a=>{const w=worlds[vgWorldOf(pname(a.portfolio_id))];if(w)w.acts++});
-  const todays=das.filter(x=>x.action_date===t),ahead=das.filter(x=>x.status!=='Completed'&&x.action_date>=t&&x.action_date<=w1);
+  const todays=das.filter(x=>x.action_date===t),ahead=das.filter(x=>!isDone(x.status)&&x.action_date>=t&&x.action_date<=w1);
   const mts=(d.meetings||[]).filter(m=>m.meeting_date>=t&&m.meeting_date<=w1);
   const ach=kpis.length?Math.round(sum(kpis.map(kpiAch))/kpis.length):null;
   return {t,V,M,G,kpis,ach,plans,acts,openActs,todays,ahead,mts,worlds,
-    todayDone:todays.filter(x=>x.status==='Completed').length}}
+    todayDone:todays.filter(x=>isDone(x.status)).length}}
 
 /* each check: connected, needs a link, or not enough data yet */
 function vgChecks(v){
@@ -19895,7 +19896,7 @@ PAGEHELP['guide/vega']='The idea behind the name: Vega is the star you steer by 
 /* ---------- Home: today’s thread ---------- */
 function vgHomeCard(){
   const t=todayS(),todays=(D().daily_actions||[]).filter(x=>x.action_date===t&&!isLight(x));
-  const pick=todays.find(x=>x.is_top3&&x.status!=='Completed'&&x.status!=='Cancelled')||todays.find(x=>x.status!=='Completed'&&x.status!=='Cancelled');
+  const pick=todays.find(x=>x.is_top3&&!isDone(x.status)&&x.status!=='Cancelled')||todays.find(x=>!isDone(x.status)&&x.status!=='Cancelled');
   const more=(typeof subAllowed!=='function'||subAllowed('guide','vega'))?`<button type="button" class="btn s" data-act="go" data-p="guide" data-s="vega">${ic('info',14)} The ${esc(APP_NAME)} idea</button>`:'';
   let body;
   if(!pick)body=todays.length?`<p class="sm ink2">Everything planned for today is done. Choose tomorrow’s Top 3 and each one will show its line up to your vision.</p>`:`<p class="sm ink2">Nothing is planned for today. Choose a Top 3 and each one will show its line up to your vision.</p>`;
@@ -19995,16 +19996,16 @@ function xpPeriod(k,day){day=String(day).slice(0,10);const c=k.cadence||'Weekly'
 function xpTruth(base){
   const p=base.split(':');
   if(p[0]==='act'){
-    const a=byId('daily_actions',p[1]);if(!a||a.status!=='Completed'||!String(a.title||'').trim())return null;
+    const a=byId('daily_actions',p[1]);if(!a||!isDone(a.status)||!String(a.title||'').trim())return null;
     if(prayerOf(a.title))return null;
     const day=prayDay(a.action_date);if(day>todayS())return null;
-    const all=D().daily_actions||[],same=all.filter(x=>x.status==='Completed'&&prayDay(x.action_date)===day&&xpNorm(x.title)===xpNorm(a.title)&&!prayerOf(x.title)).sort((x,y)=>String(x.created_at||'').localeCompare(String(y.created_at||''))||all.indexOf(x)-all.indexOf(y));
+    const all=D().daily_actions||[],same=all.filter(x=>isDone(x.status)&&prayDay(x.action_date)===day&&xpNorm(x.title)===xpNorm(a.title)&&!prayerOf(x.title)).sort((x,y)=>String(x.created_at||'').localeCompare(String(y.created_at||''))||all.indexOf(x)-all.indexOf(y));
     if(same.length&&same[0].id!==a.id)return null;                      /* the same title on the same day counts once */
     const act=a.activity_id?byId('activities',a.activity_id):null;
     return {points:xpW('act')+(a.is_top3?xpW('top3'):0)+(num(a.actual_min)>=25?xpW('min'):0),day,area:(act&&act.portfolio_id)||xpCatArea(a.time_cat)||'',skill:a.time_cat||'',note:a.title,table:'daily_actions',sid:a.id,ev:String(a.result||'').trim()?'result noted':'self-reported'}}
   if(p[0]==='pray'){
     const k=p[1],day=p[2];if(day>todayS())return null;
-    const acts=(D().daily_actions||[]).some(a=>a.status==='Completed'&&prayDay(a.action_date)===day&&prayerOf(a.title)===k);
+    const acts=(D().daily_actions||[]).some(a=>isDone(a.status)&&prayDay(a.action_date)===day&&prayerOf(a.title)===k);
     const hid=(psResolve(k).habit||{}).id;
     const hab=hid&&(D().habit_logs||[]).some(l=>l.habit_id===hid&&l.done&&prayDay(l.log_date)===day);
     if(!acts&&!hab)return null;
@@ -20075,9 +20076,9 @@ const _xpAfterSave=MOD.daily_actions.after;
 MOD.daily_actions.after=async function(row,old){
   if(_xpAfterSave)await _xpAfterSave.call(this,row,old);
   try{
-    const becameDone=row.status==='Completed'&&(!old||old.status!=='Completed');
+    const becameDone=isDone(row.status)&&(!old||!isDone(old.status));
     const items=[];
-    xpActKeys(row).forEach(b=>items.push([b,becameDone||(old&&old.status==='Completed'&&prayDay(old.action_date)!==prayDay(row.action_date))]));
+    xpActKeys(row).forEach(b=>items.push([b,becameDone||(old&&isDone(old.status)&&prayDay(old.action_date)!==prayDay(row.action_date))]));
     if(old)xpActKeys(old).forEach(b=>items.push([b,false]));
     /* a moved or renamed prayer: both keys are checked; paying only on the key the new row belongs to */
     await xpRun(items)}
@@ -20124,7 +20125,7 @@ const xpKpiKeys=()=>{const out=[];(D().personal_kpis||[]).forEach(k=>{out.push('
 function xpMissing(){
   if(!xpOn())return [];
   const from=xpSince(),to=todayS(),lo=addD(to,-14),lim=from>lo?from:lo,out=new Set();
-  (D().daily_actions||[]).forEach(a=>{if(a.status!=='Completed'||!xpAfterStart(a))return;const d=prayDay(a.action_date);if(d<lim||d>to)return;xpActKeys(a).forEach(b=>out.add(b))});
+  (D().daily_actions||[]).forEach(a=>{if(!isDone(a.status)||!xpAfterStart(a))return;const d=prayDay(a.action_date);if(d<lim||d>to)return;xpActKeys(a).forEach(b=>out.add(b))});
   (D().habit_logs||[]).forEach(l=>{if(!l.done||l.source==='prayer-sync'||!xpAfterStart(l))return;const d=prayDay(l.log_date);if(d<lim||d>to)return;const b=xpLogKey(l);if(b)out.add(b)});
   (D().personal_kpis||[]).forEach(k=>{if(xpAfterStart(k)&&k.activated_on&&String(k.activated_on)>=lim)out.add('kpi:'+k.id)});
   (D().personal_kpi_entries||[]).forEach(e=>{if(e.corrects_id||!xpAfterStart(e)||String(e.entry_date).slice(0,10)<lim)return;const k=byId('personal_kpis',e.kpi_id);if(k)out.add('kpival:'+k.id+':'+xpPeriod(k,e.entry_date))});
@@ -20148,7 +20149,7 @@ function xpSeries(per){const t=todayS(),n=per==='day'?14:per==='week'?12:per==='
 /* ---------- backfill (only with consent) ---------- */
 function xpBackfillBases(){
   const out=new Set();
-  (D().daily_actions||[]).forEach(a=>{if(a.status==='Completed'&&prayDay(a.action_date)<=todayS())xpActKeys(a).forEach(b=>out.add(b))});
+  (D().daily_actions||[]).forEach(a=>{if(isDone(a.status)&&prayDay(a.action_date)<=todayS())xpActKeys(a).forEach(b=>out.add(b))});
   (D().habit_logs||[]).forEach(l=>{if(l.done){const b=xpLogKey(l);if(b)out.add(b)}});
   xpKpiKeys().forEach(b=>out.add(b));
   Object.keys(mpDone()).forEach(k=>out.add('path:'+k));
@@ -21780,7 +21781,7 @@ function condPairs(){const out=[];(D().daily_actions||[]).forEach(x=>{if(isLight
 function condStats(){
   const P=condPairs(),res={};
   CND_DIM.filter(d=>d.id!=='multi'||true).forEach(d=>{const g={low:{n:0,e:0,eN:0,f:0,done:0},mid:{n:0,e:0,eN:0,f:0,done:0},high:{n:0,e:0,eN:0,f:0,done:0}};
-    P.forEach(({x,o})=>{if(o[d.id]==null)return;const t=g[cndTier(o[d.id])];t.n++;if(x.energy){t.e+=+x.energy;t.eN++}t.f+=num(x.pomodoros);if(x.status==='Completed')t.done++});res[d.id]=g});
+    P.forEach(({x,o})=>{if(o[d.id]==null)return;const t=g[cndTier(o[d.id])];t.n++;if(x.energy){t.e+=+x.energy;t.eN++}t.f+=num(x.pomodoros);if(isDone(x.status))t.done++});res[d.id]=g});
   return {res,pairs:P.length,withE:P.filter(p=>p.x.energy).length,days:new Set(condRows().map(condDay)).size}}
 /* the other direction: how busy the day was with work (overlaps, different activities) against the mood, stress and body noted that day */
 function condLoadStats(){const byDay={};condRows().forEach(r=>{const dy=condDay(r);(byDay[dy]=byDay[dy]||[]).push(condParse(r))});
@@ -21870,11 +21871,11 @@ function aotButton(){
 
 function pipTop3(rows,t){
   const top=rows.filter(x=>x.is_top3).slice(0,3),all=rows.filter(x=>x.is_top3).length;
-  return `<div class="card pip-c"><div class="ch"><h3>Top 3 today</h3></div>${top.length?`<ul class="pip-l pip-t">${top.map(x=>`<li class="${x.status==='Completed'?'dn':''}"><label><input type="checkbox" data-pip-done="${x.id}" ${x.status==='Completed'?'checked':''}><span>${esc(trunc(x.title,70))}</span></label></li>`).join('')}</ul>`:`<p class="sm mut">${all?'All of today\'s Top 3 are done.':'Tap the star on up to three actions.'}</p>`}</div>`}
+  return `<div class="card pip-c"><div class="ch"><h3>Top 3 today</h3></div>${top.length?`<ul class="pip-l pip-t">${top.map(x=>`<li class="${isDone(x.status)?'dn':''}"><label><input type="checkbox" data-pip-done="${x.id}" ${isDone(x.status)?'checked':''}><span>${esc(trunc(x.title,70))}</span></label></li>`).join('')}</ul>`:`<p class="sm mut">${all?'All of today\'s Top 3 are done.':'Tap the star on up to three actions.'}</p>`}</div>`}
 function pipHtml(){
   const t=todayS(),rows=(D().daily_actions||[]).filter(x=>x.action_date===t&&!isLight(x)&&x.status!=='Cancelled').sort((a,b)=>(tm(a.start_time)||'99:99').localeCompare(tm(b.start_time)||'99:99'));
-  const done=rows.filter(x=>x.status==='Completed').length,now=condNow();
-  const nxt=rows.find(x=>x.status!=='Completed'&&(!x.start_time||tm(x.start_time)>=now))||rows.find(x=>x.status!=='Completed');
+  const done=rows.filter(x=>isDone(x.status)).length,now=condNow();
+  const nxt=rows.find(x=>!isDone(x.status)&&(!x.start_time||tm(x.start_time)>=now))||rows.find(x=>!isDone(x.status));
   const L=typeof condRows==='function'?condRows(t):[];const lastC=L.length?condParse(L[L.length-1]):null;
   return `<div class="pip"><div class="pip-h"><b>One day</b><span class="mut">${esc(fmtDay(t))}</span><span class="sp"></span><b data-pip-clock>${esc(now)}</b></div>
    <div class="pip-p"><div style="width:${rows.length?Math.round(done/rows.length*100):0}%"></div></div><div class="xs mut">${done} of ${rows.length} done</div>
@@ -21882,7 +21883,7 @@ function pipHtml(){
    ${pipTop3(rows,t)}
    <div class="pip-c">${typeof prayerCard==='function'?prayerCard(t,true):''}</div>
    <div class="card pip-c" id="timerbox">${timerInner(t)}</div>
-   <ul class="pip-l">${rows.map(x=>`<li class="${x.status==='Completed'?'dn':''}"><label><input type="checkbox" data-pip-done="${x.id}" ${x.status==='Completed'?'checked':''}><span><span class="xs mut">${esc(tm(x.start_time)||'--:--')}</span> ${esc(trunc(x.title,70))}</span></label></li>`).join('')}</ul>
+   <ul class="pip-l">${rows.map(x=>`<li class="${isDone(x.status)?'dn':''}"><label><input type="checkbox" data-pip-done="${x.id}" ${isDone(x.status)?'checked':''}><span><span class="xs mut">${esc(tm(x.start_time)||'--:--')}</span> ${esc(trunc(x.title,70))}</span></label></li>`).join('')}</ul>
    <div class="pip-m"><div class="xs mut">Mood right now${lastC&&lastC.mood!=null?` (last ${lastC.mood}${lastC.time?' · '+esc(lastC.time):''})`:''}</div><div class="pip-e">${['😞','🙁','😐','🙂','😄'].map((e,i)=>`<button type="button" data-pip-mood="${i+1}" aria-label="Mood ${i+1}">${e}</button>`).join('')}</div></div>
    <button type="button" class="btn s" data-pip-main style="width:100%;margin-top:8px">Open main window</button></div>`}
 const PIP_CSS=`.pip{padding:12px;font:14px/1.35 system-ui,sans-serif}.pip-h{display:flex;gap:8px;align-items:baseline}.pip-h .sp{flex:1}
@@ -22000,9 +22001,9 @@ function wkMark(ws){S.wk.seen=ws;try{localStorage.setItem('po_wk_seen',ws)}catch
 function wkData(ws){
   const we=addD(ws,6),t=todayS(),inW=d=>d>=ws&&d<=we;
   const all=(D().daily_actions||[]).filter(x=>inW(x.action_date)&&x.status!=='Cancelled'&&x.action_date<=t);
-  const DA=all.filter(x=>!isLight(x)),done=DA.filter(x=>x.status==='Completed'),open=DA.filter(x=>x.status!=='Completed');
-  const pr=WK_PRAY(),prayAll=all.filter(x=>x.time_cat==='Ibadah'&&pr.includes(x.title)||x.time_cat==='Ibadah'&&pr.some(p=>String(x.title||'').endsWith(p))),prayDone=prayAll.filter(x=>x.status==='Completed');
-  const ibad=all.filter(x=>x.time_cat==='Ibadah'&&!prayAll.includes(x)&&x.status==='Completed');
+  const DA=all.filter(x=>!isLight(x)),done=DA.filter(x=>isDone(x.status)),open=DA.filter(x=>!isDone(x.status));
+  const pr=WK_PRAY(),prayAll=all.filter(x=>x.time_cat==='Ibadah'&&pr.includes(x.title)||x.time_cat==='Ibadah'&&pr.some(p=>String(x.title||'').endsWith(p))),prayDone=prayAll.filter(x=>isDone(x.status));
+  const ibad=all.filter(x=>x.time_cat==='Ibadah'&&!prayAll.includes(x)&&isDone(x.status));
   const en=DA.filter(x=>x.energy).map(x=>+x.energy),cat=c=>done.filter(x=>x.time_cat===c);
   const act=(D().activities||[]);
   const cond=(D().health_records||[]).filter(r=>r.section==='condition'&&inW(condDay(r))).map(condParse);
@@ -22010,7 +22011,7 @@ function wkData(ws){
   const feel={};(D().health_records||[]).filter(r=>r.section==='condition'&&inW(condDay(r))).forEach(r=>String(r.cond_feel||'').split('|').filter(Boolean).forEach(f=>{feel[f]=(feel[f]||0)+1}));
   const grat=(D().health_records||[]).filter(r=>inW(condDay(r))&&((r.section==='mental'&&/Gratitude|Syukur/i.test(r.kind||''))||(r.section==='condition'&&/Bersyukur/.test(r.cond_feel||'')))).length;
   const mood=cond.length?{n:cond.length,mood:avg('mood'),body:avg('body'),mind:avg('mind'),stress:avg('stress'),multi:avg('multi')}:null;
-  return {ws,we,total:DA.length,done,open,rate:DA.length?done.length/DA.length:null,top3:DA.filter(x=>x.is_top3),top3done:DA.filter(x=>x.is_top3&&x.status==='Completed'),
+  return {ws,we,total:DA.length,done,open,rate:DA.length?done.length/DA.length:null,top3:DA.filter(x=>x.is_top3),top3done:DA.filter(x=>x.is_top3&&isDone(x.status)),
     focus:DA.reduce((s,x)=>s+num(x.pomodoros),0),energy:en.length?en.reduce((p,q)=>p+q,0)/en.length:null,
     workMin:cat('Work').reduce((s,x)=>s+dMin(x),0),learnN:cat('Learning').length,learnMin:cat('Learning').reduce((s,x)=>s+dMin(x),0),exMin:cat('Exercise').reduce((s,x)=>s+dMin(x),0),
     notes:(D().notes||[]).filter(n=>inW(String(n.created_at||'').slice(0,10))).length,
@@ -22204,7 +22205,7 @@ function cvDoc(inc){
     H.push(sec('Certifications and training',E.map(c=>`<div class="cvi"><div class="cvt"><b>${esc(c.name)}</b>${c.provider?' · '+esc(c.provider):''}<span class="cvd">${esc(c.date_end?fmtMY(c.date_end):'')}</span></div><div class="xs mut">${esc([c.type,c.certificate_no?'No. '+c.certificate_no:'',c.hours?c.hours+' h':'',c.expiry_date?'valid until '+fmtMY(c.expiry_date):''].filter(Boolean).join(' · '))}</div></div>`).join('')))}
   if(inc.sem){const E=(D().seminars||[]).filter(e=>e.status!=='Cancelled'&&['Speaker','Keynote speaker','Panelist','Moderator','Trainer'].includes(e.role)).sort((a,b)=>String(b.date_start||'').localeCompare(String(a.date_start||'')));
     H.push(sec('Speaking, seminars and conferences',E.map(e=>`<div class="cvi"><div class="cvt"><b>${esc(e.title)}</b>${e.role?' · '+esc(e.role):''}<span class="cvd">${esc(e.date_start?fmtMY(e.date_start):'')}</span></div>${e.topic?`<div class="xs mut">${esc(e.topic)}</div>`:''}</div>`).join('')))}
-  if(inc.skills){const sk={};C.filter(c=>c.status==='Completed'||c.status==='In Progress').forEach(c=>String(c.skills||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{const k=s.toLowerCase(),o=sk[k]=sk[k]||{name:s,lvl:0};o.lvl=Math.max(o.lvl,num(c.level))}));
+  if(inc.skills){const sk={};C.filter(c=>isDone(c.status)||c.status==='In Progress').forEach(c=>String(c.skills||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{const k=s.toLowerCase(),o=sk[k]=sk[k]||{name:s,lvl:0};o.lvl=Math.max(o.lvl,num(c.level))}));
     const lv=['','Beginner','Basic','Competent','Advanced','Expert'],L=Object.values(sk).sort((a,b)=>b.lvl-a.lvl);
     H.push(sec('Skills',L.length?`<p>${L.map(o=>esc(o.name)+(o.lvl?' ('+lv[o.lvl]+')':'')).join(' · ')}</p>`:''))}
   if(inc.lang){const L=cvRows('language');H.push(sec('Languages',L.length?`<p>${L.map(r=>esc(r.title)+(r.level?' ('+esc(r.level)+')':'')+(r.detail?' – '+esc(r.detail):'')).join(' · ')}</p>`:''))}
@@ -22375,7 +22376,7 @@ const t3Defer=(id,why)=>{if(S.t3.bulk){S.t3.bulk.push(id);return}const x=byId('d
     try{if(was&&row&&!S.t3.silent&&!was.closed){
       if(row.status==='On Hold'&&was.status!=='On Hold')t3Defer(id,'Put on hold');
       else if(row.status==='Cancelled')t3Defer(id,'Cancelled');
-      else if(row.action_date&&was.date&&row.action_date>was.date&&row.status!=='Completed'){t3Defer(id,'Moved from '+fmtD(was.date)+' to '+fmtD(row.action_date));try{await _p('daily_actions',id,{postpone_count:(+row.postpone_count||0)+1})}catch(e){warn('postpone count',e)}}}}catch(e){warn('postpone watch',e)}
+      else if(row.action_date&&was.date&&row.action_date>was.date&&!isDone(row.status)){t3Defer(id,'Moved from '+fmtD(was.date)+' to '+fmtD(row.action_date));try{await _p('daily_actions',id,{postpone_count:(+row.postpone_count||0)+1})}catch(e){warn('postpone count',e)}}}}catch(e){warn('postpone watch',e)}
     return row};
   saveRow=function(key,d,id,opts){return watch(_s,key,id,arguments)};
   patchRow=function(key,id,patch,opts){return watch(_p,key,id,arguments)}})();
@@ -23073,7 +23074,7 @@ AUTO_TASKS.push({id:'hcm',need:'health_records',on:()=>!!S.profile&&(D().health_
       if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'icon-192.png'});else new Notification(title,{body,tag,icon:'icon-192.png'});return true}catch(e){return false}}
   function tick(){
     const c=cfg();if(!c.on||!S.profile)return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),t=todayS();
-    const top=(D().daily_actions||[]).filter(x=>x.action_date===t&&x.is_top3),open=top.filter(x=>x.status!=='Completed'&&x.status!=='Cancelled');
+    const top=(D().daily_actions||[]).filter(x=>x.action_date===t&&x.is_top3),open=top.filter(x=>!isDone(x.status)&&x.status!=='Cancelled');
     const P=prefs().remindSeen||{};
     const fire=async(kind,title,body)=>{const k=t+':'+kind;if(P[k])return;if(await show(title,body,k)){const o={};o[k]=1;await setPrefs({remindSeen:Object.assign({},Object.fromEntries(Object.entries(P).filter(([x])=>x.slice(0,10)===t)),o)})}};
     if(hm>=c.morning&&hm<c.evening&&top.length)fire('am','Top 3 today',top.map(x=>x.title).slice(0,3).join(' · '));
@@ -23399,7 +23400,7 @@ function ngLegacyCfg(t){const src=t==='daily_actions'?NDA:NOTION,p=(S.profile&&p
 const NG_PROT=/^(sync status|source updated from|last sync|sync notes|standard activity id|progress \(%\)|hours worked|actual start|actual end|date plan|last activity date|🆔|🔢)/i;
 const ngProt=n=>NG_PROT.test(String(n||'').trim());
 const ngDerT=ty=>ty==='formula'||ty==='rollup';
-const NG_STAT={'Not Started':'Not Started','In Progress':'In Progress','On Hold':'In Hold','Completed':'Done'};   /* Cancelled has no counterpart: it is not synced */
+const NG_STAT={'Not Started':'Not Started','In Progress':'In Progress','On Hold':'In Hold','Deferred':'In Hold','Completed':'Done','Verified':'Done','Closed':'Done'};   /* Cancelled has no counterpart: it is not synced */
 const NG_PRIO={Low:'Low',Medium:'Normal',High:'High',Critical:'Critical'};
 const NG_ALIAS={hobby:'Hobby/Sport',investment:'Finance & Investment',financial:'Finance & Investment',trading:'Finance & Investment',family:'Private',ibadah:'Private'};
 const ngStatMap=t=>Object.assign({},NG_STAT,ngCfg(t).statusMap||{});
@@ -24165,7 +24166,7 @@ let _v3busy=false;
 async function v3Sync(onlyId){
   if(_v3busy)return false;_v3busy=true;let ch=false;
   try{for(const k of (D().kpis||[]).filter(x=>String(x.notes||'').startsWith('[v3-auto]')&&(!onlyId||x.id===onlyId))){
-    const ac=(D().activities||[]).filter(a=>a.kpi_id===k.id),done=ac.filter(a=>a.status==='Completed').length;
+    const ac=(D().activities||[]).filter(a=>a.kpi_id===k.id),done=ac.filter(a=>isDone(a.status)).length;
     if(num(k.actual)!==done||num(k.target)!==ac.length&&ac.length){await patchRow('kpis',k.id,{actual:done,target:ac.length||k.target});ch=true}}}
   catch(e){console.warn('v3sync',e)}finally{_v3busy=false}return ch}
 {const a0=MOD.activities.after;MOD.activities.after=async function(r,o){const x=a0&&await a0.apply(this,arguments);if(r&&(r.kpi_id||o&&o.kpi_id))setTimeout(()=>{v3Sync(r.kpi_id||o.kpi_id).then(()=>{if(typeof renderView==='function'&&S.route&&S.route.p==='performance'&&S.route.s==='kpi')renderView()})},60);return x}}
@@ -24524,8 +24525,8 @@ ACT.tlset=async el=>{
   const act=(D().activities||[]).find(a=>v3Is(a.name,'['+id+'] ')||String(a.name||'').includes('['+id+'] '));
   try{
     if(act&&r==='pass')await patchRow('activities',act.id,{status:'Completed'});
-    if(act&&r==='fail'){if(act.status==='Completed'||act.status==='Not Started')await patchRow('activities',act.id,{status:'In Progress'});
-      const ti='Fix: '+t[1];if(!(D().daily_actions||[]).some(x=>v3Is(x.title,ti)&&x.status!=='Completed'))await saveRow('daily_actions',{action_date:todayS(),title:ti,activity_id:act.id,time_cat:'Work',priority:'High',status:'Not Started',progress:0,next_action:(s[id].note||'').slice(0,200)||null})}
+    if(act&&r==='fail'){if(isDone(act.status)||act.status==='Not Started')await patchRow('activities',act.id,{status:'In Progress'});
+      const ti='Fix: '+t[1];if(!(D().daily_actions||[]).some(x=>v3Is(x.title,ti)&&!isDone(x.status)))await saveRow('daily_actions',{action_date:todayS(),title:ti,activity_id:act.id,time_cat:'Work',priority:'High',status:'Not Started',progress:0,next_action:(s[id].note||'').slice(0,200)||null})}
   }catch(e){console.warn('tlset',e)}
   await setPrefs({testlab:s});await v3Sync();renderView();
   toast(r==='pass'?'Marked passed'+(act?' and activity completed':''):r==='fail'?'Marked failed'+(act?'; a Fix action was added':''):'Skipped')};
@@ -24560,7 +24561,7 @@ VIEWS['plan/nogoal']=()=>{
   sec('Activities without a goal','activities',g.acts,r=>r.name)+sec('KPIs without a goal','kpis',g.kp,r=>`${r.name} (${r.year})`)+sec('Actions whose Activity has no goal','daily_actions',g.da,r=>`${fmtS(r.action_date)} · ${r.title}`)};
 navP('plan').subs.splice(2,0,['nogoal','Without a goal']);
 PAGEHELP['plan/nogoal']='Shows open Activities, KPIs and Actions that do not lead to any goal, so every piece of work can be traced to a Vision, Goal or Objective. An Action takes the goal of its Activity.';
-{const e0=EXTRA.goals;EXTRA.goals=function(g){const h=e0.apply(this,arguments),ks=(D().kpis||[]).filter(k=>k.goal_id===g.id),acts=(D().activities||[]).filter(a=>a.goal_id===g.id),ids=new Set(acts.map(a=>a.id)),da=(D().daily_actions||[]).filter(x=>ids.has(x.activity_id)),dn=da.filter(x=>x.status==='Completed').length;
+{const e0=EXTRA.goals;EXTRA.goals=function(g){const h=e0.apply(this,arguments),ks=(D().kpis||[]).filter(k=>k.goal_id===g.id),acts=(D().activities||[]).filter(a=>a.goal_id===g.id),ids=new Set(acts.map(a=>a.id)),da=(D().daily_actions||[]).filter(x=>ids.has(x.activity_id)),dn=da.filter(x=>isDone(x.status)).length;
   return h+`<div class="ch" style="margin-top:14px"><h3>Linked KPIs (${ks.length})</h3></div>${ks.length?`<div class="list">${ks.map(k=>`<div class="item" data-act="open" data-k="kpis" data-id="${k.id}"><span class="t" style="flex:1;min-width:0">${esc(k.name)}</span><span class="sm mut">${esc(k.year)}</span></div>`).join('')}</div>`:'<p class="sm mut">No KPI is linked to this goal yet.</p>'}<p class="sm mut" style="margin-top:8px">Actions through its activities: ${dn} of ${da.length} completed.</p>`}}
 /* agent file: goal items, and a goal on a KPI or Activity */
 {const a0=agApply;
@@ -25043,7 +25044,7 @@ window.kpiRule=function(k){
 window.timeStats=function(a){
   const pl=has(a.est_hours)?num(a.est_hours):null,ac=has(a.actual_hours)?num(a.actual_hours):null,r={pl,ac};
   if(pl!=null&&ac!=null){r.variance=pl-ac;r.overrun=Math.max(0,ac-pl);r.eff=ac>0?pl/ac*100:null;r.acc=pl!==0?Math.max(0,(1-Math.abs(ac-pl)/Math.abs(pl))*100):null}
-  if(a.planned_finish){const done=a.status==='Completed'&&a.completed_on;r.onTime=done?(String(a.completed_on).slice(0,10)<=String(a.planned_finish).slice(0,10)):null;r.overdue=!isClosed(a)&&String(a.planned_finish).slice(0,10)<todayS()}
+  if(a.planned_finish){const done=isDone(a.status)&&a.completed_on;r.onTime=done?(String(a.completed_on).slice(0,10)<=String(a.planned_finish).slice(0,10)):null;r.overdue=!isClosed(a)&&String(a.planned_finish).slice(0,10)<todayS()}
   return r};
 const f1=v=>v==null?'—':(Math.round(v*10)/10).toString();
 const _ek=EXTRA.kpis;EXTRA.kpis=k=>{const q=kpiQuality(k);
@@ -25357,6 +25358,36 @@ const MENU_MORE={performance:['kpihealth','pkpi','xp','team','shared','testlab']
     el.appendChild(t)}catch(e){console.warn(e)}
   return r}})();
 ACT.menumore=el=>{S.menuMore=S.menuMore||{};S.menuMore[el.dataset.p]=!S.menuMore[el.dataset.p];renderTabs()};
+
+
+/* ---------- Rev 112 · statuses Deferred, Verified and Closed; a reason for Cancelled and Deferred; Sub Activity as a named level ---------- */
+function stCol(st){return st==='Verified'||st==='Closed'?'Completed':st==='Deferred'?'On Hold':st}
+const ST_REASON=['Cancelled','Deferred'],ST_RK={activities:'remarks',daily_actions:'notes',goals:'notes',plans:'notes',projects:'notes'};
+/* Verified follows Completed, and Closed follows Verified or Completed. Old records are never changed; only a change you make now is checked. */
+function stRule(o,d){if(!d||!('status' in d)||(o&&o.status===d.status))return '';const to=d.status,from=o&&o.status;
+  if(to==='Verified'&&!(from==='Completed'||from==='Closed'))return 'Verified follows Completed: mark it Completed first, then Verified.';
+  if(to==='Closed'&&!(from==='Completed'||from==='Verified'))return 'Closed follows Completed or Verified: complete it first.';
+  return ''}
+['activities','daily_actions'].forEach(k=>{const b=MOD[k].before;MOD[k].before=function(d,o){if(b)b.call(this,d,o);const e=stRule(o,d);if(e)throw new Error(e);
+  if(d&&d.status&&isDone(d.status)&&(!o||o.status!==d.status)&&!('progress' in d&&num(d.progress)<100))d.progress=100}});
+['goals','plans','projects'].forEach(k=>{if(!MOD[k])return;const b=MOD[k].before;MOD[k].before=function(d,o){if(b)b.call(this,d,o);const e=stRule(o,d);if(e)throw new Error(e)}});
+/* the reason box under the Status field */
+(function(){const o=openForm;openForm=function(key,id){const r=o.apply(this,arguments);
+  try{const col=ST_RK[key];if(!col)return r;const form=$('#form'),sel=form&&form.elements['status'];if(!sel)return r;
+    const wrap=document.createElement('div');wrap.className='fld wide';wrap.id='st_reason_wrap';wrap.hidden=true;wrap.innerHTML='<label for="st_reason">Reason <span class="req">*</span></label><textarea class="in" id="st_reason" rows="2" placeholder="Why is this cancelled or deferred? Who decided?"></textarea><div class="help">A reason is needed for Cancelled and Deferred. It is added to '+(col==='remarks'?'Remarks':'Notes')+' with the date.</div>';
+    const host=sel.closest('.fld')||sel.parentNode;host.insertAdjacentElement('afterend',wrap);
+    const old=id?byId(MOD[key].t,id):null,upd=()=>{wrap.hidden=!(ST_REASON.includes(sel.value)&&(!old||old.status!==sel.value))};
+    sel.addEventListener('change',upd);upd()}catch(e){console.warn(e)}
+  return r}})();
+(function(){const o=ACT.save;ACT.save=async function(el){
+  try{const {key,id}=S.form||{},col=ST_RK[key],form=$('#form'),sel=form&&form.elements['status'],w=$('#st_reason_wrap');
+    if(col&&sel&&w&&!w.hidden){const why=($('#st_reason')||{}).value||'';
+      if(why.trim().length<3){toast('Please write the reason for '+sel.value+'.',1);const t=$('#st_reason');if(t)t.focus();return}
+      const f=form.elements[col],line='['+sel.value+' · '+todayS()+'] '+why.trim().replace(/\s+/g,' ');
+      if(f)f.value=(f.value?f.value.replace(/\s+$/,'')+'\n':'')+line}}catch(e){console.warn(e)}
+  return o.apply(this,arguments)}})();
+/* Sub Activity: the second level of activities, now called by its name */
+MOD.activities.fields.forEach(f=>{if(f.k==='parent_id'){f.l='Parent activity (makes this a Sub Activity)'}});
 
 /* ---------- Rev 109 · PDF and picture reader with OCR (Indonesian and English). Text PDFs are read from their text; pages that are only a picture are read by OCR on this device. ---------- */
 (function(){
@@ -25900,10 +25931,10 @@ function compute(){
     wx.filter(w=>splitS(w.skills).some(x=>lc(x)===key)).forEach(w=>{const y=years(w.date_start,w.date_end);push('Work experience',(w.position||'')+' · '+(w.organization||''),Math.min(8,Math.round(y*2)),w.date_end||today())});
     const actHit=new Set();
     kn.forEach(k=>{const tg=String(k.tags||'').split(',').map(x=>x.trim());if(tg.some(x=>lc(x)==='skill:'+key)){const ac=tg.map(x=>actByCode[lc(x)]).find(Boolean);push(k.category==='Lesson Learned'?'Lesson learned':'Knowledge',k.title,k.category==='Lesson Learned'?2:1,k.created_at);if(ac)actHit.add(ac.id)}});
-    acts.forEach(a=>{if(actHit.has(a.id))return;if(isClosed(a)&&a.status==='Completed'&&(hit(a.name,sk)||hit(a.deliverable,sk)))actHit.add(a.id)});
-    let an=0;actHit.forEach(id=>{const a=byId('activities',id);if(a&&a.status==='Completed'&&an<8){an++;push('Activities',a.name,1,a.completed_on||a.planned_finish)}});
+    acts.forEach(a=>{if(actHit.has(a.id))return;if(isClosed(a)&&isDone(a.status)&&(hit(a.name,sk)||hit(a.deliverable,sk)))actHit.add(a.id)});
+    let an=0;actHit.forEach(id=>{const a=byId('activities',id);if(a&&isDone(a.status)&&an<8){an++;push('Activities',a.name,1,a.completed_on||a.planned_finish)}});
     let im=0;imps.forEach(i=>{if(im>=3||!/complet|done|closed|verified/i.test(i.status||''))return;const a=byId('activities',i.activity_id);if(hit(i.title+' '+i.plan_text+' '+i.result,sk)||(a&&actHit.has(a.id))){im++;push('Continuous improvement',i.title,2,i.due_date||i.start_date)}});
-    prjs.filter(p=>p.status==='Completed'&&acts.some(a=>a.project_id===p.id&&actHit.has(a.id))).forEach(p=>push('Projects',p.name,3,p.end_date));
+    prjs.filter(p=>isDone(p.status)&&acts.some(a=>a.project_id===p.id&&actHit.has(a.id))).forEach(p=>push('Projects',p.name,3,p.end_date));
     const pts=ev.reduce((s,e)=>s+e.pts,0),decl=Math.max(0,...comps.filter(c=>splitS(c.skills).some(x=>lc(x)===key)).map(c=>+c.level||0)),lv=Math.max(lvOf(pts),Math.min(decl,3)),last=ev.map(e=>e.date).filter(Boolean).sort().pop()||'';
     const cut=new Date(Date.now()-365*864e5).toISOString().slice(0,10),recent=ev.filter(e=>e.date>=cut).reduce((s,e)=>s+e.pts,0);
     out.push({sk,pts,lv,decl,ev,last,recent,srcs:[...new Set(ev.map(e=>e.src))]})});
@@ -25915,7 +25946,7 @@ function career(sk){
   const edu=/s3|ph\.?d|doctor/.test(txt)?5:/s2|master|msc|mba|magister/.test(txt)?4:/s1|bachelor|sarjana|bsc|d4|b\.eng|b\.sc/.test(txt)?3:/d3|diploma/.test(txt)?2:comps.some(c=>c.type==='Academic')?1:0;
   const certs=comps.filter(c=>c.type==='Certification'&&c.status!=='Planned').length,sh=sems.filter(s=>SHARE.test(s.role||'')&&!/cancel/i.test(s.status||'')).length;
   const lead=wx.filter(w=>/lead|manager|head|supervis|chief|director|kepala|manajer|koordinator|superintendent/i.test(w.position||'')).length;
-  const m={yrs,edu,certs,sh,lead,adv:sk.filter(s=>s.lv>=4).length,comp:sk.filter(s=>s.lv>=3).length,prj:prjs.filter(p=>p.status==='Completed').length,imp:imps.filter(i=>/complet|done|closed|verified/i.test(i.status||'')).length};
+  const m={yrs,edu,certs,sh,lead,adv:sk.filter(s=>s.lv>=4).length,comp:sk.filter(s=>s.lv>=3).length,prj:prjs.filter(p=>isDone(p.status)).length,imp:imps.filter(i=>/complet|done|closed|verified/i.test(i.status||'')).length};
   const L=[['Junior / Staff',[]],
    ['Specialist / Engineer',[['Years of experience','yrs',2],['Skills at Competent or higher','comp',3]]],
    ['Senior Specialist',[['Years of experience','yrs',5],['Skills at Advanced or higher','adv',3],['Certifications','certs',1],['Completed improvements','imp',2]]],
@@ -25972,7 +26003,7 @@ function gaps(sk,cr,t){
 function planPanel(){
   const sk=compute(),cr=career(sk),cp=curPos(),cur=cp?cp.idx:null,fit=cr.fit;
   const tgt=GA.tgt!=null?GA.tgt:Math.min(4,(cur==null?fit:cur)+1);
-  const g=gaps(sk,cr,tgt),goal=(D().goals||[]).find(x=>x.title==='Reach: '+LADDER[tgt]),linked=goal?(D().activities||[]).filter(a=>a.goal_id===goal.id):[],dn=linked.filter(a=>a.status==='Completed').length;
+  const g=gaps(sk,cr,tgt),goal=(D().goals||[]).find(x=>x.title==='Reach: '+LADDER[tgt]),linked=goal?(D().activities||[]).filter(a=>a.goal_id===goal.id):[],dn=linked.filter(a=>isDone(a.status)).length;
   const msg=cur==null?'Add your positions in Work Experience so Polaris One can compare your actual position with your evidence.':fit>cur?`Your evidence supports <b>${esc(LADDER[fit])}</b>, above your current position (<b>${esc(cp.title||'—')}</b>, about <b>${esc(LADDER[cur])}</b>). The step is to make it official: show the evidence, ask for a grade review, and close any gap below so the level is earned in practice.`:fit===cur?`Your evidence matches your current position (<b>${esc(LADDER[cur])}</b>). To earn the next level, close the gaps below.`:`Your position (<b>${esc(LADDER[cur])}</b>) is above what your recorded evidence shows (<b>${esc(LADDER[fit])}</b>). Either the evidence is not recorded yet, or these gaps are worth closing so the position is fully earned.`;
   return `<div class="card mt" id="gapPanel"><div class="ch"><h3>From position to target</h3><span class="sp"></span><div class="pills tiny">${LADDER.map((n,i)=>i<1?'':`<button class="pill ${tgt===i?'on':''}" data-act="gaptgt" data-v="${i}">${esc(n)}</button>`).join('')}</div></div>
   <p class="sm ink2">${msg}</p>
@@ -26266,7 +26297,7 @@ VIEWS['integrations/quality']=adminOnly(()=>{
 /* ---- Release readiness: what is known by the app is computed, what only you can say is ticked ---- */
 const REL_DATE='2026-12-15',REL_MAN=[['sql','All SQL scripts for this version were run in production'],['suite','The full automatic test suite passed with zero failures'],['audit','The audit was done and its findings are closed'],['uat','You ran the daily scenarios and signed the result (UAT)'],['bak','A backup was made and a restore was rehearsed on a copy'],['smoke','The smoke test on production passed after installing']];
 function relState(){
-  const P=prefs(),man=P.rel_ok||{},pl=(D().activities||[]).filter(a=>/\[agent:POLARIS:(fin|plan)-/.test(String(a.remarks||''))),done=pl.filter(a=>a.status==='Completed'||a.status==='Cancelled').length;
+  const P=prefs(),man=P.rel_ok||{},pl=(D().activities||[]).filter(a=>/\[agent:POLARIS:(fin|plan)-/.test(String(a.remarks||''))),done=pl.filter(a=>isDone(a.status)||a.status==='Cancelled').length;
   const bugs=(D().problems||[]).filter(p=>['High','Critical'].includes(p.severity)&&!['Closed','Verified'].includes(p.status)).length;
   const days=Math.ceil((new Date(REL_DATE+'T23:59:00')-new Date())/864e5);
   const miss=(S.missingTables||[]).length,off=Object.keys(S.idOff||{}).filter(k=>S.idOff[k]).length;
@@ -26291,14 +26322,14 @@ m.after=async function(row,old){
   if(af0)await af0.apply(this,arguments);
   try{if(S.agTmp||S.agApplying)return;
     if(!old&&!row.goal_id&&!row.kpi_id)setTimeout(()=>toast('This Activity serves no goal or KPI yet. Add one so it counts (Performance › Connected work lists the ones missing).'),500);
-    if(old&&old.status!=='Completed'&&row.status==='Completed'&&prefs().chain_nudge!==false&&window.__chainOf){
+    if(old&&!isDone(old.status)&&isDone(row.status)&&prefs().chain_nudge!==false&&window.__chainOf){
       const ch=window.__chainOf(row);if(!ch.c.lesson||!ch.c.know||!ch.c.analysis)setTimeout(()=>chainNudge(row.id),450)}}catch(e){console.warn('nudge',e)}}}
 function chainNudge(id){const a=byId('activities',id);if(!a||!window.__chainOf)return;if(document.querySelector('#layer .mback'))return;const ch=window.__chainOf(a),b=(w,t)=>`<button class="btn s" data-act="chfix" data-w="${w}" data-id="${a.id}">${t}</button>`;
   openModal('Finished: what did it leave behind?',`<p class="sm"><b>${esc(trunc(idStrip(a.name,[a.code]),80))}</b> is completed. A finished Activity is worth more when it leaves something behind. Add what is missing, or skip it for now.</p>
    <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">${!ch.c.lesson?b('lesson','Add the lesson learned'):''}${!ch.c.know?b('know','Add the skill or knowledge'):''}${!ch.c.analysis?b('ana','Analyse / improve'):''}</div>
    <label class="sm row" style="gap:6px;align-items:center"><input type="checkbox" data-change="chainnudge"> Do not ask me again</label>`,`<button class="btn" data-act="closeModal">Later</button>`)}
 CHG.chainnudge=async el=>{await setPrefs({chain_nudge:!el.checked})};
-RELEASE_NOTES.unshift({rev:112,date:'2026-11-29',groups:[{t:'Market Desk',items:[['Every panel can go to Notion','Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas now share one Notion engine: one row per asset, panel and goal, updated 2 seconds after you stop typing and again with the result when you press “Dapatkan rekomendasi” or “Hitung”. A new row is created only when no row has that key. The analysis written on the Notion page shows under the result. Crypto Spot keeps its own card.','integrations','connections','Open Connections']]},{t:'Menu',items:[['A calmer menu','In sections with many pages (Performance, Guide, Admin, Healthcare, Execute) the pages used less often are one click away under “More”. Nothing was removed, and the page you are on is always shown.',null,null,null]]}]});
+RELEASE_NOTES.unshift({rev:112,date:'2026-11-29',groups:[{t:'Market Desk',items:[['Every panel can go to Notion','Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas now share one Notion engine: one row per asset, panel and goal, updated 2 seconds after you stop typing and again with the result when you press “Dapatkan rekomendasi” or “Hitung”. A new row is created only when no row has that key. The analysis written on the Notion page shows under the result. Crypto Spot keeps its own card.','integrations','connections','Open Connections']]},{t:'Status and structure',items:[['Deferred, Verified and Closed','Three new statuses. Deferred counts like On Hold. Verified follows Completed and Closed follows Verified, and all three count as finished in progress and reports. Old records are not changed.','execute','activities','Open Activities'],['A reason for Cancelled and Deferred','When you set a record to Cancelled or Deferred, a Reason box appears and must be filled in. The reason is added with the date to Remarks (Notes for actions, goals, plans and projects).','execute','activities','Open Activities'],['Sub Activity','The second level of an Activity is now called a Sub Activity: an Add a Sub Activity button, and the parent shows the progress of its Sub Activities, weighted by planned hours.','execute','activities','Open Activities']]},{t:'Menu',items:[['A calmer menu','In sections with many pages (Performance, Guide, Admin, Healthcare, Execute) the pages used less often are one click away under “More”. Nothing was removed, and the page you are on is always shown.',null,null,null]]}]});
 RELEASE_NOTES.unshift({rev:111,date:'2026-11-29',groups:[{t:'Agent files',items:[['Life areas only from Polaris One','An agent file (for example from Altair Project Management) can use only a life area you already have, spelled exactly; any other name is refused and none is created. If you ticked the areas an agent may write to, only those are accepted.','integrations','inbound','Open Agent files'],['Cancel old agent items','Agent Activities and Actions that came before the new rules and were not sent again in the new format can be reviewed and cancelled together (never deleted, and you can restore them).','integrations','inbound','Open Agent files'],['Two IDs, one item','The agent’s own ID Code (ref, or code) and the ID Polaris One makes by its own numbering are kept together. The upload report shows both, and the ID map can be downloaded as JSON or CSV.','integrations','inbound','Open Agent files']]},{t:'Market Desk',items:[['Import a statement: JSON','Market → Portfolio → Import a statement now also takes a JSON file (a list of holdings, or {"holdings":[…]}); a JSON template can be downloaded next to the CSV template.','market','portfolio','Open Portfolio'],['Updates, never duplicates','A holding is the same one when its name, date and platform match. Importing it again (from a PDF, a scan, a CSV or JSON) updates the saved row, whether you typed it or imported it before, and is never added twice. The review shows what will be added, what will update a saved one and what is unchanged.','market','portfolio','Open Portfolio'],['The same guard everywhere','Budgets, business totals, competencies, work experience and seminars now follow the same rule: a row you already have is updated, never added twice.','finance','budget','Open Budget'],['Export JSON, edit, import again','Next to Import there is now an Export JSON button. Change values in the file and import it again: only the rows that changed are updated.','market','portfolio','Open Portfolio'],['Nothing left behind in other apps','When you delete here something that also lives in Notion or an agent app, it is put on a list with what to delete there and its link or ID, and can be downloaded as a checklist. A button lists everything Polaris One sent to an app, for the day you switch it off.','integrations','inbound','Open Agent files'],['Data checks','Integrations › Data checks finds the same holding, Activity or Action saved twice, Actions whose Activity is gone, and agent items without a Polaris One ID. Nothing changes until you press a button; Activities and Actions are cancelled, not deleted.','integrations','quality','Open Data checks'],['Release readiness','Integrations › Release readiness shows what the app knows (version, days left, plan progress, open High problems, database, backup) and lets you confirm the rest before 15 December.','integrations','readiness','Open Release readiness'],['Connected work when it matters','Marking an Activity completed now offers to add its lesson learned, skill or knowledge and analysis (and can be switched off). A new Activity with no goal or KPI is flagged, never blocked.','performance','chain','Open Connected work'],['OCR for scanned statements','A scanned PDF or a picture is read with OCR on your device. A new button, Read it again with OCR, forces it when a PDF has a hidden text layer that looks wrong.','market','portfolio','Open Portfolio']]}]});
 RELEASE_NOTES.unshift({rev:110,date:'2026-11-28',groups:[{t:'Version 3.0 · Advanced',items:[['Thinking Frameworks','A new menu in the Advanced group: 42 thinking frameworks in six categories, each with five short modules you can mark as done, a worksheet, a Recommender (four questions), 8 comparisons, 8 combinations, a progress page and a quick reference you can download.','thinking','library','Open Library'],['Worksheets linked to your records','A session can be linked to a problem, activity, meeting, goal, KPI, risk, improvement, process or project. Each of those records shows its sessions and suggests frameworks that fit it. Sessions export as Markdown or JSON.','thinking','sessions','My sessions'],['Thinking Frameworks in Notion','Connections → Notion has a new card, Notion · Thinking Frameworks. Each session is one row (found by its Polaris ID, never duplicated) with the worksheet written on the page and readable back; the 42-framework catalog can be sent as a second database.','integrations','connections','Open Connections']]},{t:'Market Desk',items:[['Latest news box','Market → Analysis has a Latest news box for every asset model and for any single asset. Write the news or paste a screenshot with Ctrl+V; each choice is kept as an item in the Knowledge Base.','market','analysis','Open Analysis']]},{t:'Skills & Knowledge',items:[['Yearly assessments','Skills & Knowledge → Assessments records each year’s assessment (for example a potential review): DISC, strengths, areas to develop, TIKI, LAI and the work behavioural assessment. Years are compared, areas to develop can be sent to a development plan, and the Competency profile shows the behavioural signals for the target level. A reminder appears when the year’s assessment is missing.','growth','assess','Open Assessments'],['Competency profile','Skills & Knowledge → Competency profile lists your key skills and competencies with a level, built by itself from academics, training, seminars and sharing sessions, work experience, activities, projects and continuous improvement. It also shows which position level your evidence supports and what is missing for the next one (a guide, not a decision). If your position is below what the evidence shows, or the next level has gaps, it lists what to close and can create the plan as a goal with activities.','growth','profile','Open Competency profile']]},{t:'Connected work',items:[['Connected work check','Performance → Connected work checks every activity for five links: goal, KPI, skill & knowledge, lesson learned, analysis & improvement. Gaps get a button that creates the missing item already linked. The same check is shown inside each activity.','performance','chain','Open Connected work']]},{t:'Ease of use',items:[['A calmer left menu','The menu is now in groups (Daily work, Measure & improve, Learn & grow, Life & money, Advanced, System). Nothing was removed.',null,null,null],['Back to top','A round arrow button appears when you scroll down and takes you back to the top.',null,null,null],['Home','Home has a Thinking Frameworks button and a card with your open sessions.','dashboard','overview','Open Home']]}]});
 RELEASE_NOTES.unshift({rev:103,date:'2026-11-23',groups:[{t:'Performance',items:[['KPI health','A new page with a traffic light for every KPI, the cascade from Company to Team to Personal, and the list of KPIs that still lack an owner, a source, work or an actual. It needs one small SQL file; without it the rest of the app is unchanged.','performance','kpihealth','Open']]},{t:'Fixes',items:[['XP & Progress opens again','The page stopped with “Can’t find variable: xpBy”. The missing piece is back.','performance','xp','Open']]}]});
@@ -26512,7 +26543,7 @@ function exData(){
     const logs=(mT.get(a.id)||[]).slice().sort((x,y)=>String(x.log_date).localeCompare(String(y.log_date)));
     const ev=(mE.get(a.id)||[]).slice().sort((x,y)=>String(x.evidence_date||'').localeCompare(String(y.evidence_date||'')));
     const moved=actions.length>0||logs.length>0||mEp.has(a.id)||inP(a.completed_on);
-    return {a,area:areaOf('activities',a)||'none',proj:a.project_id&&byId('projects',a.project_id)?a.project_id:'none',src:exSrc(a,'activity'),actions,logs,ev,moved,hrs:sum(logs.map(l=>l.hours)),done:actions.filter(x=>x.status==='Completed').length,
+    return {a,area:areaOf('activities',a)||'none',proj:a.project_id&&byId('projects',a.project_id)?a.project_id:'none',src:exSrc(a,'activity'),actions,logs,ev,moved,hrs:sum(logs.map(l=>l.hours)),done:actions.filter(x=>isDone(x.status)).length,
       late:!isClosed(a)&&a.planned_finish&&a.planned_finish<asOf?diffD(asOf,a.planned_finish):0,depth:0}});
   /* 1. scope, 2. the reader's filters, 3. the reader's own ticks */
   const scoped=all.filter(r=>s.scope==='all'?true:s.scope==='moved'?r.moved:(r.moved||(!isClosed(r.a)&&(!r.a.planned_start||r.a.planned_start<=we))));
@@ -26529,7 +26560,7 @@ function exData(){
   const acts=rows.map(r=>r.a),nAct=sum(rows.map(r=>r.actions.length)),nDone=sum(rows.map(r=>r.done));
   const tot={n:rows.length,completed:acts.filter(a=>inP(a.completed_on)).length,inprog:acts.filter(a=>a.status==='In Progress').length,late:rows.filter(r=>r.late>0).length,
     prog:rows.length?sum(acts.map(a=>a.progress))/rows.length:null,nAct,nDone,hrs:sum(rows.map(r=>r.hrs)),ev:sum(rows.map(r=>r.ev.length))};
-  const bySrc=Object.keys(EX_SRC).map(k=>{const l=rows.filter(r=>r.src.includes(k));return {k,n:l.length,done:l.filter(r=>r.a.status==='Completed').length,late:l.filter(r=>r.late>0).length,prog:l.length?sum(l.map(r=>r.a.progress))/l.length:null,act:sum(l.map(r=>r.actions.length)),actDone:sum(l.map(r=>r.done)),hrs:sum(l.map(r=>r.hrs))}}).filter(x=>x.n);
+  const bySrc=Object.keys(EX_SRC).map(k=>{const l=rows.filter(r=>r.src.includes(k));return {k,n:l.length,done:l.filter(r=>isDone(r.a.status)).length,late:l.filter(r=>r.late>0).length,prog:l.length?sum(l.map(r=>r.a.progress))/l.length:null,act:sum(l.map(r=>r.actions.length)),actDone:sum(l.map(r=>r.done)),hrs:sum(l.map(r=>r.hrs))}}).filter(x=>x.n);
   const reviews=(D().reviews||[]).filter(r=>(!r.portfolio_id||!s.areaOff[r.portfolio_id])&&r.review_type==='Weekly'&&r.period_start&&String(r.period_start).slice(0,10)<=we&&String(r.period_end||r.period_start).slice(0,10)>=ws).sort((x,y)=>String(x.period_start).localeCompare(String(y.period_start)));
   const loose=(D().daily_actions||[]).filter(x=>!x.activity_id&&!s.areaOff[areaOf('daily_actions',x)||'none']&&x.status!=='Cancelled'&&inP(x.action_date)&&!(typeof isLight==='function'&&isLight(x))).sort((x,y)=>String(x.action_date).localeCompare(String(y.action_date)));
   return {s,ws,we,asOf,cand,rows,groups,tot,bySrc,reviews,loose,srcCount,daBy,areaCount,projCount}}
@@ -26609,7 +26640,7 @@ function exCharts(d){
   const late=parts[5].n;
   const gp=d.groups.filter(g=>g.name).map(g=>({l:g.name,v:g.list.length?sum(g.list.map(r=>num(r.a.progress)))/g.list.length:0,x:g.list.length+' act.'})).sort((a,b)=>b.v-a.v).slice(0,10);
   const ab=exBars(gp.length?gp:rows.slice(0,0));
-  const aDone=sum(rows.map(r=>r.done)),aAll=sum(rows.map(r=>r.actions.length)),aOver=sum(rows.map(r=>r.actions.filter(x=>x.status!=='Completed'&&x.status!=='Cancelled'&&x.action_date&&x.action_date<t).length));
+  const aDone=sum(rows.map(r=>r.done)),aAll=sum(rows.map(r=>r.actions.length)),aOver=sum(rows.map(r=>r.actions.filter(x=>!isDone(x.status)&&x.status!=='Cancelled'&&x.action_date&&x.action_date<t).length));
   const ra=exDonut([{l:'Completed',n:aDone,c:EX_CLR.Completed},{l:'Not done, overdue',n:aOver,c:EX_CLR.Late},{l:'Not done yet',n:Math.max(0,aAll-aDone-aOver),c:'#94A3B8'}],aAll,'Actions');
   let mt='';
   if(s.sec.meet){const dd=x=>x?String(x).slice(0,10):'',ms=new Set((D().meetings||[]).filter(m=>dd(m.meeting_date)>=d.ws&&dd(m.meeting_date)<=d.we).map(m=>m.id));
@@ -26714,7 +26745,7 @@ ACT.expick=()=>{const s=exS();s.pick=!s.pick;renderView()};
 ACT.exall=el=>{const s=exS(),d=exData();if(el.dataset.v==='1')d.cand.forEach(r=>{delete s.off[r.a.id]});else d.cand.forEach(r=>{s.off[r.a.id]=1});exSave();renderView()};
 ACT.exgrp=el=>{const s=exS(),g=el.dataset.g,d=exData(),m=g==='areaOff'?d.areaCount:g==='projOff'?d.projCount:null;if(!m)return;[...m.keys()].forEach(k=>{if(el.dataset.v==='1')delete s[g][k];else s[g][k]=1});exSave();renderView()};
 ACT.exreview=()=>{const s=exS(),ws=s.ws,we=addD(ws,6),one=[...exData().areaCount.keys()].filter(k=>!s.areaOff[k]&&k!=='none'),A=(D().activities||[]).filter(a=>!s.areaOff[areaOf('activities',a)||'none']),done=A.filter(a=>a.completed_on&&a.completed_on>=ws&&a.completed_on<=we),open=A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish<=we);
-  const da=(D().daily_actions||[]).filter(x=>!s.areaOff[areaOf('daily_actions',x)||'none']&&x.action_date>=ws&&x.action_date<=we&&x.status!=='Cancelled'&&!(typeof isLight==='function'&&isLight(x))),dd=da.filter(x=>x.status==='Completed');
+  const da=(D().daily_actions||[]).filter(x=>!s.areaOff[areaOf('daily_actions',x)||'none']&&x.action_date>=ws&&x.action_date<=we&&x.status!=='Cancelled'&&!(typeof isLight==='function'&&isLight(x))),dd=da.filter(x=>isDone(x.status));
   openForm('reviews',null,{portfolio_id:one.length===1?one[0]:undefined,review_type:'Weekly',period_start:ws,period_end:we,score:da.length?Math.round(dd.length/da.length*100):70,wins:done.map(a=>'• Completed: '+a.name).join('\n'),gaps:open.map(a=>'• Not finished: '+a.name).join('\n'),insights:`${dd.length} of ${da.length} daily actions done · ${done.length} activities completed in this week.`,next_actions:''})};
 ACT.exprint=()=>{const s=exS(),old=document.title,st=document.createElement('style');st.id='expage';st.textContent='@page{size:A4;margin:12mm}';document.head.appendChild(st);
   document.title=`Executive-Progress-Report_${s.ws}_${addD(s.ws,s.weeks*7-1)}`;let fin=false;
@@ -26812,21 +26843,21 @@ async function prHabitFollow(row,done){
   S.pr.busy=true;
   try{const ex=prLogOf(h,d);
     if(done&&!ex)await saveRow('habit_logs',{habit_id:h.id,log_date:d,done:true});
-    else if(!done&&ex&&!prActs(k,d).some(x=>x.status==='Completed'))await removeRow('habit_logs',ex.id)}
+    else if(!done&&ex&&!prActs(k,d).some(x=>isDone(x.status)))await removeRow('habit_logs',ex.id)}
   catch(e){warn('prayer habit follow',e)}finally{S.pr.busy=false}}
 async function prActionFollow(habit,date,done){
   const k=prayerOf(habit.name);if(!k||S.pr.busy)return;const d=prayDay(date);
   S.pr.busy=true;
   try{for(const x of prActs(k,d)){
-    if(done&&x.status!=='Completed')await patchRow('daily_actions',x.id,{status:'Completed',progress:100});
-    else if(!done&&x.status==='Completed')await patchRow('daily_actions',x.id,{status:'Not Started',progress:0})}}
+    if(done&&!isDone(x.status))await patchRow('daily_actions',x.id,{status:'Completed',progress:100});
+    else if(!done&&isDone(x.status))await patchRow('daily_actions',x.id,{status:'Not Started',progress:0})}}
   catch(e){warn('prayer action follow',e)}finally{S.pr.busy=false}}
 (function(){
   const _s=saveRow,_p=patchRow,_r=removeRow;
   const act=async(call,key,id,args)=>{
-    const old=key==='daily_actions'&&id?byId('daily_actions',id):null,was=old?old.status==='Completed':false;
+    const old=key==='daily_actions'&&id?byId('daily_actions',id):null,was=old?isDone(old.status):false;
     const row=await call.apply(null,args);
-    try{if(row&&key==='daily_actions'){const now=row.status==='Completed';if(now!==was)await prHabitFollow(row,now)}
+    try{if(row&&key==='daily_actions'){const now=isDone(row.status);if(now!==was)await prHabitFollow(row,now)}
       else if(row&&key==='habit_logs'&&!S.pr.busy){const h=byId('habits',row.habit_id);if(h&&row.done!==false)await prActionFollow(h,row.log_date,true)}}catch(e){warn('prayer sync',e)}
     return row};
   saveRow=function(key,d,id,opts){return act(_s,key,id,arguments)};
@@ -26837,8 +26868,8 @@ async function prActionFollow(habit,date,done){
     try{if(old&&!S.pr.busy){const h=byId('habits',old.habit_id);if(h)await prActionFollow(h,old.log_date,false)}}catch(e){warn('prayer unsync',e)}
     return r}})();
 AUTO_TASKS.push({id:'prsync',need:'habit_logs',on:()=>!!S.profile,run:async()=>{let n=0;const d=todayS();
-  for(const [k] of PRAYER_NAMES){const h=prHabit(k),a=prActs(k,d);if(!h||!a.length)continue;const doneA=a.some(x=>x.status==='Completed'),doneH=!!prLogOf(h,d);
-    if(doneA&&!doneH){await prHabitFollow(a.find(x=>x.status==='Completed'),true);n++}else if(doneH&&!doneA){await prActionFollow(h,d,true);n++}}
+  for(const [k] of PRAYER_NAMES){const h=prHabit(k),a=prActs(k,d);if(!h||!a.length)continue;const doneA=a.some(x=>isDone(x.status)),doneH=!!prLogOf(h,d);
+    if(doneA&&!doneH){await prHabitFollow(a.find(x=>isDone(x.status)),true);n++}else if(doneH&&!doneA){await prActionFollow(h,d,true);n++}}
   return n},txt:n=>n+' prayer(s) synced between Daily Action and Habits'});
 /* reminder popup */
 const prRem=()=>Object.assign({on:true,lead:10},prefs().prayRemind||{});
@@ -26857,7 +26888,7 @@ function prRemTick(){
       if(left>=0&&left<=prRem().lead&&!S.pr.shown[key]){
         S.pr.shown[key]=1;let st={};try{st=JSON.parse(localStorage.getItem('prayRemShown')||'{}')}catch(e){}
         if(st[key])continue;st[key]=1;Object.keys(st).forEach(x=>{if(x.slice(0,10)!==d)delete st[x]});try{localStorage.setItem('prayRemShown',JSON.stringify(st))}catch(e){}
-        const h=prHabit(k);if((h&&prLogOf(h,d))||prActs(k,d).some(x=>x.status==='Completed'))continue;
+        const h=prHabit(k);if((h&&prLogOf(h,d))||prActs(k,d).some(x=>isDone(x.status)))continue;
         prRemShow(k,prayName(k,d),p[k],left);break}}}catch(e){warn('prayer reminder',e)}}
 if(!window._prTimer)window._prTimer=setInterval(prRemTick,20000);
 (function(){const _g=geoCardHtml;geoCardHtml=function(){const r=prRem();return '<div>'+_g()+`<div class="card" style="margin-top:12px"><div class="ch"><h3>Prayer reminder popup</h3>${r.on?'<span class="badge b-green">On</span>':'<span class="badge b-slate">Off</span>'}</div><p class="sm ink2" style="margin-bottom:10px">A box appears before each of the five prayers while Polaris One is open. It does not appear when that prayer is already ticked.</p><label class="chk"><input type="checkbox" data-change="prremon" ${r.on?'checked':''}> Remind me before prayer time</label><div class="row" style="margin-top:8px"><label class="sm" for="prlead">Minutes before</label><select class="in" id="prlead" style="width:auto" data-change="prremlead">${[5,10,15,20,30].map(n=>`<option value="${n}" ${r.lead===n?'selected':''}>${n} min</option>`).join('')}</select></div></div></div>`}})();
@@ -26868,10 +26899,10 @@ const ovS=(k,h)=>h.replace('<div class="stat','<div data-act="ovstat" data-k="'+
 ACT.homego=async()=>{toast('Refreshing…');try{await DB.loadAll()}catch(e){warn('home refresh',e);toast('Could not reload the data. Showing what is already here.')}
   S.route={p:'dashboard',s:'overview'};S.lastSub.dashboard='overview';try{homeHash()}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}};
 ACT.ovstat=el=>{const t=todayS(),A=FD('activities'),all=A.filter(a=>a.status!=='Cancelled'),k=el.dataset.k;
-  const sets={all:['Activities in all plans',all],prog:['Activities in progress',A.filter(a=>a.status==='In Progress')],done:['Completed activities',all.filter(a=>a.status==='Completed')],over:['Overdue activities',all.filter(a=>a.status!=='Completed'&&a.planned_finish&&a.planned_finish<t)]};
+  const sets={all:['Activities in all plans',all],prog:['Activities in progress',A.filter(a=>a.status==='In Progress')],done:['Completed activities',all.filter(a=>isDone(a.status))],over:['Overdue activities',all.filter(a=>!isDone(a.status)&&a.planned_finish&&a.planned_finish<t)]};
   const [title,rows]=sets[k]||sets.all;
   const list=rows.slice().sort((a,b)=>String(a.planned_finish||'9999').localeCompare(String(b.planned_finish||'9999'))||String(a.name).localeCompare(String(b.name)));
-  const late=a=>a.status!=='Completed'&&a.planned_finish&&a.planned_finish<t;
+  const late=a=>!isDone(a.status)&&a.planned_finish&&a.planned_finish<t;
   const body=list.length?`<p class="sm mut" style="margin-bottom:8px">${list.length} activit${list.length===1?'y':'ies'}, earliest planned finish first. Tap one to open it.</p><div class="list">${list.map(a=>`<div class="item" style="gap:10px" data-act="ovopen" data-id="${a.id}"><div style="flex:1;min-width:0"><div class="t" style="white-space:normal;overflow-wrap:anywhere">${esc(a.name)}</div><div class="sm mut">${esc(a.status||'')}${a.planned_finish?' · due '+fmtD(a.planned_finish):' · no planned finish'}${a.progress!=null?' · '+(+a.progress||0)+'%':''}</div></div>${late(a)?'<span class="badge b-red">Overdue</span>':''}</div>`).join('')}</div>`:'<div class="empty"><b>Nothing here</b>No activity is counted in this tile.</div>';
   openModal(title+' ('+list.length+')',body)};
 ACT.ovopen=el=>{try{closeModal()}catch(e){}openDetail('activities',el.dataset.id)};
