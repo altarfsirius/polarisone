@@ -70,6 +70,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .subtabs button{border:0;background:none;padding:10px 14px;color:var(--ink2);font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .subtabs button:hover{color:var(--ink)}
 .subtabs button.on{color:var(--brand2);border-color:var(--brand)}
+.subtabs button[hidden]{display:none}.subtabs .moretab{color:var(--ink3,var(--ink2));font-weight:500;margin-left:auto}
 .page{padding:22px 20px 90px;width:100%;max-width:1320px;margin:0 auto}
 .ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .ph h2{font:700 24px var(--serif);letter-spacing:-.02em}
@@ -375,7 +376,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='111',APP_DATE='2026-11-29';
+const APP_VERSION='3.0',APP_REV='112',APP_DATE='2026-11-29';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -15012,7 +15013,8 @@ function mxHostEl(){
     root.innerHTML=`<style>${MX_CSS}${MX_HIDE_CSS}</style>${mxLabels(MX_HTML)}`;
     MX.host=h;MX.uid=uid;
     MX.api=MX_BOOT(root,mxEnv());
-    root.addEventListener('click',e=>mxCapture(e,root),true)}
+    root.addEventListener('click',e=>mxCapture(e,root),true);
+    ['input','change'].forEach(ev=>root.addEventListener(ev,e=>{try{if(window.__mx2)window.__mx2.later(e,root)}catch(x){console.warn(x)}},true))}
   return MX.host}
 
 /* ---------- capture: every action in the tab becomes a Daily Action, with everything the result shows ----------
@@ -15079,6 +15081,7 @@ function mxSend(d){
   maHandle(ev,'internal').catch(err=>console.warn(err))}
 const newMxId=()=>'ma-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
 function mxCapture(e,root){
+  try{if(window.__mx2)window.__mx2.click(e,root)}catch(x){console.warn(x)}
   const b=e.target&&e.target.closest&&e.target.closest('button');
   if(!b||!S.profile||!maCfg().on)return;
   const spec=b.id&&MX_CHECKS[b.id];
@@ -25230,7 +25233,130 @@ ACT.mxnmake=async()=>{
     MXN.msgBad=false;MXN.msg=n?`${n} properties created.`:'Nothing to create; every property exists.'}
   catch(e){MXN.msgBad=true;MXN.msg=nFriendly(e,'this Notion database')}
   MXN.busy='';paint()};
+window.__mxnLib={call,idOf,resolve,typesOf,fit,propVal,TY};
 })();
+
+
+/* ---------- Rev 112 · Market Desk ⇄ Notion for every other panel (Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option, Reksadana, Komoditas). One shared engine: one row per asset + panel + direction. The row is found by its key and UPDATED; it is created only when no row has that key. Crypto keeps its own database and its detailed map. ---------- */
+(function(){
+const L=window.__mxnLib;if(!L)return;
+const M2=window.__mx2={sc:null,pages:{},sent:{},q:{},last:null,err:'',chk:null,busy:'',msg:'',msgBad:false,tm:null};
+const PANELS={'panel-idstock':'Saham ID','panel-etfid':'ETF ID','panel-usstock':'Saham AS','panel-etfus':'ETF AS','panel-cfut':'Crypto Futures','panel-usopt':'Option AS','panel-fund':'Reksadana','panel-gold':'Komoditas'};
+/* [value, Notion property, kind, where it comes from] */
+const P2=[['ticker','Ticker','text','The ticker or fund name typed in the panel'],['panel','Panel','sel','Which Market Desk panel the row comes from'],['goal','Goal','sel','The direction chosen in the panel (BUY, SELL, LONG, SHORT, CALL, PUT)'],
+ ['rec','Recommendation','sel','First line of the result after “Dapatkan rekomendasi” or “Hitung”'],['inputs','Inputs','text','Every input of the panel as “label: value” lines (part 1)'],['inputs2','Inputs (continued)','text','Part 2, only when the inputs are long'],
+ ['result','Result','text','The text of the result card (first part)'],['at','Analysed at','date','Time of the last result'],['upd','Updated from Polaris','date','Time of the last send from Polaris One']];
+const cfg=()=>(S.profile&&prefs().mx_notion2)||{};
+const live=()=>typeof ngLive==='function'&&ngLive()&&!!cfg().on&&!!cfg().ds;
+const saveCfg=patch=>setPrefs({mx_notion2:Object.assign({},cfg(),patch)});
+const call=L.call;
+async function schema(){if(M2.sc&&M2.sc.ds===cfg().ds)return M2.sc;const d=await call('GET','/v1/data_sources/'+nId(cfg().ds)),t=L.typesOf(d);return M2.sc={ds:cfg().ds,t,title:Object.keys(t).find(k=>t[k]==='title')||''}}
+function build(sc,s){const out={},v=Object.assign({},s.v);if(s.r){v.rec=s.r.rec;v.result=s.r.result;v.at=new Date().toISOString()}v.upd=new Date().toISOString();
+  out[sc.title]={title:[{type:'text',text:{content:s.key}}]};
+  P2.forEach(([k,n,kind])=>{if(!(k in v)||!L.fit(sc,n,kind))return;if(!s.r&&['rec','result','at'].includes(k))return;out[n]=L.propVal(kind,sc.t[n],v[k])});return out}
+async function find(sc,key){if(M2.pages[key])return M2.pages[key];
+  const r=await call('POST','/v1/data_sources/'+nId(cfg().ds)+'/query',{filter:{property:sc.title,title:{equals:key}},page_size:2});const p=(r.results||[])[0];if(p)M2.pages[key]=p.id;return p?p.id:''}
+async function pushOne(s){const sc=await schema();if(!sc.title)throw new Error('The Notion database has no title property.');
+  const props=build(sc,s),cmp=JSON.stringify(Object.keys(props).filter(k=>k!=='Updated from Polaris'&&k!=='Analysed at').sort().map(k=>[k,props[k]]));
+  if(M2.sent[s.key]===cmp&&!s.r)return 'same';
+  const id=await find(sc,s.key);let how='updated';
+  if(id)await call('PATCH','/v1/pages/'+id,{properties:props});
+  else{const r=await call('POST','/v1/pages',{parent:{type:'data_source_id',data_source_id:nId(cfg().ds)},properties:props});M2.pages[s.key]=r.id;how='created'}
+  M2.sent[s.key]=cmp;return how}
+function push(s){if(!live())return Promise.resolve();const k=s.key;
+  M2.q[k]=(M2.q[k]||Promise.resolve()).then(()=>pushOne(s)).then(how=>{M2.err='';M2.last={at:Date.now(),key:k,how};paint()}).catch(e=>{M2.err=nFriendly(e,'the Market Desk database');paint();console.warn('mx notion 2',e)});return M2.q[k]}
+/* what the panel holds right now */
+function snap(panel){
+  const label=PANELS[panel.id];if(!label)return null;
+  const ti=panel.querySelector('input[type="text"][id$="Ticker"]');
+  let ticker=ti?String(ti.value||'').replace(/[<>"'`&\\\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,60):label.toUpperCase();
+  if(!ticker)return null;
+  const act=id=>{const sg=panel.querySelector('[id$="'+id+'"]'),a=sg&&sg.querySelector('.seg-btn.active');return a?String(a.dataset.val||mxTxt(a)).replace(/[,]/g,' ').slice(0,40):''};
+  const goal=[act('FamilySeg'),act('SideSeg'),act('TypeSeg')].filter(Boolean).join(' ').toUpperCase();
+  const form=panel.querySelector('form'),lines=form?mxInputs(form):[];
+  let t1='',t2='';for(const l of lines){if((t1+l).length<1850)t1+=(t1?'\n':'')+l;else t2+=(t2?'\n':'')+l}
+  const key=ticker===label.toUpperCase()?label+(goal?' · '+goal:''):ticker+' · '+label+(goal?' · '+goal:'');
+  return {key,v:{ticker,panel:label,goal,inputs:t1,inputs2:t2.slice(0,1900)},r:null,panel}}
+function result(panel){const lay=panel.querySelector('.layout')||panel,rc=lay.querySelector('.result-card:not(.empty)');if(!rc)return null;
+  const txt=mxLines(rc);if(!txt)return null;return {rec:txt.split('\n')[0].replace(/\s+/g,' ').slice(0,90),result:txt.slice(0,1900),el:rc}}
+function click(e,root){
+  if(!live())return;const b=e.target&&e.target.closest&&e.target.closest('button');if(!b||b.type!=='submit'||!b.closest('form'))return;
+  if(!/dapatkan rekomendasi|^hitung\b/i.test(mxTxt(b)))return;
+  const panel=b.closest('.panel');if(!panel||!PANELS[panel.id])return;
+  const go=final=>{const s=snap(panel);if(!s)return;const r=result(panel);if(!r){if(!final)setTimeout(()=>go(true),900);return}
+    s.r={rec:r.rec,result:r.result};push(s);fill(panel,s,r.el)};
+  setTimeout(()=>go(false),600)}
+function later(e,root){
+  if(!live())return;const panel=e.target&&e.target.closest&&e.target.closest('.panel');if(!panel||!PANELS[panel.id])return;
+  const id=panel.id;clearTimeout(M2.tm);M2.tm=setTimeout(()=>{const p=root.getElementById(id);const s=p&&snap(p);if(s)push(s)},2000)}
+/* the analysis written in Notion comes back under the result */
+async function analysis(key){const sc=await schema(),id=await find(sc,key);if(!id)return {empty:true};
+  const pg=await call('GET','/v1/pages/'+id),blocks=await window.__nb.list(id),html=await window.__nb.render(blocks,0,{n:25});
+  const url=pg&&pg.url&&/^https:\/\//.test(pg.url)?pg.url:'',ed=pg&&pg.last_edited_time?new Date(pg.last_edited_time).toLocaleString():'';
+  return String(html||'').trim()?{html,edited:ed,url}:{empty:true,url}}
+function fill(panel,s,rc){
+  if(!rc||!rc.parentNode)return;let slot=rc.parentNode.querySelector('[data-nx2]');
+  if(!slot){slot=document.createElement('div');slot.className='analysis-box';slot.dataset.nx2='1';slot.innerHTML='<style>[data-nx2] .nx-body table{border-collapse:collapse;max-width:100%}[data-nx2] .nx-body td,[data-nx2] .nx-body th{border:1px solid #cfd6df;padding:4px 8px;text-align:left}[data-nx2] .nx-body details{margin:6px 0}[data-nx2] .nx-body img{max-width:100%}</style><h4>Analisa pasar <span class="micro" style="font-weight:400">· ditulis di Notion</span></h4><div class="nx-body"></div><p class="micro"><span class="nx-meta"></span> <button type="button" class="seg-btn nx-reload" style="padding:2px 10px">Muat ulang</button></p>';
+    rc.insertAdjacentElement('afterend',slot);
+    slot.addEventListener('click',ev=>{if(ev.target&&ev.target.classList.contains('nx-reload')){const p=slot.closest('.panel'),n=p&&snap(p);if(n){push(n);fill(p,n,p.querySelector('.result-card:not(.empty)'))}}});
+    slot.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches||!d.matches('details.nbt')||!d.open||d.dataset.done)return;d.dataset.done='1';const box=d.querySelector('.nbk');if(!box)return;box.textContent='Memuat…';
+      window.__nb.list(d.dataset.nbid).then(l=>window.__nb.render(l,(+d.dataset.depth||0)+1,{n:25})).then(h=>{box.innerHTML=h||'Kosong.'}).catch(()=>{d.dataset.done='';box.textContent='Gagal memuat.'})},true)}
+  const body=slot.querySelector('.nx-body'),meta=slot.querySelector('.nx-meta');body.innerHTML='<p class="micro">Memuat halaman Notion…</p>';let tries=0;
+  const go=()=>analysis(s.key).then(a=>{
+    if(a.html){body.innerHTML=a.html;meta.innerHTML='Terakhir diubah di Notion: '+esc(a.edited)+(a.url?' · <a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">Buka halaman</a>':'')+'.';return}
+    if(a.empty&&tries<2){tries++;setTimeout(go,4000);return}
+    body.innerHTML='<p>Halaman Notion untuk <b>'+esc(s.key)+'</b> belum berisi analisa. Input dan hasil sudah tersimpan di propertinya; begitu Notion (agen, template, atau Anda) menulis analisa di halaman itu, tekan <b>Muat ulang</b>.</p>';meta.innerHTML=a.url?'<a href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">Buka halaman</a>.':''
+  }).catch(e=>{body.innerHTML='<p class="micro">Notion tidak terjangkau ('+esc(String(e&&e.message||e).slice(0,160))+'). Hasil di atas tetap berlaku.</p>';meta.textContent=''});
+  setTimeout(go,1200)}
+M2.click=click;M2.later=later;M2.snap=snap;M2.key=p=>{const s=snap(p);return s&&s.key};
+/* ---- the setup card in Connections → Notion ---- */
+function status(){const c=cfg();if(!c.ds)return '<span class="badge b-gray">Not linked</span>';if(M2.err)return '<span class="badge b-red">Problem</span>';if(!c.on)return '<span class="badge b-gray">Paused</span>';
+  if(M2.last)return `<span class="badge b-green">Row ${esc(M2.last.how==='same'?'unchanged':M2.last.how)} · ${esc(M2.last.key)}</span>`;return '<span class="badge b-green">On</span>'}
+function mapTable(){const chk=M2.chk,t=chk&&chk.t,st=n=>{if(!t)return '<span class="mut">not checked</span>';const k=P2.find(x=>x[1]===n);return L.fit({t},n,k[2])?'<span class="ok">ready</span>':t[n]?`<span class="no">wrong type (${esc(t[n])})</span>`:'<span class="no">missing</span>'};
+  return `<div class="tw"><table class="tbl"><thead><tr><th>Notion property</th><th>Type</th><th>Polaris One field</th><th>Status</th></tr></thead><tbody>
+  <tr><td><b>${esc(chk&&chk.title||'Name')}</b></td><td>title</td><td>Key of the row: ticker · panel · goal, e.g. “BBCA · Saham ID · BUY”. The row with this key is updated.</td><td>${chk?(chk.title?'<span class="ok">ready</span>':'<span class="no">missing</span>'):'<span class="mut">not checked</span>'}</td></tr>
+  ${P2.map(([k,n,kind,src])=>`<tr><td>${esc(n)}</td><td>${esc(L.TY[kind])}</td><td>${esc(src)}</td><td>${st(n)}</td></tr>`).join('')}</tbody></table></div>`}
+function card(){const c=cfg(),msg=M2.msg?`<div class="callout ${M2.msgBad?'warn':'ok'}" style="margin-top:8px">${esc(M2.msg)}</div>`:'',err=M2.err?`<div class="callout warn" style="margin-top:8px">${esc(M2.err)}</div>`:'';
+  return `<div id="mx2Card" class="noprint"><div style="margin-bottom:8px">${status()}</div>
+  <p class="sm mut" style="margin:0 0 8px">One database for the panels Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas. Each asset and direction is <b>one row</b> (key: ticker · panel · goal). The row is updated 2 seconds after you stop typing, and again when you press “Dapatkan rekomendasi” or “Hitung” (then the result goes along). A new row is created only when no row has that key. The analysis written on that Notion page is shown under the result. Crypto Spot has its own card.</p>
+  <label class="chk" style="padding:0"><input type="checkbox" data-change="mx2on" ${c.on?'checked':''} ${c.ds?'':'disabled'}> Send these panels to Notion and show the analysis from the Notion page</label>
+  <div class="toolbar" style="margin-top:8px"><input class="in" id="mx2ds" style="flex:1;min-width:220px" data-change="mx2ds" placeholder="Link or id of the Notion database" aria-label="Notion database link or id" value="${esc(c.src||'')}">
+  <button class="btn" data-act="mx2check" ${M2.busy?'disabled':''}>${M2.busy==='chk'?'Checking…':'Check database'}</button><button class="btn" data-act="mx2make" ${M2.busy||!c.ds?'disabled':''}>${M2.busy==='make'?'Creating…':'Create missing properties'}</button></div>
+  ${msg}${err}<details style="margin-top:8px"><summary>Database map</summary>${mapTable()}<p class="xs mut">Needs the integration capabilities Read content, Update content and Insert content. “select” options are created by Notion the first time a value is sent.</p></details></div>`}
+function paint(){const e=document.getElementById('mx2Card');if(e)e.outerHTML=card()}
+connAdd({id:'notion-marketdesk',group:'notes',name:'Notion · Market Desk panels',mono:'M',tint:CONN_TINT.n,beta:true,desc:'Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas ⇄ one Notion row per asset and direction.',state:()=>live()?'on':'off',
+  types:[{id:'mx-panels',name:'All other panels',sub:'One row per asset, panel and goal',beta:true,title:'Notion · Market Desk panels',lead:'One database, one row per asset, panel and goal',text:'The inputs and the result of each panel are sent to one row of a Notion database. The analysis written on that page is shown under the result.',body:()=>card(),state:()=>live()?'on':'off'}]});
+CHG.mx2on=async el=>{await saveCfg({on:el.checked});toast(el.checked?'Market Desk panels now go to Notion':'Sending to Notion is paused');paint()};
+CHG.mx2ds=async el=>{const raw=el.value.trim();if(!raw){await saveCfg({src:'',ds:'',on:false});M2.sc=null;M2.chk=null;M2.msg='';paint();return}await saveCfg({src:raw});await ACT.mx2check()};
+ACT.mx2check=async()=>{const inp=document.getElementById('mx2ds'),raw=(inp&&inp.value.trim())||cfg().src;if(M2.busy)return;if(!raw){M2.msg='Paste the link of the Notion database first.';M2.msgBad=true;paint();return}
+  M2.busy='chk';M2.msg='';M2.err='';paint();
+  try{const r=await L.resolve(raw),t=L.typesOf(r.d),title=Object.keys(t).find(k=>t[k]==='title')||'';M2.chk={t,title};M2.sc=null;M2.pages={};M2.sent={};await saveCfg({src:raw,ds:r.ds});
+    const miss=P2.filter(([k,n,kind])=>!L.fit({t},n,kind)),wrong=miss.filter(x=>t[x[1]]);M2.msgBad=!title||wrong.length>0;
+    M2.msg=!title?'The database has no title property.':miss.length?`${miss.length-wrong.length} properties are missing${wrong.length?`, ${wrong.length} have another type than needed (${wrong.map(x=>x[1]).join(', ')})`:''}. Press “Create missing properties”.`:'Every property is ready.'}
+  catch(e){M2.msgBad=true;M2.msg=nFriendly(e,'this Notion database')}
+  M2.busy='';paint()};
+ACT.mx2make=async()=>{if(M2.busy||!cfg().ds)return;M2.busy='make';M2.msg='';paint();
+  try{const d=await call('GET','/v1/data_sources/'+nId(cfg().ds)),t=L.typesOf(d),add={};P2.forEach(([k,n,kind])=>{if(t[n])return;add[n]={[L.TY[kind]]:{}}});const n=Object.keys(add).length;
+    if(n)await call('PATCH','/v1/data_sources/'+nId(cfg().ds),{properties:add});
+    const d2=n?await call('GET','/v1/data_sources/'+nId(cfg().ds)):d,t2=L.typesOf(d2);M2.chk={t:t2,title:Object.keys(t2).find(k=>t2[k]==='title')||''};M2.sc=null;M2.msgBad=false;M2.msg=n?`${n} properties created.`:'Nothing to create; every property exists.'}
+  catch(e){M2.msgBad=true;M2.msg=nFriendly(e,'this Notion database')}
+  M2.busy='';paint()};
+})();
+
+
+/* ---------- Rev 112 · calmer menu. A section with many pages shows the ones used most; the rest are one click away under "More". Nothing is removed or hidden for good, and the page you are on is always shown. ---------- */
+const MENU_MORE={performance:['kpihealth','pkpi','xp','team','shared','testlab'],guide:['financial','trading','paths','modules'],admin:['kids','team','master','browse'],health:['family','sick','recovery'],execute:['mail','leave']};
+(function(){const o=renderTabs;renderTabs=function(){
+  const r=o.apply(this,arguments);
+  try{
+    const el=$('#subtabs'),more=MENU_MORE[S.route.p];if(!el||!more||el.style.display==='none'||(typeof inSettings==='function'&&inSettings()))return r;
+    const btns=[...el.querySelectorAll('button[data-s]')],hid=btns.filter(b=>more.includes(b.dataset.s));if(!hid.length)return r;
+    const opened=!!(S.menuMore&&S.menuMore[S.route.p])||hid.some(b=>b.classList.contains('on'));
+    hid.forEach(b=>{b.hidden=!opened});
+    const t=document.createElement('button');t.type='button';t.dataset.act='menumore';t.dataset.p=S.route.p;t.className='moretab';t.setAttribute('aria-expanded',opened?'true':'false');t.textContent=opened?'Less ‹':'More ('+hid.length+') ›';
+    el.appendChild(t)}catch(e){console.warn(e)}
+  return r}})();
+ACT.menumore=el=>{S.menuMore=S.menuMore||{};S.menuMore[el.dataset.p]=!S.menuMore[el.dataset.p];renderTabs()};
 
 /* ---------- Rev 109 · PDF and picture reader with OCR (Indonesian and English). Text PDFs are read from their text; pages that are only a picture are read by OCR on this device. ---------- */
 (function(){
@@ -26172,6 +26298,7 @@ function chainNudge(id){const a=byId('activities',id);if(!a||!window.__chainOf)r
    <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">${!ch.c.lesson?b('lesson','Add the lesson learned'):''}${!ch.c.know?b('know','Add the skill or knowledge'):''}${!ch.c.analysis?b('ana','Analyse / improve'):''}</div>
    <label class="sm row" style="gap:6px;align-items:center"><input type="checkbox" data-change="chainnudge"> Do not ask me again</label>`,`<button class="btn" data-act="closeModal">Later</button>`)}
 CHG.chainnudge=async el=>{await setPrefs({chain_nudge:!el.checked})};
+RELEASE_NOTES.unshift({rev:112,date:'2026-11-29',groups:[{t:'Market Desk',items:[['Every panel can go to Notion','Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas now share one Notion engine: one row per asset, panel and goal, updated 2 seconds after you stop typing and again with the result when you press “Dapatkan rekomendasi” or “Hitung”. A new row is created only when no row has that key. The analysis written on the Notion page shows under the result. Crypto Spot keeps its own card.','integrations','connections','Open Connections']]},{t:'Menu',items:[['A calmer menu','In sections with many pages (Performance, Guide, Admin, Healthcare, Execute) the pages used less often are one click away under “More”. Nothing was removed, and the page you are on is always shown.',null,null,null]]}]});
 RELEASE_NOTES.unshift({rev:111,date:'2026-11-29',groups:[{t:'Agent files',items:[['Life areas only from Polaris One','An agent file (for example from Altair Project Management) can use only a life area you already have, spelled exactly; any other name is refused and none is created. If you ticked the areas an agent may write to, only those are accepted.','integrations','inbound','Open Agent files'],['Cancel old agent items','Agent Activities and Actions that came before the new rules and were not sent again in the new format can be reviewed and cancelled together (never deleted, and you can restore them).','integrations','inbound','Open Agent files'],['Two IDs, one item','The agent’s own ID Code (ref, or code) and the ID Polaris One makes by its own numbering are kept together. The upload report shows both, and the ID map can be downloaded as JSON or CSV.','integrations','inbound','Open Agent files']]},{t:'Market Desk',items:[['Import a statement: JSON','Market → Portfolio → Import a statement now also takes a JSON file (a list of holdings, or {"holdings":[…]}); a JSON template can be downloaded next to the CSV template.','market','portfolio','Open Portfolio'],['Updates, never duplicates','A holding is the same one when its name, date and platform match. Importing it again (from a PDF, a scan, a CSV or JSON) updates the saved row, whether you typed it or imported it before, and is never added twice. The review shows what will be added, what will update a saved one and what is unchanged.','market','portfolio','Open Portfolio'],['The same guard everywhere','Budgets, business totals, competencies, work experience and seminars now follow the same rule: a row you already have is updated, never added twice.','finance','budget','Open Budget'],['Export JSON, edit, import again','Next to Import there is now an Export JSON button. Change values in the file and import it again: only the rows that changed are updated.','market','portfolio','Open Portfolio'],['Nothing left behind in other apps','When you delete here something that also lives in Notion or an agent app, it is put on a list with what to delete there and its link or ID, and can be downloaded as a checklist. A button lists everything Polaris One sent to an app, for the day you switch it off.','integrations','inbound','Open Agent files'],['Data checks','Integrations › Data checks finds the same holding, Activity or Action saved twice, Actions whose Activity is gone, and agent items without a Polaris One ID. Nothing changes until you press a button; Activities and Actions are cancelled, not deleted.','integrations','quality','Open Data checks'],['Release readiness','Integrations › Release readiness shows what the app knows (version, days left, plan progress, open High problems, database, backup) and lets you confirm the rest before 15 December.','integrations','readiness','Open Release readiness'],['Connected work when it matters','Marking an Activity completed now offers to add its lesson learned, skill or knowledge and analysis (and can be switched off). A new Activity with no goal or KPI is flagged, never blocked.','performance','chain','Open Connected work'],['OCR for scanned statements','A scanned PDF or a picture is read with OCR on your device. A new button, Read it again with OCR, forces it when a PDF has a hidden text layer that looks wrong.','market','portfolio','Open Portfolio']]}]});
 RELEASE_NOTES.unshift({rev:110,date:'2026-11-28',groups:[{t:'Version 3.0 · Advanced',items:[['Thinking Frameworks','A new menu in the Advanced group: 42 thinking frameworks in six categories, each with five short modules you can mark as done, a worksheet, a Recommender (four questions), 8 comparisons, 8 combinations, a progress page and a quick reference you can download.','thinking','library','Open Library'],['Worksheets linked to your records','A session can be linked to a problem, activity, meeting, goal, KPI, risk, improvement, process or project. Each of those records shows its sessions and suggests frameworks that fit it. Sessions export as Markdown or JSON.','thinking','sessions','My sessions'],['Thinking Frameworks in Notion','Connections → Notion has a new card, Notion · Thinking Frameworks. Each session is one row (found by its Polaris ID, never duplicated) with the worksheet written on the page and readable back; the 42-framework catalog can be sent as a second database.','integrations','connections','Open Connections']]},{t:'Market Desk',items:[['Latest news box','Market → Analysis has a Latest news box for every asset model and for any single asset. Write the news or paste a screenshot with Ctrl+V; each choice is kept as an item in the Knowledge Base.','market','analysis','Open Analysis']]},{t:'Skills & Knowledge',items:[['Yearly assessments','Skills & Knowledge → Assessments records each year’s assessment (for example a potential review): DISC, strengths, areas to develop, TIKI, LAI and the work behavioural assessment. Years are compared, areas to develop can be sent to a development plan, and the Competency profile shows the behavioural signals for the target level. A reminder appears when the year’s assessment is missing.','growth','assess','Open Assessments'],['Competency profile','Skills & Knowledge → Competency profile lists your key skills and competencies with a level, built by itself from academics, training, seminars and sharing sessions, work experience, activities, projects and continuous improvement. It also shows which position level your evidence supports and what is missing for the next one (a guide, not a decision). If your position is below what the evidence shows, or the next level has gaps, it lists what to close and can create the plan as a goal with activities.','growth','profile','Open Competency profile']]},{t:'Connected work',items:[['Connected work check','Performance → Connected work checks every activity for five links: goal, KPI, skill & knowledge, lesson learned, analysis & improvement. Gaps get a button that creates the missing item already linked. The same check is shown inside each activity.','performance','chain','Open Connected work']]},{t:'Ease of use',items:[['A calmer left menu','The menu is now in groups (Daily work, Measure & improve, Learn & grow, Life & money, Advanced, System). Nothing was removed.',null,null,null],['Back to top','A round arrow button appears when you scroll down and takes you back to the top.',null,null,null],['Home','Home has a Thinking Frameworks button and a card with your open sessions.','dashboard','overview','Open Home']]}]});
 RELEASE_NOTES.unshift({rev:103,date:'2026-11-23',groups:[{t:'Performance',items:[['KPI health','A new page with a traffic light for every KPI, the cascade from Company to Team to Personal, and the list of KPIs that still lack an owner, a source, work or an actual. It needs one small SQL file; without it the rest of the app is unchanged.','performance','kpihealth','Open']]},{t:'Fixes',items:[['XP & Progress opens again','The page stopped with “Can’t find variable: xpBy”. The missing piece is back.','performance','xp','Open']]}]});
