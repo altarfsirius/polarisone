@@ -375,7 +375,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='110',APP_DATE='2026-11-28';
+const APP_VERSION='3.0',APP_REV='111',APP_DATE='2026-11-29';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -8114,7 +8114,8 @@ const pdfBtnV=k=>{
   if(typeof pdfBtn!=='function')return '';
   const tb=(typeof PDF_VT!=='undefined'&&PDF_VT[k])?PDF_VT[k].t:k;if(canDo(tb,'create')==='deny'||(S.missingTables||[]).includes(tb))return '';
   const lab=k==='bank'?'Import bank / card statement':k==='trade'?'Import trades':k==='loan'?'Import loan statement':k==='invest_holdings'?'Import a statement':k==='business_totals'?'Import totals':'Import PDF / CSV';
-  return `<button class="btn" data-act="pdfopen" data-k="${k}">${ic('up',15)} ${lab}</button>`};
+  const ex=(typeof pdfUpd==='function'&&pdfUpd(k)&&(D()[tb]||[]).length)?`<button class="btn" data-act="pdfexp" data-k="${k}" title="Download what you have as a JSON file in the same format the import reads. Edit it and import it again: only what changed is updated.">${ic('down',15)} Export JSON</button>`:'';
+  return `<button class="btn" data-act="pdfopen" data-k="${k}">${ic('up',15)} ${lab}</button>${ex}`};
 /* two lenses on the same table: Personal Finance shows money in and out (income, spending, savings, investing, transfers),
    Market Desk shows trades and investments (the plan behind each entry and its result). Trades are never in the personal budget. */
 const LEDGER_LENS={
@@ -17206,8 +17207,11 @@ function pdfMoneyLocOf(p,fm){
   return pdfMoneyLoc(vals)}
 /* Market Desk → Portfolio: a holding is one name, on one date, at one platform. The same holding read again (from a PDF, an OCR scan, a CSV or a JSON file)
    UPDATES the row you already have; it can never be created twice. A hand-typed row and one from an older import are recognised the same way. */
-const holdKeyOf=(rec,st)=>{const o=Object.assign({},st||{});Object.keys(rec||{}).forEach(k=>{if(rec[k]!==undefined&&rec[k]!==null&&rec[k]!=='')o[k]=rec[k]});return pdfSimKey('invest_holdings',o)};
-function holdIndex(){const m=new Map();(D().invest_holdings||[]).forEach(r=>{const k=pdfSimKey('invest_holdings',r);if(k&&!m.has(k))m.set(k,r)});return m}
+const PDF_UPD=['invest_holdings','business_totals','finance_budgets','competencies','work_experience','seminars'];
+const pdfUpd=t=>PDF_UPD.includes(t);
+const PDF_UPD_ID={invest_holdings:'name, date and platform',business_totals:'business, period start and kind',finance_budgets:'category and frequency',competencies:'name and date',work_experience:'position and start date',seminars:'title and start date'};
+const holdKeyOf=(rec,st,t)=>{const o=Object.assign({},st||{});Object.keys(rec||{}).forEach(k=>{if(rec[k]!==undefined&&rec[k]!==null&&rec[k]!=='')o[k]=rec[k]});return pdfSimKey(t||'invest_holdings',o)};
+function holdIndex(t){t=t||'invest_holdings';const m=new Map();(D()[pdfTbl(t)]||[]).forEach(r=>{const k=pdfSimKey(t,r);if(k&&/[^|]/.test(k)&&!m.has(k))m.set(k,r)});return m}
 function pdfRecompute(markSim){
   const p=S.pdf;if(!p||!p.rows)return;
   const fm=pdfFieldMap(p),st=pdfStatics(p),prefix='pdf:'+pdfTbl(p.t)+':';p.fm=fm;p.st=st;
@@ -17219,10 +17223,10 @@ function pdfRecompute(markSim){
   /* a statement can hold two identical lines on one day (two coffees): each gets its own number, so both are kept and the same file still does not add twice */
   const occ={};
   p.rows.forEach((r,i)=>{
-    if(p.t==='invest_holdings'){r.hk=holdKeyOf(recs[i],st);r.ext=prefix+'b'+hash36(r.hk);recs[i].__x=r.ext.slice(prefix.length)}
+    if(pdfUpd(p.t)){r.hk=holdKeyOf(recs[i],st,p.t);r.ext=prefix+'b'+hash36(r.hk);recs[i].__x=r.ext.slice(prefix.length)}
     else if(vt&&vt.keyOf){const h=vt.keyOf(recs[i],p);occ[h]=(occ[h]||0)+1;r.ext=prefix+'b'+hash36(h)+(occ[h]>1?'.'+occ[h]:'');recs[i].__x=r.ext.slice(prefix.length)}
     else r.ext=prefix+'h'+hash36(JSON.stringify(recs[i]));
-    r.have=p.t==='invest_holdings'?false:haveKeys.has(r.ext);r.eff=recs[i].__eff||null;r.haveNote='';r.upd=false;r.match=null});
+    r.have=pdfUpd(p.t)?false:haveKeys.has(r.ext);r.eff=recs[i].__eff||null;r.haveNote='';r.upd=false;r.match=null});
   /* the same bank line read a second time in another way (text, OCR, a CSV, another layout) has another description and so another key. Lines on the same day,
      with the same amount, in the same account are matched to what is already in the ledger, one for one, so nothing is added twice */
   if(p.t==='bank'){
@@ -17231,17 +17235,17 @@ function pdfRecompute(markSim){
     const tup=i=>{const rc=recs[i],a=String(rc.account||st.account||'');if(!rc.entry_date||!rc.__amt||!a)return '';return tk(rc.entry_date,Math.round(rc.__amt*100),a)};
     p.rows.forEach((r,i)=>{if(r.have){const k=tup(i);if(k&&ledger.get(k))ledger.set(k,ledger.get(k)-1)}});
     p.rows.forEach((r,i)=>{if(r.have)return;const k=tup(i);if(k&&(ledger.get(k)||0)>0){ledger.set(k,ledger.get(k)-1);r.have=true;r.haveNote='Already in your ledger (same day, amount and account)'}})}
-  if(p.t==='invest_holdings'){
-    const hx=holdIndex(),byE=new Map((D().invest_holdings||[]).filter(h=>h.ext_key).map(h=>[h.ext_key,h]));
+  if(pdfUpd(p.t)){
+    const hx=holdIndex(p.t),byE=new Map((D()[pdfTbl(p.t)]||[]).filter(h=>h.ext_key).map(h=>[h.ext_key,h]));
     p.rows.forEach(r=>{r.match=byE.get(r.ext)||hx.get(r.hk)||null});
     /* a dry run over every row tells which saved holdings would really change */
     let ids=new Set();
-    try{const ok=[];recs.forEach((rc,i)=>{if(!rc.__bad)ok.push(rc)});const dry=apiTransform(pdfConn(p,fmx,st),ok);dry.items.forEach(x=>{if(x.kind==='update')ids.add(x.id)})}catch(e){ids=new Set()}
-    p.rows.forEach(r=>{if(!r.match)return;if(ids.has(r.match.id))r.upd=true;else{r.have=true;r.haveNote=canDo('invest_holdings','update')==='deny'?'Already saved (your account cannot change it)':'Already saved, nothing changed'}})}
+    try{const ok=[];recs.forEach((rc,i)=>{if(!rc.__bad)ok.push(rc)});const dry=apiTransform(pdfConn(p,fmx,st),ok);dry.items.forEach(x=>{if(x.kind==='update'&&Object.keys(x.patch||{}).some(k=>k!=='ext_key'))ids.add(x.id)})}catch(e){ids=new Set()}
+    p.rows.forEach(r=>{if(!r.match)return;if(ids.has(r.match.id))r.upd=true;else{r.have=true;r.haveNote=canDo(pdfTbl(p.t),'update')==='deny'?'Already saved (your account cannot change it)':'Already saved, nothing changed'}})}
   const vsim=vt&&vt.sim?vt.sim(recs,p):null;
   /* rows that look like something you already have (same name and date) are not ticked at first */
   if(markSim){
-    const simF=p.t==='invest_holdings'?null:PDF_SIMF[p.t],likes=simF?new Set((D()[pdfTbl(p.t)]||[]).map(r=>pdfSimKey(p.t,r))):null;
+    const simF=pdfUpd(p.t)?null:PDF_SIMF[p.t],likes=simF?new Set((D()[pdfTbl(p.t)]||[]).map(r=>pdfSimKey(p.t,r))):null;
     p.rows.forEach((r,i)=>{
       r.sim=false;r.simNote='';
       if(vsim&&!r.have){r.simNote=vsim[i]||'';r.sim=!!r.simNote}
@@ -17272,9 +17276,9 @@ function pdfRecompute(markSim){
   p.sum={n:nNew+nUpd,add:nNew,upd:nUpd,have:nHaveAll,dup:nDup,bad:nBad,sel:sel.length}}
 function pdfConn(p,fm,st){
   const idm={};Object.keys(fm).forEach(k=>idm[k]=k);
-  const hold=p.t==='invest_holdings',upd=hold&&canDo('invest_holdings','update')!=='deny';
+  const hold=pdfUpd(p.t),upd=hold&&canDo(pdfTbl(p.t),'update')!=='deny';
   const c={id:'pdfimport',name:'PDF import',target_table:pdfTbl(p.t),field_map:idm,static_values:st,translations:'',key_prefix:'pdf:'+pdfTbl(p.t)+':',id_field:((PDF_VT[p.t]&&PDF_VT[p.t].keyOf)||hold?'__x':''),sync_mode:upd?'Add new and update existing':'Add new only',match_field:null,create_only:[]};
-  if(hold){c.adoptAny=true;c.adoptFn=(rec,row)=>holdIndex().get(holdKeyOf(row,st))||null}
+  if(hold){c.adoptAny=true;c.adoptFn=(rec,row)=>{const k=holdKeyOf(row,st,p.t);return /[^|]/.test(k)?(holdIndex(p.t).get(k)||null):null}}
   return c}
 
 /* ---------- Part 4 · screens ---------- */
@@ -17318,12 +17322,12 @@ function pdfPickHtml(){
   return `${pdfIntoSel(p)?`<div style="max-width:340px;margin-bottom:12px">${pdfIntoSel(p)}</div>`:''}
   <div class="pdfdrop" id="pdfdrop"><div class="pdfpickw"><label class="btn p pdfpick" for="pdf_file">${ic('up',15)} Choose a PDF, picture, CSV or JSON file</label><input class="sr" id="pdf_file" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.csv,.tsv,.txt,.json,application/json,text/csv,text/plain" data-change="pdffile"></div><p class="sm ink2" style="margin-top:10px">or drop the file here</p></div>
   <p class="sm ink2" style="margin-top:12px">Polaris One reads the table or the list in your file and shows it to you before anything is saved. You can correct the cells, choose which column is which, and untick rows. A <b>PDF</b> is read from the text stored in it, and a <b>scanned PDF or a picture</b> is read with OCR on this device; a <b>JSON</b> file is a list of records; a <b>CSV</b> file (from Excel, Google Sheets or any spreadsheet) is the most reliable way to bring in a long list.</p>
-  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn s" data-act="pdftpl">${ic('down',14)} CSV template for ${esc(mt.many.toLowerCase())}</button>${PDF_SAMPLE[p.t]?`<button class="btn s" data-act="pdftplj">${ic('down',14)} JSON template</button>`:''}<span class="sm mut">Column titles and an example row to fill in Excel or Google Sheets, or a JSON list to fill in any editor.</span></div>${p.t==='invest_holdings'?`<p class="sm ink2" style="margin-top:8px"><b>Already saved holdings are updated, never added twice.</b> A holding is the same one when its name, date and platform are the same: importing it again only changes its quantity, price and values.</p>`:''}
+  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn s" data-act="pdftpl">${ic('down',14)} CSV template for ${esc(mt.many.toLowerCase())}</button>${PDF_SAMPLE[p.t]?`<button class="btn s" data-act="pdftplj">${ic('down',14)} JSON template</button>`:''}<span class="sm mut">Column titles and an example row to fill in Excel or Google Sheets, or a JSON list to fill in any editor.</span></div>${pdfUpd(p.t)?`<p class="sm ink2" style="margin-top:8px"><b>What you already saved is updated, never added twice.</b> A ${esc(mt.one.toLowerCase())} is the same one when its ${PDF_UPD_ID[p.t]} are the same: importing it again only changes its other figures and details.</p>`:''}
   <details style="margin-top:8px"><summary class="sm b" style="cursor:pointer">Tips for the best result</summary><ul class="sm ink2" style="padding-left:20px;line-height:1.7;margin:6px 0 0"><li>PDF: one saved from Word, Excel, Google Docs, a website or an HR / training system works best, because its text can be selected.</li><li>A scan or a photo of a page has no text, so it is read with OCR (about 6 MB are loaded the first time). Use a sharp, straight-on picture, and check every amount: OCR can misread a digit.</li><li>CSV: put the column titles in the first row. In Excel use File → Save As → “CSV UTF-8”. Commas, semicolons and tabs are all understood, and so is a file you exported from Polaris One.</li><li>Tables: English and Indonesian column titles are understood (Kegiatan, Mulai, Selesai, Jabatan, Sertifikat …). If a title is not recognised, choose the field yourself above the column.</li><li>Lists (PDF only): one item per line. A date line (for example “Senin, 12 Oktober 2026”) sets the day for the lines below it.</li><li>Importing the same file twice does not add the rows twice.</li></ul></details>`}
 function pdfDoneHtml(){
   const p=S.pdf,r=p.result||{};
   return `<div class="callout" style="background:var(--greensoft);color:var(--greent)">${ic('check')}<div role="status"><b>${r.created} ${r.created===1?pdfM(p.t).one.toLowerCase():pdfM(p.t).many.toLowerCase()} added${r.updated?' and '+r.updated+' saved one'+(r.updated>1?'s':'')+' updated':''} from ${esc(p.name||'the file')}.</b></div></div>
-  <p class="sm ink2" style="margin-top:10px">${r.have?(p.t==='invest_holdings'?`${r.have} row${r.have>1?'s were':' was'} already saved with the same figures and ${r.have>1?'were':'was'} left alone. `:`${r.have} row${r.have>1?'s were':' was'} already imported earlier and ${r.have>1?'were':'was'} left alone. `):''}${r.dup?`${r.dup} repeated row${r.dup>1?'s were':' was'} added once. `:''}${r.bad?`${r.bad} incomplete row${r.bad>1?'s were':' was'} skipped. `:''}${r.left?`${r.left} row${r.left>1?'s were':' was'} not ticked. `:''}</p>
+  <p class="sm ink2" style="margin-top:10px">${r.have?(pdfUpd(p.t)?`${r.have} row${r.have>1?'s were':' was'} already saved with the same figures and ${r.have>1?'were':'was'} left alone. `:`${r.have} row${r.have>1?'s were':' was'} already imported earlier and ${r.have>1?'were':'was'} left alone. `):''}${r.dup?`${r.dup} repeated row${r.dup>1?'s were':' was'} added once. `:''}${r.bad?`${r.bad} incomplete row${r.bad>1?'s were':' was'} skipped. `:''}${r.left?`${r.left} row${r.left>1?'s were':' was'} not ticked. `:''}</p>
   ${r.created?`<div class="row" style="margin-top:10px"><button class="btn d" data-act="pdfundo" data-i="0">${ic('trash',14)} Undo this import</button><span class="sm mut">Removes only the rows this import added${r.updated?'. Saved rows that were updated keep their new figures (edit them in the list to change back)':''}.</span></div>`:''}`}
 
 function pdfSuggestHtml(p){
@@ -17398,12 +17402,12 @@ function pdfSumHtml(){
   const p=S.pdf,s=p.sum||{n:0,have:0,dup:0,bad:0,sel:0},total=p.rows.length,left=total-(s.sel||0),sim=p.rows.filter(r=>r.sim&&!r.on&&!r.have).length,leftHave=p.rows.filter(r=>r.have&&!r.on).length;
   if(p.planErr)return `<div class="callout warn" style="background:var(--ambersoft);color:#6B4400">${ic('alert')}<div>${esc(p.planErr)} Choose what each column is, using the lists in the table header.</div></div>`;
   const unmapped=Object.keys(p.fm||{}).length===0;
-  return `<div class="row" style="gap:8px;flex-wrap:wrap">${badge((s.upd?s.n-s.upd:s.n)+' will be added','green')}${s.upd?badge(s.upd+' will update a saved one','blue'):''}${s.have?badge(s.have+(p.t==='invest_holdings'?' saved, no change':' already imported'),'slate'):''}${sim?badge(sim+' look like ones you already have','amber'):''}${s.bad?badge(s.bad+' incomplete','red'):''}${s.dup?badge(s.dup+' repeated in the file','slate'):''}${left-sim-leftHave>0?badge((left-sim-leftHave)+' not ticked','slate'):''}${p.unres?badge(p.unres+' name'+(p.unres>1?'s':'')+' could not be linked','amber'):''}<span class="sm mut">${total} row${total===1?'':'s'} in the ${p.doc&&p.doc.csv?'file':'PDF'}</span></div>${unmapped?`<p class="sm" style="color:var(--ambert);margin-top:6px">No column is matched yet. Choose what each column is, using the lists in the table header.</p>`:''}`}
+  return `<div class="row" style="gap:8px;flex-wrap:wrap">${badge((s.upd?s.n-s.upd:s.n)+' will be added','green')}${s.upd?badge(s.upd+' will update a saved one','blue'):''}${s.have?badge(s.have+(pdfUpd(p.t)?' saved, no change':' already imported'),'slate'):''}${sim?badge(sim+' look like ones you already have','amber'):''}${s.bad?badge(s.bad+' incomplete','red'):''}${s.dup?badge(s.dup+' repeated in the file','slate'):''}${left-sim-leftHave>0?badge((left-sim-leftHave)+' not ticked','slate'):''}${p.unres?badge(p.unres+' name'+(p.unres>1?'s':'')+' could not be linked','amber'):''}<span class="sm mut">${total} row${total===1?'':'s'} in the ${p.doc&&p.doc.csv?'file':'PDF'}</span></div>${unmapped?`<p class="sm" style="color:var(--ambert);margin-top:6px">No column is matched yet. Choose what each column is, using the lists in the table header.</p>`:''}`}
 function pdfRowBadge(i){
   const p=S.pdf,r=p.rows[i],st=p.rowSt&&p.rowSt[i];
-  if(!r.on)return r.have?badge(p.t==='invest_holdings'?'Saved, no change':'Already imported','slate'):r.sim?badge(r.simNote?trunc(r.simNote,60):'Looks like one you have','amber'):r.weak?badge(r.weakWhy||'Looks like a heading','amber'):badge('Not ticked','slate');
+  if(!r.on)return r.have?badge(pdfUpd(p.t)?'Saved, no change':'Already imported','slate'):r.sim?badge(r.simNote?trunc(r.simNote,60):'Looks like one you have','amber'):r.weak?badge(r.weakWhy||'Looks like a heading','amber'):badge('Not ticked','slate');
   if(!st)return '';
-  return st.k==='new'?badge('Will be added','green'):st.k==='upd'?badge('Will update the saved one','blue'):st.k==='have'?badge(p.t==='invest_holdings'?'Saved, no change':'Already imported','slate'):st.k==='dup'?badge('Repeated','slate'):badge(st.msg||'Incomplete','red')}
+  return st.k==='new'?badge('Will be added','green'):st.k==='upd'?badge('Will update the saved one','blue'):st.k==='have'?badge(pdfUpd(p.t)?'Saved, no change':'Already imported','slate'):st.k==='dup'?badge('Repeated','slate'):badge(st.msg||'Incomplete','red')}
 function pdfTableHtml(){
   const p=S.pdf,m=pdfM(p.t),fields=pdfFlds(p.t),per=PDF_PER,vtx=PDF_VT[p.t]&&PDF_VT[p.t].extraCell?PDF_VT[p.t]:null,pages=Math.max(1,Math.ceil(p.rows.length/per));
   p.pg=Math.min(Math.max(0,p.pg||0),pages-1);
@@ -17452,6 +17456,14 @@ ACT.pdftpl=()=>{
   const rows=[fs.map(f=>q(f.l)),...(PDF_SAMPLE[t]||[]).map(r=>fs.map(f=>q(f.t==='date'&&r[f.k]?fmtD(r[f.k]):r[f.k])))];
   download('polaris-one-template-'+t+'.csv','\ufeff'+rows.map(r=>r.join(sep)).join('\r\n')+'\r\n','text/csv');
   toast('Template downloaded. Fill it in, save it as CSV, then choose it here.')};
+/* what you have, in the same shape the import reads: edit it anywhere, import it again, and only the rows that changed are updated */
+ACT.pdfexp=el=>{
+  const k=el.dataset.k,tb=pdfTbl(k),rows=(D()[tb]||[]).slice(),fs=pdfFlds(k).filter(f=>f&&f.k&&!/_id$/.test(f.k)&&!/^(ext_key|code|created_at|updated_at|id)$/.test(f.k));
+  if(!rows.length)return toast('Nothing to export yet.',true);
+  const out=rows.map(r=>{const o={};fs.forEach(f=>{let v=r[f.k];if(v===undefined||v===null||v==='')return;if(typeof v==='object')v=JSON.stringify(v);o[f.k]=v});return o}).filter(o=>Object.keys(o).length);
+  const key=k==='invest_holdings'?'holdings':'rows';
+  download('polaris-one-'+k+'-'+todayS()+'.json',JSON.stringify({format:'polaris-import/1',target:k,exported:nowISO(),[key]:out},null,2),'application/json');
+  toast(out.length+' row'+(out.length===1?'':'s')+' exported. Change values, then Import: only changed rows are updated.')};
 ACT.pdftplj=()=>{
   const p=S.pdf;if(!p)return;const t=p.t,fs=PDF_VT[t]&&PDF_VT[t].tplFields?PDF_VT[t].tplFields.map(k=>pdfField(t,k)):pdfFlds(t);
   const rows=(PDF_SAMPLE[t]||[]).map(r=>{const o={};fs.forEach(f=>{if(r[f.k]!==undefined)o[f.k]=r[f.k]});return o});
@@ -25696,6 +25708,7 @@ function chainOf(a){
   const c={goal:!!a.goal_id,kpi:!!a.kpi_id,know:kn.length>0,lesson:les>0,analysis:ana>0};
   return {c,score:Object.values(c).filter(Boolean).length,kn,les,ana,skills,tag:t}}
 const STEPS=[['goal','Goal'],['kpi','KPI'],['know','Skill & knowledge'],['lesson','Lesson learned'],['analysis','Analysis & improvement']];
+window.__chainOf=chainOf;
 const ui=window.__chain={f:'gaps',q:''};
 function rowsAll(){const lim=new Date(Date.now()-180*864e5).toISOString().slice(0,10);
   return (D().activities||[]).filter(a=>!closed(a)&&(!isClosed(a)||String(a.completed_on||a.planned_finish||a.planned_start||'9').slice(0,10)>=lim)).map(a=>({a,ch:chainOf(a)}))}
@@ -26050,7 +26063,116 @@ function agRetireCard(){
   const hist=prefs().ag_retired||[],srcs=AG_SRC.filter(s=>s[0]!=='POLARIS'&&s[0]!=='NOTION'),rows=srcs.map(s=>{const n=agOldItems(s[0]).length;return n?`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><b style="flex:1;min-width:180px">${esc(s[1])}</b><span class="sm mut">${n} open item${n>1?'s':''} from before the new rules</span><button class="btn s d" data-act="agretire" data-src="${s[0]}">Review and cancel…</button></div>`:''}).join('');
   return `<div class="card mt"><div class="ch"><h3>Old agent items</h3></div><p class="sm ink2">Activities and Actions that an agent sent before the new rules, and has not sent again in the new format, can be cancelled in one step after you review them. Nothing is deleted, and Completed items stay.</p>${rows||'<p class="sm mut">No open item from before the new rules.</p>'}${hist.length?`<p class="sm b" style="margin-top:10px">Cancelled earlier</p>${hist.map((h,i)=>`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding:4px 0"><span class="sm">${esc(fmtDT(h.at))} · ${esc(h.src)} · ${h.items.length} item${h.items.length>1?'s':''}</span><button class="btn s" data-act="agrestore" data-i="${i}">Restore</button></div>`).join('')}`:''}</div>`}
 {const v2=VIEWS['integrations/inbound'];if(v2)VIEWS['integrations/inbound']=adminOnly(function(){return v2.apply(this,arguments)+agRetireCard()})}
-RELEASE_NOTES.unshift({rev:111,date:'2026-11-29',groups:[{t:'Agent files',items:[['Life areas only from Polaris One','An agent file (for example from Altair Project Management) can use only a life area you already have, spelled exactly; any other name is refused and none is created. If you ticked the areas an agent may write to, only those are accepted.','integrations','inbound','Open Agent files'],['Cancel old agent items','Agent Activities and Actions that came before the new rules and were not sent again in the new format can be reviewed and cancelled together (never deleted, and you can restore them).','integrations','inbound','Open Agent files'],['Two IDs, one item','The agent’s own ID Code (ref, or code) and the ID Polaris One makes by its own numbering are kept together. The upload report shows both, and the ID map can be downloaded as JSON or CSV.','integrations','inbound','Open Agent files']]},{t:'Market Desk',items:[['Import a statement: JSON','Market → Portfolio → Import a statement now also takes a JSON file (a list of holdings, or {"holdings":[…]}); a JSON template can be downloaded next to the CSV template.','market','portfolio','Open Portfolio'],['Updates, never duplicates','A holding is the same one when its name, date and platform match. Importing it again (from a PDF, a scan, a CSV or JSON) updates the saved row, whether you typed it or imported it before, and is never added twice. The review shows what will be added, what will update a saved one and what is unchanged.','market','portfolio','Open Portfolio'],['OCR for scanned statements','A scanned PDF or a picture is read with OCR on your device. A new button, Read it again with OCR, forces it when a PDF has a hidden text layer that looks wrong.','market','portfolio','Open Portfolio']]}]});
+/* ---- Rev 111: nothing is left behind in another app ----
+   Polaris One cannot delete inside Notion or an agent app, so when a row that lives there is deleted here, it is written on a list with the exact
+   instruction (what to delete, where, and its link or ID). The list is on Integrations › Agent files and can be downloaded as a checklist.
+   "Everything in <app>" lists all that Polaris One sent, for the day a link to an app is switched off. */
+const EXTL_AG=Object.fromEntries(AG_SRC.map(s=>[s[0],s[1]]));
+function extFind(t,r){
+  const out=[],f=ID_T[t]?ID_T[t].f:(r.name!==undefined?'name':'title'),title=idStrip(r[f]||r.name||r.title||r.action||'',[r.code]);
+  if(r.notion_page_id){const id=String(r.notion_page_id).replace(/-/g,'');out.push({app:'Notion',what:t.replace(/_/g,' '),title,ref:id,url:'https://www.notion.so/'+id,pcode:r.code||''})}
+  const m=/\[agent:([A-Z0-9]+):([^\]]+)\]/.exec(String(r.remarks||'')+' '+String(r.notes||''));
+  if(m&&m[1]!=='NOTION')out.push({app:EXTL_AG[m[1]]||m[1],what:t.replace(/_/g,' '),title,ref:m[2],url:'',pcode:r.code||''});
+  return out}
+S.extQ=S.extQ||[];
+async function extFlush(){const q=S.extQ.splice(0);if(!q.length)return;
+  try{const cur=(prefs().ext_leftovers||[]).slice(),have=new Set(cur.map(x=>x.app+'|'+x.ref+'|'+x.kind));
+    q.forEach(x=>{const k=x.app+'|'+x.ref+'|'+x.kind;if(!have.has(k)){have.add(k);cur.unshift(x)}});
+    await setPrefs({ext_leftovers:cur.slice(0,500)})}catch(e){console.warn('ext_leftovers',e)}}
+{const rm0=DB.remove;
+DB.remove=async function(t,id){
+  let found=[];try{const row=(D()[t]||[]).find(r=>r.id===id);
+    if(row){found=extFind(t,row);
+      if(t==='activities')['daily_actions','problems'].forEach(ct=>(D()[ct]||[]).filter(c=>c.activity_id===id).forEach(c=>found=found.concat(extFind(ct,c))))}}catch(e){}
+  const res=await rm0.apply(this,arguments);
+  if(found.length){const at=nowISO();found.forEach(x=>S.extQ.push(Object.assign({kind:x.what,at,done:false},x)));setTimeout(extFlush,300);
+    const apps=[...new Set(found.map(x=>x.app))].join(' and ');toast('Also delete it in '+apps+': it is on your list (Integrations › Agent files › Leftovers).')}
+  return res}}
+ACT.extdone=async el=>{const cur=(prefs().ext_leftovers||[]).map(x=>(x.app+'|'+x.ref+'|'+x.kind)===el.dataset.k?Object.assign({},x,{done:!x.done}):x);await setPrefs({ext_leftovers:cur});renderView()};
+ACT.extclear=async()=>{await setPrefs({ext_leftovers:(prefs().ext_leftovers||[]).filter(x=>!x.done)});renderView()};
+function extAll(app){const out=[];
+  (typeof NGX_T!=='undefined'?NGX_T:['activities','daily_actions','projects','problems','kpis']).forEach(t=>(D()[t]||[]).forEach(r=>{if(app==='Notion')extFind(t,r).filter(x=>x.app==='Notion').forEach(x=>out.push(x))}));
+  Object.keys(EXTL_AG).filter(k=>k!=='NOTION'&&k!=='POLARIS'&&(app===EXTL_AG[k]||app===k)).forEach(k=>['activities','daily_actions'].forEach(t=>(D()[t]||[]).forEach(r=>extFind(t,r).filter(x=>x.app===EXTL_AG[k]).forEach(x=>out.push(x)))));
+  return out}
+ACT.extcsv=el=>{const list=el.dataset.all?extAll(el.dataset.all):(prefs().ext_leftovers||[]).filter(x=>!x.done);
+  if(!list.length)return toast('Nothing to list.');
+  const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const how=x=>x.app==='Notion'?'Open the page and delete it (Notion: ••• › Delete). Then tick it here.':'Close or remove this item in '+x.app+' (its ID Code is '+x.ref+'). Then tick it here.';
+  download('polaris-leftovers-'+(el.dataset.all||'open')+'-'+todayS()+'.csv','﻿'+['app,type,title,id_or_link,polaris_id,instruction',...list.map(x=>[x.app,x.kind||x.what,x.title,x.url||x.ref,x.pcode||'',how(x)].map(q).join(','))].join('\r\n')+'\r\n','text/csv')};
+function extCard(){
+  const L=prefs().ext_leftovers||[],open=L.filter(x=>!x.done),nN=extAll('Notion').length;
+  const row=x=>`<tr><td data-l="Done"><input type="checkbox" ${x.done?'checked':''} data-act="extdone" data-k="${esc(x.app+'|'+x.ref+'|'+x.kind)}" aria-label="Mark as removed"></td><td data-l="App">${esc(x.app)}</td><td data-l="Item">${esc(trunc(x.title||'(no title)',60))}<div class="sm mut">${esc(x.kind||x.what||'')} · deleted ${esc(fmtDT(x.at))}</div></td><td data-l="What to do">${x.app==='Notion'?`Delete the page in Notion: <a href="${esc(x.url)}" target="_blank" rel="noopener">open it</a>`:`Close or remove it in ${esc(x.app)}: ID Code <b>${esc(x.ref)}</b>`}</td></tr>`;
+  return `<div class="card mt"><div class="ch"><h3>Leftovers to remove in other apps</h3>${open.length?badge(open.length+' to do','amber'):badge('Nothing to do','green')}</div>
+  <p class="sm ink2">Polaris One cannot delete inside Notion or an agent app. When you delete here something that also lives there, it is listed here with what to do, so nothing is left behind as rubbish. Tick it when you have removed it.</p>
+  ${L.length?`<div class="tw"><table class="tbl"><thead><tr><th scope="col"><span class="sr">Done</span></th><th scope="col">App</th><th scope="col">Item</th><th scope="col">What to do</th></tr></thead><tbody>${L.slice(0,100).map(row).join('')}</tbody></table></div>`:'<p class="sm mut">Nothing is waiting.</p>'}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn s" data-act="extcsv" ${open.length?'':'disabled'}>${ic('down',14)} Checklist (CSV)</button><button class="btn s" data-act="extclear" ${L.some(x=>x.done)?'':'disabled'}>Clear the ticked ones</button></div>
+  <p class="sm b" style="margin-top:12px">Switching an app off or removing its link?</p><p class="sm ink2">List everything Polaris One sent there, to remove it the same way.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn s" data-act="extcsv" data-all="Notion" ${nN?'':'disabled'}>${ic('down',14)} Everything in Notion (${nN})</button>${AG_SRC.filter(s=>s[0]!=='POLARIS'&&s[0]!=='NOTION').map(s=>{const n=extAll(s[1]).length;return `<button class="btn s" data-act="extcsv" data-all="${esc(s[1])}" ${n?'':'disabled'}>${ic('down',14)} Everything from ${esc(s[1])} (${n})</button>`}).join('')}</div></div>`}
+{const v3=VIEWS['integrations/inbound'];if(v3)VIEWS['integrations/inbound']=adminOnly(function(){return v3.apply(this,arguments)+extCard()})}
+/* ---- Rev 111: Data checks (duplicates and loose ends) and Release readiness ---- */
+(function(){const it=navP('integrations');if(!it)return;[['quality','Data checks'],['readiness','Release readiness']].forEach(x=>{if(!it.subs.some(s=>s[0]===x[0]))it.subs.push(x)})})();
+const dqNorm=v=>String(v==null?'':v).toLowerCase().replace(/\s+/g,' ').trim();
+function dqChecks(){
+  const out=[],lab=(t,r)=>idStrip(r.name||r.title||r.instrument||r.category||'(no title)',[r.code]);
+  const group=(t,keyf,newest)=>{const m=new Map();(D()[t]||[]).forEach(r=>{const k=keyf(r);if(!k||!/[^|]/.test(k))return;(m.get(k)||m.set(k,[]).get(k)).push(r)});
+    const rows=[];m.forEach(g=>{if(g.length<2)return;g.sort((a,b)=>String(newest(b)).localeCompare(String(newest(a))));g.slice(1).forEach(r=>rows.push({t,id:r.id,label:lab(t,r),sub:'Same as "'+trunc(lab(t,g[0]),40)+'"'+(g[0].code?' ('+g[0].code+')':'')+(r.code?' · this one is '+r.code:''),keep:g[0].id}))});return rows};
+  const open=r=>!['Cancelled','Completed'].includes(r.status);
+  out.push({id:'hold',title:'Holdings saved twice',why:'Same name, date and platform. The newest is kept; the others can be removed.',fix:'remove',rows:group('invest_holdings',r=>pdfSimKey('invest_holdings',r),r=>r.updated_at||r.created_at||'')});
+  out.push({id:'act',title:'Activities that look the same',why:'Same name and same planned dates, both still open. The older one can be cancelled (not deleted).',fix:'cancel',rows:group('activities',r=>open(r)?dqNorm(idStrip(r.name,[r.code]))+'|'+(r.planned_start||'')+'|'+(r.planned_finish||''):'',r=>r.created_at||'')});
+  out.push({id:'acn',title:'Actions that look the same',why:'Same title, same day, same Activity, both still open. The older one can be cancelled.',fix:'cancel',rows:group('daily_actions',r=>open(r)?dqNorm(idStrip(r.title,[r.code]))+'|'+(r.action_date||'')+'|'+(r.activity_id||''):'',r=>r.created_at||'')});
+  const pg=new Map();NGX_T.forEach(t=>(D()[t]||[]).forEach(r=>{if(r.notion_page_id){const k=String(r.notion_page_id).replace(/-/g,'');(pg.get(k)||pg.set(k,[]).get(k)).push({t,r})}}));
+  const np=[];pg.forEach(g=>{if(g.length>1)g.forEach(x=>np.push({t:x.t,id:x.r.id,label:lab(x.t,x.r),sub:'Shares a Notion page with '+(g.length-1)+' other row(s)'}))});
+  out.push({id:'ntn',title:'Two rows pointing to one Notion page',why:'Each row should have its own Notion page. Open them and clear the link on the wrong one (Notion tab of the record).',fix:'',rows:np});
+  const orph=(D().daily_actions||[]).filter(r=>r.activity_id&&!byId('activities',r.activity_id)).map(r=>({t:'daily_actions',id:r.id,label:lab('daily_actions',r),sub:'Its Activity no longer exists'}));
+  out.push({id:'orph',title:'Actions whose Activity is gone',why:'They cannot be reached from a plan. Open each and link it to an Activity, or cancel it.',fix:'cancel',rows:orph});
+  const noid=[];[['activities','remarks','name'],['daily_actions','notes','title']].forEach(([t,f,l])=>(D()[t]||[]).forEach(r=>{if(/\[agent:[A-Z0-9]+:[^\]]+\]/.test(String(r[f]||''))&&!r.code)noid.push({t,id:r.id,label:lab(t,r),sub:'From an agent, but Polaris One has not numbered it yet'})}));
+  out.push({id:'noid',title:'Agent items without a Polaris One ID',why:'Open and save the record once; Polaris One gives it its own ID. The pair then shows in the ID map.',fix:'',rows:noid});
+  return out}
+ACT.dqfix=async el=>{const o=S.dqRows&&S.dqRows[+el.dataset.i];if(!o)return;
+  const c=dqChecks().find(x=>x.id===o.cid);if(!c)return;
+  const run=async()=>{try{if(c.fix==='remove')await removeRow(o.t,o.id);else await patchRow(o.t,o.id,{status:'Cancelled'});closeModal();toast(c.fix==='remove'?'Removed':'Cancelled');renderView()}catch(e){toast('Could not do it: '+(e&&e.message||e),true)}};
+  S.dqRun=run;openModal(c.fix==='remove'?'Remove this copy?':'Cancel this one?',`<p class="sm">${c.fix==='remove'?'This row is deleted for good (the newest copy is kept). If it also lives in Notion or an agent app, it is put on your leftovers list.':'It is set to <b>Cancelled</b>, not deleted. You can change the status back at any time.'}</p><p class="sm"><b>${esc(o.label)}</b><br><span class="mut">${esc(o.sub)}</span></p>`,`<button class="btn" data-act="closeModal">Keep it</button><button class="btn d" data-act="dqgo">${c.fix==='remove'?'Remove':'Cancel it'}</button>`)};
+ACT.dqgo=()=>{if(S.dqRun)S.dqRun()};
+VIEWS['integrations/quality']=adminOnly(()=>{
+  const cs=dqChecks();S.dqRows=[];const tot=cs.reduce((n,c)=>n+c.rows.length,0);
+  return `<div class="card"><div class="ch"><h3>Data checks</h3>${tot?badge(tot+' to look at','amber'):badge('All clear','green')}</div><p class="sm ink2">Looks for the same thing saved twice and for loose ends. Nothing changes until you press a button, nothing is merged behind your back, and an Activity or Action is cancelled rather than deleted.</p></div>`+
+  cs.map(c=>`<div class="card mt"><div class="ch"><h3>${esc(c.title)}</h3>${c.rows.length?badge(String(c.rows.length),'amber'):badge('None','green')}</div><p class="sm ink2">${esc(c.why)}</p>${c.rows.length?`<div class="tw"><table class="tbl"><thead><tr><th scope="col">Item</th><th scope="col">Why</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>${c.rows.slice(0,25).map(r=>{const i=S.dqRows.push(Object.assign({cid:c.id},r))-1;return `<tr><td data-l="Item"><b>${esc(trunc(r.label,70))}</b></td><td data-l="Why">${esc(r.sub)}</td><td>${c.fix?`<button class="btn s ${c.fix==='remove'?'d':''}" data-act="dqfix" data-i="${i}">${c.fix==='remove'?'Remove this copy':'Cancel this one'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>${c.rows.length>25?`<p class="sm mut">Showing 25 of ${c.rows.length}. Fix some and this list refreshes.</p>`:''}`:''}</div>`).join('')});
+/* ---- Release readiness: what is known by the app is computed, what only you can say is ticked ---- */
+const REL_DATE='2026-12-15',REL_MAN=[['sql','All SQL scripts for this version were run in production'],['suite','The full automatic test suite passed with zero failures'],['audit','The audit was done and its findings are closed'],['uat','You ran the daily scenarios and signed the result (UAT)'],['bak','A backup was made and a restore was rehearsed on a copy'],['smoke','The smoke test on production passed after installing']];
+function relState(){
+  const P=prefs(),man=P.rel_ok||{},pl=(D().activities||[]).filter(a=>/\[agent:POLARIS:(fin|plan)-/.test(String(a.remarks||''))),done=pl.filter(a=>a.status==='Completed'||a.status==='Cancelled').length;
+  const bugs=(D().problems||[]).filter(p=>['High','Critical'].includes(p.severity)&&!['Closed','Verified'].includes(p.status)).length;
+  const days=Math.ceil((new Date(REL_DATE+'T23:59:00')-new Date())/864e5);
+  const miss=(S.missingTables||[]).length,off=Object.keys(S.idOff||{}).filter(k=>S.idOff[k]).length;
+  return {P,man,pl,done,bugs,days,miss,off,bak:P.last_backup&&diffD(todayS(),P.last_backup)<=7,notion:typeof ngLive==='function'&&ngLive()&&!!(prefs().ng_on||prefs().fw_notion||prefs().mx_notion)}}
+VIEWS['integrations/readiness']=adminOnly(()=>{
+  const R=relState(),pct=R.pl.length?Math.round(R.done*100/R.pl.length):0;
+  const auto=[['Version running',APP_VERSION+' · Rev '+APP_REV,APP_VERSION==='3.0'?'green':'amber','Target 3.0'],
+   ['Days left until '+REL_DATE,String(Math.max(R.days,0)),R.days>7?'green':R.days>2?'amber':'red','Feature freeze is 7 Dec'],
+   ['Plan items finished',R.pl.length?R.done+' of '+R.pl.length+' ('+pct+'%)':'No plan sent yet',pct>=90?'green':pct>=50?'amber':'slate','From the activity plan sent as POLARIS'],
+   ['High and Critical problems still open',String(R.bugs),R.bugs===0?'green':'red','Must be 0 to release'],
+   ['Database ready',R.miss||R.off?(R.miss+R.off)+' missing (run the SQL)':'Nothing missing',R.miss||R.off?'red':'green','Tables and the ID column'],
+   ['Backup in the last 7 days',R.bak?'Yes':'No',R.bak?'green':'amber','Settings › Data & backup']];
+  const nOk=REL_MAN.filter(m=>R.man[m[0]]).length;
+  return `<div class="card"><div class="ch"><h3>Release readiness</h3>${badge(nOk+' of '+REL_MAN.length+' confirmed',nOk===REL_MAN.length&&!R.bugs?'green':'amber')}</div><p class="sm ink2">Version 3.0 is due on ${REL_DATE}. The first list is read from your data; the second is what only you can confirm (it is saved with your settings).</p>
+   <div class="tw"><table class="tbl"><thead><tr><th scope="col">Check</th><th scope="col">Now</th><th scope="col">Note</th></tr></thead><tbody>${auto.map(a=>`<tr><td data-l="Check">${esc(a[0])}</td><td data-l="Now">${badge(a[1],a[2])}</td><td data-l="Note" class="mut">${esc(a[3])}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="card mt"><div class="ch"><h3>You confirm</h3></div>${REL_MAN.map(m=>`<label class="row" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" data-change="relok" data-k="${m[0]}" ${R.man[m[0]]?'checked':''}> <span>${esc(m[1])}</span>${R.man[m[0]]?`<span class="sm mut" style="margin-left:auto">${esc(String(R.man[m[0]]).slice(0,10))}</span>`:''}</label>`).join('')}
+   <p class="sm ${nOk===REL_MAN.length&&!R.bugs&&!R.miss&&!R.off?'':'mut'}" style="margin-top:10px">${nOk===REL_MAN.length&&!R.bugs&&!R.miss&&!R.off?'<b>Ready to release.</b> Every line is confirmed and no High or Critical problem is open.':'Not ready yet. Release only when every line above is confirmed and no High or Critical problem is open.'}</p></div>`});
+CHG.relok=async el=>{const o=Object.assign({},prefs().rel_ok||{});if(el.checked)o[el.dataset.k]=todayS();else delete o[el.dataset.k];await setPrefs({rel_ok:o});renderView()};
+/* ---- Rev 111 · Connected work at the moment it matters: finishing an Activity asks for the lesson and the skill; a new Activity without a goal or KPI is flagged (never blocked) ---- */
+{const m=MOD.activities,af0=m.after;
+m.after=async function(row,old){
+  if(af0)await af0.apply(this,arguments);
+  try{if(S.agTmp||S.agApplying)return;
+    if(!old&&!row.goal_id&&!row.kpi_id)setTimeout(()=>toast('This Activity serves no goal or KPI yet. Add one so it counts (Performance › Connected work lists the ones missing).'),500);
+    if(old&&old.status!=='Completed'&&row.status==='Completed'&&prefs().chain_nudge!==false&&window.__chainOf){
+      const ch=window.__chainOf(row);if(!ch.c.lesson||!ch.c.know||!ch.c.analysis)setTimeout(()=>chainNudge(row.id),450)}}catch(e){console.warn('nudge',e)}}}
+function chainNudge(id){const a=byId('activities',id);if(!a||!window.__chainOf)return;if(document.querySelector('#layer .mback'))return;const ch=window.__chainOf(a),b=(w,t)=>`<button class="btn s" data-act="chfix" data-w="${w}" data-id="${a.id}">${t}</button>`;
+  openModal('Finished: what did it leave behind?',`<p class="sm"><b>${esc(trunc(idStrip(a.name,[a.code]),80))}</b> is completed. A finished Activity is worth more when it leaves something behind. Add what is missing, or skip it for now.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">${!ch.c.lesson?b('lesson','Add the lesson learned'):''}${!ch.c.know?b('know','Add the skill or knowledge'):''}${!ch.c.analysis?b('ana','Analyse / improve'):''}</div>
+   <label class="sm row" style="gap:6px;align-items:center"><input type="checkbox" data-change="chainnudge"> Do not ask me again</label>`,`<button class="btn" data-act="closeModal">Later</button>`)}
+CHG.chainnudge=async el=>{await setPrefs({chain_nudge:!el.checked})};
+RELEASE_NOTES.unshift({rev:111,date:'2026-11-29',groups:[{t:'Agent files',items:[['Life areas only from Polaris One','An agent file (for example from Altair Project Management) can use only a life area you already have, spelled exactly; any other name is refused and none is created. If you ticked the areas an agent may write to, only those are accepted.','integrations','inbound','Open Agent files'],['Cancel old agent items','Agent Activities and Actions that came before the new rules and were not sent again in the new format can be reviewed and cancelled together (never deleted, and you can restore them).','integrations','inbound','Open Agent files'],['Two IDs, one item','The agent’s own ID Code (ref, or code) and the ID Polaris One makes by its own numbering are kept together. The upload report shows both, and the ID map can be downloaded as JSON or CSV.','integrations','inbound','Open Agent files']]},{t:'Market Desk',items:[['Import a statement: JSON','Market → Portfolio → Import a statement now also takes a JSON file (a list of holdings, or {"holdings":[…]}); a JSON template can be downloaded next to the CSV template.','market','portfolio','Open Portfolio'],['Updates, never duplicates','A holding is the same one when its name, date and platform match. Importing it again (from a PDF, a scan, a CSV or JSON) updates the saved row, whether you typed it or imported it before, and is never added twice. The review shows what will be added, what will update a saved one and what is unchanged.','market','portfolio','Open Portfolio'],['The same guard everywhere','Budgets, business totals, competencies, work experience and seminars now follow the same rule: a row you already have is updated, never added twice.','finance','budget','Open Budget'],['Export JSON, edit, import again','Next to Import there is now an Export JSON button. Change values in the file and import it again: only the rows that changed are updated.','market','portfolio','Open Portfolio'],['Nothing left behind in other apps','When you delete here something that also lives in Notion or an agent app, it is put on a list with what to delete there and its link or ID, and can be downloaded as a checklist. A button lists everything Polaris One sent to an app, for the day you switch it off.','integrations','inbound','Open Agent files'],['Data checks','Integrations › Data checks finds the same holding, Activity or Action saved twice, Actions whose Activity is gone, and agent items without a Polaris One ID. Nothing changes until you press a button; Activities and Actions are cancelled, not deleted.','integrations','quality','Open Data checks'],['Release readiness','Integrations › Release readiness shows what the app knows (version, days left, plan progress, open High problems, database, backup) and lets you confirm the rest before 15 December.','integrations','readiness','Open Release readiness'],['Connected work when it matters','Marking an Activity completed now offers to add its lesson learned, skill or knowledge and analysis (and can be switched off). A new Activity with no goal or KPI is flagged, never blocked.','performance','chain','Open Connected work'],['OCR for scanned statements','A scanned PDF or a picture is read with OCR on your device. A new button, Read it again with OCR, forces it when a PDF has a hidden text layer that looks wrong.','market','portfolio','Open Portfolio']]}]});
 RELEASE_NOTES.unshift({rev:110,date:'2026-11-28',groups:[{t:'Version 3.0 · Advanced',items:[['Thinking Frameworks','A new menu in the Advanced group: 42 thinking frameworks in six categories, each with five short modules you can mark as done, a worksheet, a Recommender (four questions), 8 comparisons, 8 combinations, a progress page and a quick reference you can download.','thinking','library','Open Library'],['Worksheets linked to your records','A session can be linked to a problem, activity, meeting, goal, KPI, risk, improvement, process or project. Each of those records shows its sessions and suggests frameworks that fit it. Sessions export as Markdown or JSON.','thinking','sessions','My sessions'],['Thinking Frameworks in Notion','Connections → Notion has a new card, Notion · Thinking Frameworks. Each session is one row (found by its Polaris ID, never duplicated) with the worksheet written on the page and readable back; the 42-framework catalog can be sent as a second database.','integrations','connections','Open Connections']]},{t:'Market Desk',items:[['Latest news box','Market → Analysis has a Latest news box for every asset model and for any single asset. Write the news or paste a screenshot with Ctrl+V; each choice is kept as an item in the Knowledge Base.','market','analysis','Open Analysis']]},{t:'Skills & Knowledge',items:[['Yearly assessments','Skills & Knowledge → Assessments records each year’s assessment (for example a potential review): DISC, strengths, areas to develop, TIKI, LAI and the work behavioural assessment. Years are compared, areas to develop can be sent to a development plan, and the Competency profile shows the behavioural signals for the target level. A reminder appears when the year’s assessment is missing.','growth','assess','Open Assessments'],['Competency profile','Skills & Knowledge → Competency profile lists your key skills and competencies with a level, built by itself from academics, training, seminars and sharing sessions, work experience, activities, projects and continuous improvement. It also shows which position level your evidence supports and what is missing for the next one (a guide, not a decision). If your position is below what the evidence shows, or the next level has gaps, it lists what to close and can create the plan as a goal with activities.','growth','profile','Open Competency profile']]},{t:'Connected work',items:[['Connected work check','Performance → Connected work checks every activity for five links: goal, KPI, skill & knowledge, lesson learned, analysis & improvement. Gaps get a button that creates the missing item already linked. The same check is shown inside each activity.','performance','chain','Open Connected work']]},{t:'Ease of use',items:[['A calmer left menu','The menu is now in groups (Daily work, Measure & improve, Learn & grow, Life & money, Advanced, System). Nothing was removed.',null,null,null],['Back to top','A round arrow button appears when you scroll down and takes you back to the top.',null,null,null],['Home','Home has a Thinking Frameworks button and a card with your open sessions.','dashboard','overview','Open Home']]}]});
 RELEASE_NOTES.unshift({rev:103,date:'2026-11-23',groups:[{t:'Performance',items:[['KPI health','A new page with a traffic light for every KPI, the cascade from Company to Team to Personal, and the list of KPIs that still lack an owner, a source, work or an actual. It needs one small SQL file; without it the rest of the app is unchanged.','performance','kpihealth','Open']]},{t:'Fixes',items:[['XP & Progress opens again','The page stopped with “Can’t find variable: xpBy”. The missing piece is back.','performance','xp','Open']]}]});
 RELEASE_NOTES.unshift({rev:100,date:'2026-11-23',groups:[{t:'Goals',items:[['Link many to a goal','On Plan, Without a goal you can tick Activities and KPIs, choose a goal and link them in one step. Items that already have a goal are never overwritten. Suggestions from similar words are shown as a hint only.','plan','nogoal','Open']]}]});
