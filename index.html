@@ -376,7 +376,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='113',APP_DATE='2026-11-29';
+const APP_VERSION='3.0',APP_REV='115',APP_DATE='2026-11-29';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -23065,6 +23065,15 @@ AUTO_TASKS.push({id:'hcm',need:'health_records',on:()=>!!S.profile&&(D().health_
     return '﻿'+lines.join('\r\n')+'\r\n'};
   ACT.timecsv=()=>{const n=(D().time_logs||[]).length;if(!n)return toast('There is no time log yet.',1);download('polaris-one-time-log-'+todayS()+'.csv',timeCsv(),'text/csv;charset=utf-8');toast(n+' entries exported')};
   const _t=VIEWS['execute/timelog'];VIEWS['execute/timelog']=()=>{const h=_t(),b=`<div class="row noprint" style="justify-content:flex-end;margin-bottom:8px"><button class="btn s" data-act="timecsv">${ic('down',14)} Export CSV</button></div>`;return b+h};
+  /* ---- one rule engine: the same rules feed reminders and KPI health ---- */
+  window.RULES=[
+    {id:'top3am',label:'Top 3 in the morning',when:'am',run:()=>{const t=todayS(),it=(D().daily_actions||[]).filter(x=>x.action_date===t&&x.is_top3);return {items:it,title:'Top 3 today',body:it.map(x=>x.title).slice(0,3).join(' · ')}}},
+    {id:'top3pm',label:'Top 3 still open in the evening',when:'pm',run:()=>{const t=todayS(),it=(D().daily_actions||[]).filter(x=>x.action_date===t&&x.is_top3&&!isDone(x.status)&&x.status!=='Cancelled');return {items:it,title:it.length+' of your Top 3 is still open',body:'Finish it, or move it and write the reason.'}}},
+    {id:'overdue',label:'Overdue Actions',when:'am',run:()=>{const t=todayS(),it=(D().daily_actions||[]).filter(x=>x.action_date&&x.action_date<t&&!isDone(x.status)&&x.status!=='Cancelled'&&x.status!=='Deferred');return {items:it,title:it.length+' overdue Action'+(it.length===1?'':'s'),body:it.map(x=>x.title).slice(0,3).join(' · ')}}},
+    {id:'kpired',label:'KPIs in red (Mondays)',when:'am',run:()=>{const Y=new Date().getFullYear(),it=(!S.kpiX||new Date().getDay()!==1)?[]:(D().kpis||[]).filter(k=>+k.year===Y&&kpiLight(k)==='red');return {items:it,title:it.length+' KPI'+(it.length===1?'':'s')+' in red',body:it.map(k=>k.name).slice(0,3).join(' · ')}}},
+    {id:'kpigaps',label:'KPIs not complete',when:'health',run:()=>{const Y=new Date().getFullYear(),it=!S.kpiX?[]:(D().kpis||[]).filter(k=>+k.year===Y&&kpiGaps(k).length);return {items:it,title:it.length+' KPI'+(it.length===1?'':'s')+' not complete',body:it.map(k=>k.name).slice(0,3).join(' · ')}}}];
+  window.ruleOn=id=>!((prefs().rulesOff)||[]).includes(id);
+  window.ruleRun=when=>RULES.filter(r=>r.when===when&&ruleOn(r.id)).map(r=>{try{const x=r.run();return x.items.length?{id:r.id,title:x.title,body:x.body,n:x.items.length}:null}catch(e){return null}}).filter(Boolean);
   /* ---- reminders ---- */
   const cfg=()=>Object.assign({on:false,morning:'08:00',evening:'17:00'},prefs().remind||{});
   const supported=()=>typeof Notification!=='undefined';
@@ -23074,20 +23083,20 @@ AUTO_TASKS.push({id:'hcm',need:'health_records',on:()=>!!S.profile&&(D().health_
       if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'icon-192.png'});else new Notification(title,{body,tag,icon:'icon-192.png'});return true}catch(e){return false}}
   function tick(){
     const c=cfg();if(!c.on||!S.profile)return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),t=todayS();
-    const top=(D().daily_actions||[]).filter(x=>x.action_date===t&&x.is_top3),open=top.filter(x=>!isDone(x.status)&&x.status!=='Cancelled');
     const P=prefs().remindSeen||{};
     const fire=async(kind,title,body)=>{const k=t+':'+kind;if(P[k])return;if(await show(title,body,k)){const o={};o[k]=1;await setPrefs({remindSeen:Object.assign({},Object.fromEntries(Object.entries(P).filter(([x])=>x.slice(0,10)===t)),o)})}};
-    if(hm>=c.morning&&hm<c.evening&&top.length)fire('am','Top 3 today',top.map(x=>x.title).slice(0,3).join(' · '));
-    if(hm>=c.evening&&open.length)fire('pm',open.length+' of your Top 3 is still open','Finish it, or move it and write the reason.')}
+    const win=hm>=c.evening?'pm':hm>=c.morning?'am':null;
+    if(win)ruleRun(win).forEach(r=>fire(r.id,r.title,r.body))}
   setInterval(tick,60000);
   const card=()=>{const c=cfg(),perm=supported()?Notification.permission:'unsupported';
     return `<div class="card" style="margin-top:12px"><div class="ch">${ic('bell',18)}<h3>Reminders on this device</h3><span class="sp"></span>${badge(c.on&&perm==='granted'?'On':'Off',c.on&&perm==='granted'?'green':'slate')}</div>
      <p class="sm ink2" style="margin-bottom:8px">A notification with your Top 3 in the morning, and a reminder in the evening when some of them are still open. They appear while Polaris One is open or installed as an app on this device. Nothing is sent from a server.</p>
      ${perm==='unsupported'?'<p class="sm mut">This browser cannot show notifications.</p>':perm==='denied'?'<p class="sm" style="color:var(--red)">Notifications are blocked for this site. Allow them in the browser settings, then come back.</p>':''}
-     <label class="chk"><input type="checkbox" data-change="remindon" ${c.on?'checked':''} ${perm==='unsupported'?'disabled':''}> Remind me on this device</label>
+     ${RULES.filter(r=>r.when!=='health').map(r=>`<label class="chk sm" style="display:block;margin:2px 0 2px 22px"><input type="checkbox" data-change="ruleon" data-rule="${r.id}" ${ruleOn(r.id)?'checked':''}> ${esc(r.label)}</label>`).join('')}<label class="chk"><input type="checkbox" data-change="remindon" ${c.on?'checked':''} ${perm==='unsupported'?'disabled':''}> Remind me on this device</label>
      <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px"><label class="sm">Morning <input class="in" type="time" id="rm_am" value="${esc(c.morning)}" data-change="remindtime" style="width:auto"></label><label class="sm">Evening <input class="in" type="time" id="rm_pm" value="${esc(c.evening)}" data-change="remindtime" style="width:auto"></label><button class="btn" data-act="remindtest">Send a test</button></div></div>`};
   const _s=VIEWS['settings/data'];VIEWS['settings/data']=()=>_s()+card();
   {const _p=VIEWS['settings/data'];VIEWS['settings/data']=()=>{const d=S.diag||[];return _p()+`<div class="card" style="margin-top:12px"><div class="ch"><h3>Recent problems (this session)</h3></div>${d.length?`<ul class="sm" style="margin:0 0 0 18px">${d.slice(0,10).map(x=>`<li>${esc(x.where)}: ${esc(x.m)} <span class="xs mut">${esc(x.at.slice(11,19))}</span></li>`).join('')}</ul>`:'<p class="sm ink2">Nothing failed quietly in this session.</p>'}</div>`}}
+  CHG.ruleon=async el=>{const off=new Set(prefs().rulesOff||[]);if(el.checked)off.delete(el.dataset.rule);else off.add(el.dataset.rule);await setPrefs({rulesOff:[...off]});toast('Saved')};
   CHG.remindon=async el=>{if(el.checked&&supported()&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}await setPrefs({remind:Object.assign(cfg(),{on:el.checked})});renderView()};
   CHG.remindtime=async()=>{const a=document.getElementById('rm_am'),p=document.getElementById('rm_pm');await setPrefs({remind:Object.assign(cfg(),{morning:a&&a.value||'08:00',evening:p&&p.value||'17:00'})});toast('Times saved')};
   ACT.remindtest=async()=>{if(supported()&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}const ok=await show('Polaris One','This is a test reminder.','test');toast(ok?'Test sent':'Notifications are not allowed on this device.',!ok)};
@@ -24651,8 +24660,10 @@ function kpiRoll(k,seen){seen=seen||new Set();if(seen.has(k.id))return {v:kpiAch
   const kids=kpiKids(k).filter(x=>!seen.has(x.id));if(!kids.length)return {v:kpiAch(k),n:0};
   const w=sum(kids.map(x=>num(x.weight)||1));return {v:w?sum(kids.map(x=>Math.min(kpiRoll(x,new Set(seen)).v,120)*(num(x.weight)||1)))/w:0,n:kids.length}}
 function kpiLight(k){const v=kpiRoll(k).v,[g,a]=kpiTH(k);return v>=g?'green':v>=a?'amber':'red'}
+function kpiActs(k){return (D().activities||[]).filter(x=>x.kpi_id===k.id)}
+function kpiActions(k){const ids=new Set(kpiActs(k).map(a=>a.id));(D().activities||[]).forEach(a=>{if(a.parent_id&&ids.has(a.parent_id))ids.add(a.id)});return (D().daily_actions||[]).filter(x=>ids.has(x.activity_id))}
 function kpiGaps(k){const g=[];if(!k.owner_name)g.push('no owner');if(!k.data_source)g.push('no data source');
-  if(!(D().activities||[]).some(x=>x.kpi_id===k.id)&&!(D().daily_actions||[]).some(x=>x.kpi_id===k.id)&&!kpiKids(k).length)g.push('no Activity or Action');
+  if(!kpiKids(k).length){if(!kpiActs(k).length)g.push('no Activity');else if(!kpiActions(k).length)g.push('no Action')}
   if(k.actual==null||k.actual==='')g.push('no actual yet');return g}
 const KX_DOT={green:'var(--green)',amber:'var(--amber)',red:'var(--red)'};
 function kpiNode(k,depth,seen){
@@ -26331,6 +26342,8 @@ function chainNudge(id){const a=byId('activities',id);if(!a||!window.__chainOf)r
 CHG.chainnudge=async el=>{await setPrefs({chain_nudge:!el.checked})};
 RELEASE_NOTES.unshift({rev:112,date:'2026-11-29',groups:[{t:'Market Desk',items:[['Every panel can go to Notion','Saham ID, ETF ID, Saham AS, ETF AS, Crypto Futures, Option AS, Reksadana and Komoditas now share one Notion engine: one row per asset, panel and goal, updated 2 seconds after you stop typing and again with the result when you press “Dapatkan rekomendasi” or “Hitung”. A new row is created only when no row has that key. The analysis written on the Notion page shows under the result. Crypto Spot keeps its own card.','integrations','connections','Open Connections']]},{t:'Status and structure',items:[['Deferred, Verified and Closed','Three new statuses. Deferred counts like On Hold. Verified follows Completed and Closed follows Verified, and all three count as finished in progress and reports. Old records are not changed.','execute','activities','Open Activities'],['A reason for Cancelled and Deferred','When you set a record to Cancelled or Deferred, a Reason box appears and must be filled in. The reason is added with the date to Remarks (Notes for actions, goals, plans and projects).','execute','activities','Open Activities'],['Sub Activity','The second level of an Activity is now called a Sub Activity: an Add a Sub Activity button, and the parent shows the progress of its Sub Activities, weighted by planned hours.','execute','activities','Open Activities']]},{t:'Menu',items:[['A calmer menu','In sections with many pages (Performance, Guide, Admin, Healthcare, Execute) the pages used less often are one click away under “More”. Nothing was removed, and the page you are on is always shown.',null,null,null]]}]});
 RELEASE_NOTES.unshift({rev:113,date:'2026-11-29',groups:[{t:'Goals',items:[['Every Action shows its goal or none','On Today, in the Actions list and on the Action itself you see the goal of its activity, or “No goal”. A Sub Activity without its own goal uses the goal of its main activity.'],['Horizon on every goal','Goals show their horizon from the dates: a 10-year vision, a yearly goal or a number of months.'],['Objectives list key results','On an Objective the linked KPIs are shown as its key results.']]}]});
+RELEASE_NOTES.unshift({rev:114,date:'2026-11-29',groups:[{t:'KPI health',items:[['Every KPI needs an owner, a source and an Action','The Not complete list now checks the real chain: owner, data source, an Activity linked to the KPI and at least one Action under it (Sub Activities count). It names what is missing. A KPI with children below it needs no Activity of its own.','performance','kpihealth','Open']]}]});
+RELEASE_NOTES.unshift({rev:115,date:'2026-11-29',groups:[{t:'Reminders',items:[['One rule list for reminders and KPI health','Reminders now come from one list of rules: Top 3 in the morning, Top 3 still open in the evening, overdue Actions, and KPIs in red on Mondays. Each rule has its own switch under Settings, Data, Reminders. The KPI health list of incomplete KPIs uses the same list.','settings','data','Open']]}]});
 /* ---------- Rev 113 · Goal model (roadmap 2.1): every Action shows its goal or none; a horizon on every goal; Objectives list their KPIs as key results ---------- */
 (function(){
   /* goal of an action = the goal of its activity; a Sub Activity without its own goal uses the main activity's goal */
