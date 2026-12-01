@@ -1891,12 +1891,12 @@ VIEWS['dashboard/overview']=()=>{
   const hr=new Date().getHours(),first=String(S.profile.full_name||'').split(' ')[0]||'there',d0=new Date();
   /* finished actions are not listed: what is left is what comes next */
   const openT=todays.filter(x=>!isClosed(x)),topO=openT.filter(x=>x.is_top3),topShow=(topO.length?topO:openT).slice(0,3);
-  if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return `<div class="card"><div class="empty"><b>Welcome to ${APP_NAME}, ${esc(first)}</b>Start by adding your life areas and a first goal, or load sample data to explore every screen first.<br><button class="btn p" data-act="sample">${ic('refresh')} Load sample data</button> <button class="btn" data-act="go" data-p="guide" data-s="start">${ic('book')} Open the guide</button> <button class="btn hl" data-act="dayguide">${ic('book')} Daily Playbook</button> <button class="btn" data-act="go" data-p="plan" data-s="areas">${ic('target')} Set up life areas</button></div></div>`;
+  if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return `<div class="card"><div class="empty"><b>Welcome to ${APP_NAME}, ${esc(first)}</b>Start by adding your life areas and a first goal, or load sample data to explore every screen first.<br><button class="btn p" data-act="sample">${ic('refresh')} Load sample data</button> <button class="btn" data-act="go" data-p="guide" data-s="start">${ic('book')} Open the guide</button> <button class="btn hl" data-act="dayguide">${ic('book')} Whole day</button> <button class="btn" data-act="go" data-p="plan" data-s="areas">${ic('target')} Set up life areas</button></div></div>`;
   const hero=`<div class="card" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;border-top:4px solid var(--brand)">
     <div style="flex:1;min-width:260px"><div class="sm mut">${DOW[d0.getDay()]}, ${fmtD(ymd(d0))}</div>
     <h2 style="font:700 28px var(--serif);letter-spacing:-.02em;margin:2px 0 10px">${hr<11?'Good morning':hr<15?'Good afternoon':'Good evening'}, ${esc(first)}</h2>
     ${todays.length?`<p class="ink2" style="margin-bottom:8px">${tdone} of ${todays.length} daily actions done.${!openT.length?' Everything planned for today is done. Plan tomorrow tonight.':topShow.length?' Focus on:':''}</p><div class="list">${topShow.map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}">${isDone(x.status)?ic('check',16):ic('target',16)}<span class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</span><span class="sm mut">${tm(x.start_time)}</span></div>`).join('')}</div>`:`<p class="ink2">Nothing planned for today yet. Pick your Top 3 and block time for them.</p>`}
-    <div class="row" style="margin-top:12px"><button class="btn p" data-act="go" data-p="execute" data-s="daily">${ic('bolt')} Open today</button><button class="btn" data-act="quick" data-k="activities">${ic('plus')} New activity</button><button class="btn hl" data-act="dayguide">${ic('book')} Daily Playbook</button><button class="btn" data-act="go" data-p="toolkit" data-s="daily" title="Daily Playbook, Eisenhower Matrix, Weekly Rhythm, 20 Time Tips, Focus &amp; Energy, Time &amp; Priority, Goals &amp; Planning">${ic('tool')} Productivity Toolkit</button><button class="btn" data-act="prdopen" title="Read the text of a PDF or a picture, with OCR for scans. Nothing leaves this device.">${ic('up')} Read PDF / picture (OCR)</button></div>${typeof dgNowLabel==='function'?`<p class="xs mut" style="margin-top:6px">${esc(dgNowLabel())}</p>`:''}</div>
+    <div class="row" style="margin-top:12px"><button class="btn p" data-act="go" data-p="execute" data-s="daily">${ic('bolt')} Open today</button><button class="btn" data-act="quick" data-k="activities">${ic('plus')} New activity</button><button class="btn hl" data-act="dayguide">${ic('book')} Whole day</button><button class="btn" data-act="go" data-p="toolkit" data-s="playbook" title="Playbook, Eisenhower Matrix, Weekly Rhythm, 20 Time Tips, Focus &amp; Energy, Time &amp; Priority, Goals &amp; Planning">${ic('tool')} Productivity Toolkit</button><button class="btn" data-act="prdopen" title="Read the text of a PDF or a picture, with OCR for scans. Nothing leaves this device.">${ic('up')} Read PDF / picture (OCR)</button></div>${typeof dgNowLabel==='function'?`<p class="xs mut" style="margin-top:6px">${esc(dgNowLabel())}</p>`:''}</div>
     <div class="hero-ring" style="text-align:center;margin-right:12px">${ring(tpct,120)}<div class="sm mut" style="margin-top:6px">Today's progress</div></div></div>`;
   const stats=`<div class="g g6 mt">${ovS('all',stat('Activities',all.length,'in all plans'))}${ovS('prog',stat('In progress',A.filter(a=>a.status==='In Progress').length,'being worked on','blue'))}${ovS('done',stat('Completed',all.length?Math.round(done/all.length*100)+'%':'—',done+' of '+all.length,'green'))}${ovS('over',stat('Overdue',overdue,'past planned finish',overdue?'red':''))}${stat('Due in 7 days',due7,'open and close to deadline',due7?'amber':'')}${stat('Hours',fmtN(act,0)+' / '+fmtN(est,0),'actual vs planned')}</div>`;
   const att=attention().slice(0,9);
@@ -5274,7 +5274,7 @@ MODS25.push(['Outlook calendar and mail (extra tab)','Your own Outlook calendar 
    ===================================================================== */
 OPT.timeCat.push('Break');TIMECAT_COLOR.Break='#4F8A8B';
 navP('settings').subs.splice(navP('settings').subs.findIndex(s=>s[0]==='feeds'),0,['workday','Work day']);
-/* Rev 133: the Daily Activity Guide now lives in Toolkit → Playbook (Daily tab) */
+/* Rev 133: the Daily Activity Guide now lives in Execute → Daily Action (Whole-day schedule tab) */
 PAGEHELP['settings/workday']='Set your working hours. Polaris One adds a short break in the middle of the morning and afternoon blocks. Breaks have the lowest priority and are for refreshing, cooling down, Sholat Dhuha or resting.';
 const HM_RE=/^([01]\d|2[0-3]):[0-5]\d$/;
 const isSoftAction=x=>x.time_cat==='Break';
@@ -5431,7 +5431,7 @@ CHG.brkon=async el=>{await setPrefs({work:Object.assign({},prefs().work||{},{bre
 
 /* ---------- guide / FAQ ---------- */
 FAQ.push(['What are the two daily breaks?','On working days Polaris One adds a short break in the middle of the morning block (about 10:00) and of the afternoon block (about 15:00). They have the lowest priority: they never count as workload or progress, and any task can take their time. Use them to refresh, cool down, pray Sholat Dhuha or rest. Change hours and length under Settings → Work day.']);
-MODS25.push(['Daily Playbook (extra)','Your whole day from waking up to sleep: prayers, work, freelance and business, family, markets, money review and sleep, with finished items hidden','toolkit','playbook'],['Work day and breaks (extra)','Working hours, two lowest-priority daily breaks and the working days','settings','workday']);
+MODS25.push(['Daily Playbook (extra)','Your whole day from waking up to sleep: prayers, work, freelance and business, family, markets, money review and sleep, with finished items hidden','execute','daily'],['Work day and breaks (extra)','Working hours, two lowest-priority daily breaks and the working days','settings','workday']);
 
 /* ---------- timeline helpers (used by Daily Action) ---------- */
 function workBands(H0,HH){
@@ -9380,7 +9380,7 @@ function dgCollect(day,cfg,W,work,skip,lines){
     if(!dn&&wk>=tgt)return;
     const pk=typeof prayerOf==='function'?prayerOf(h.name):'';if(pk&&prayerKeys.has(pk))return;
     const g=dgGroupOf(null,h.category||'Other'),st=typeof streak==='function'?streak(h,logs):0;
-    U.push({t:'habit',k:'habits',id:h.id,title:(h.icon&&h.icon!=='✅'?h.icon+' ':'')+h.name,meta:[esc(h.category||''),tgt<7?wk+'/'+tgt+' this week':'',st?st+'-day streak':''].filter(Boolean).join(' · '),m:null,done:dn,g,win:dgPrayWin(W,day,h.name)||slot(null,null,dgHabitPref(h,work))||'any',ord:7000})});
+    jlPlace(h,day,cfg,dn,slot,g,tgt,wk,st,U)||U.push({t:'habit',k:'habits',id:h.id,title:(h.icon&&h.icon!=='✅'?h.icon+' ':'')+h.name,meta:[esc(h.category||''),tgt<7?wk+'/'+tgt+' this week':'',st?st+'-day streak':''].filter(Boolean).join(' · '),m:null,done:dn,g,win:dgPrayWin(W,day,h.name)||slot(null,null,dgHabitPref(h,work))||'any',ord:7000})});
   /* periodic routines that are late or due soon (only for today: a tick records today) */
   if(isT&&typeof perList==='function')perList().forEach(h=>{
     let s;try{s=perState(h)}catch(e){return}
@@ -9502,7 +9502,7 @@ function dgUnitRow(u,M){
   const fin=u.done?' fin':'',open=`data-act="open" data-k="${u.k}" data-id="${u.id}"`,ttl=`<div class="t">${esc(u.title)}</div>${u.meta?`<div class="sm mut">${u.meta}</div>`:''}`;
   if(u.t==='action')return `<div class="dgi${fin}"><input type="checkbox" data-act="dgdone" data-id="${u.id}" ${u.done?'checked':''} aria-label="Done: ${esc(u.title)}"><div class="dgm" ${open}>${ttl}</div>${u.prayer?badge('Prayer','green'):''}${u.pri==='Critical'||u.pri==='High'?badge(u.pri,u.pri==='Critical'?'red':'orange'):''}${u.star?`<span class="dgstar" title="Top 3"><span aria-hidden="true">${ic('star',16)}</span><span class="sr">Top 3</span></span>`:''}</div>`;
   if(u.t==='activity')return `<div class="dgi${fin}">${u.done?`<span class="dgck on" aria-hidden="true">${ic('check',16)}</span>`:`<button type="button" class="iconbtn dgck" data-act="dgact" data-id="${u.id}" aria-label="Mark completed: ${esc(u.title)}" title="Mark completed">${ic('check',16)}</button>`}<div class="dgm" ${open}>${ttl}</div>${u.done?'':`<button type="button" class="btn s" data-act="newda" data-id="${u.id}" aria-label="Plan today: ${esc(u.title)}">Plan today</button>`}</div>`;
-  if(u.t==='habit')return `<div class="dgi${fin}"><input type="checkbox" data-act="dgtick" data-h="${u.id}" ${u.done?'checked':''} ${M.isT||M.day<M.t?'':'disabled'} aria-label="Done: ${esc(u.title)}"><div class="dgm" ${open}>${ttl}</div></div>`;
+  if(u.t==='habit')return `<div class="dgi${fin}"><input type="checkbox" data-act="${u.sess?'dgsess':'dgtick'}" data-h="${u.id}"${u.sess?` data-k="${u.sess}"`:''} ${u.done?'checked':''} ${M.isT||M.day<M.t?'':'disabled'} aria-label="Done: ${esc(u.title)}"><div class="dgm" ${open}>${ttl}</div></div>`;
   if(u.t==='periodic')return `<div class="dgi${fin}">${u.done?`<span class="dgck on" aria-hidden="true">${ic('check',16)}</span>`:`<button type="button" class="iconbtn dgck" data-act="habdone" data-h="${u.id}" aria-label="Mark done: ${esc(u.title)}" title="Mark done for this period">${ic('check',16)}</button>`}<div class="dgm" ${open}>${ttl}</div>${!u.done&&u.rv&&canDo('finance_reviews','create')!=='deny'?`<button type="button" class="btn s" data-act="pfreview" data-t="${u.rv}">Start review</button>`:''}</div>`;
   if(u.t==='meeting')return `<div class="dgi${fin}"><span class="dgck${u.done?' on':''}" aria-hidden="true">${ic('users',16)}</span><div class="dgm" ${open}>${ttl}</div>${u.done?badge('Held','green'):''}</div>`;
   if(u.t==='ics')return `<div class="dgi${fin}"><span class="dgck${u.done?' on':''}" aria-hidden="true">${ic('cal',16)}</span><div class="dgm" data-act="icsopen" data-i="${u.id}">${ttl}</div></div>`;
@@ -9561,10 +9561,10 @@ function dgPage(){
   return `<div data-dgroot>${bar}${head}${note}${dgSrcLine(M)}${nextH}${lateH}${anyH}${stops}${fin}${foot}</div>`}
 VIEWS['guide/activity']=dgPage;
 PAGEHELP['guide/activity']='Your whole day on one page, from waking up to sleep: prayers, work, freelance and business, family, when to read and trade each market, the money review and your sleep. Only life areas with something open appear, and finished items are hidden so the next step is easy to see.';
-AFTER['toolkit/playbook']=()=>{if((S.ui.pktab||'day')!=='day')return;
+window.dgAfter=()=>{if((S.ui.dtab||'today')!=='schedule')return;
   const g=DG();
   if(Date.now()-(g.quiet||0)>2500){const el=document.querySelector('#view .dgw.now')||document.querySelector('#view .dgnext');if(el&&el.scrollIntoView&&(window.scrollY||0)<80)el.scrollIntoView({block:'start'})}
-  if(typeof ensurePrayer==='function'&&dgDay()===todayS()||true)ensurePrayer([dgDay()]).then(ch=>{if(ch&&S.route.p==='toolkit'&&S.route.s==='playbook'){g.quiet=Date.now();renderView()}}).catch(()=>{})};
+  if(typeof ensurePrayer==='function'&&dgDay()===todayS()||true)ensurePrayer([dgDay()]).then(ch=>{if(ch&&S.route.p==='execute'&&S.route.s==='daily'){g.quiet=Date.now();renderView()}}).catch(()=>{})};
 document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-dgroot]'))DG().quiet=Date.now()},true);
 
 /* ---------- buttons ---------- */
@@ -9613,7 +9613,7 @@ ACT.dgmk=()=>{
 ACT.dgmk2=async()=>{const ids=$$('input[data-dgm]:checked').map(i=>i.dataset.dgm);await setPrefs({dg:Object.assign({},dgStore(),{mk:ids})});closeModal(true);toast(ids.length?ids.length+' market'+(ids.length===1?'':'s')+' followed':'No market followed');renderView()};
 ACT.dgmkauto=async()=>{const p=Object.assign({},dgStore());delete p.mk;await setPrefs({dg:p});closeModal(true);toast('Markets come from your Portfolio and trades again');renderView()};
 /* the old entry points open the new page */
-ACT.dayguide=()=>{DG().day=null;DG().quiet=0;closeModal(true);S.ui.pktab='day';go('toolkit','playbook')};
+ACT.dayguide=()=>{DG().day=null;DG().quiet=0;closeModal(true);S.ui.dtab='schedule';S.ui.dayView='day';if(S.route.p==='execute'&&S.route.s==='daily')renderView();else go('execute','daily')};
 ACT.workguide=ACT.dayguide;
 (function(){const css=document.createElement('style');css.textContent='.dgw{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}.dgw.now{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandsoft)}.dgw.earlier{border-style:dashed}.dgnext{border-left:4px solid var(--brand);margin-bottom:10px}.dgg{margin-top:10px}.dgg h4{font-size:13px;margin:0 0 2px;display:flex;gap:6px;align-items:center}.dgi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}.dgi input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand);margin-top:2px;flex:none}.dgi .dgm{flex:1;min-width:0;overflow-wrap:anywhere}.dgi .dgm[data-act]{cursor:pointer}.dgi .btn{flex:none;align-self:center}.dgi.fin .t,.dgstep.fin b{text-decoration:line-through;color:var(--mut)}.dgck{width:20px;height:20px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);margin-top:2px}.dgck.on{color:var(--green,#1F9D55)}button.dgck{border:1px solid var(--line);border-radius:6px;background:#fff;width:24px;height:24px;color:transparent;cursor:pointer}button.dgck:hover,button.dgck:focus-visible{color:var(--brand);border-color:var(--brand)}.dgstar{color:var(--saf,#F0A202);flex:none}.dgmark{display:flex;gap:6px;align-items:center;padding:4px 0}.dgph{margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}.dgset summary{cursor:pointer}.dgset{flex:1;min-width:220px}@media(max-width:560px){.dgi{flex-wrap:wrap}.dgi .btn{margin-left:30px;align-self:flex-start}}';document.head.appendChild(css)})();
 /* "Now: Work: morning · 08:00–11:50", for the Home card */
@@ -10387,7 +10387,7 @@ VIEWS['toolkit/focus']=()=>{
    ${weakest?`<div class="callout" style="background:var(--soft);margin-top:12px">${ic('flag')}<div><b>Weakest right now: ${weakest.t} (${last[weakest.k]}/5).</b> ${tkEsc(weakest.tip)}<div class="sm" style="margin-top:6px"><b>Try:</b> ${weakest.acts.map(tkEsc).join(' · ')}</div><div class="sm mut" style="margin-top:4px"><b>Signs of drain:</b> ${weakest.drain.map(tkEsc).join(', ')}</div></div></div>`:''}
    ${e4.length>1?`<div style="margin-top:12px"><b class="sm">Last ${e4.length} check-ins</b>${bars(e4.map(x=>fmtS(x.d)),ENERGIES.map(e=>({name:e.t,color:e.c,vals:e4.map(x=>x[e.k])})),{h:170,fmt:v=>fmtN(v,0)})}</div>`:''}</div>
   <div class="card mt"><div class="ch"><h3>6 · Fifteen mindsets of high performers</h3><span class="sp"></span><span class="sm mut">${mind.length}/3 chosen for this week</span></div>
-   <p class="sm ink2" style="margin-bottom:8px">Choose up to three to practise this week. They show on your Daily Playbook.</p>
+   <p class="sm ink2" style="margin-bottom:8px">Choose up to three to practise this week. They show in Daily Action, on the Checklist tab.</p>
    <div class="g g3" style="gap:8px">${MINDSETS.map(m=>`<button class="tipcard ${mind.includes(m[0])?'on':''}" style="text-align:left;cursor:pointer" data-act="mindtoggle" data-id="${tkEsc(m[0])}" aria-pressed="${mind.includes(m[0])}"><b>${m[0]}</b><div class="sm" style="font-style:italic;margin:2px 0">“${tkEsc(m[1])}”</div><div class="xs ink2" style="white-space:normal">${tkEsc(m[2])}</div></button>`).join('')}</div></div>`};
 ACT.tkchrono=async el=>{await setPrefs({chrono:el.dataset.v});renderView()};
 CHG.wake=async el=>{if(/^\d{1,2}:\d{2}$/.test(el.value)){await setPrefs({wake:el.value});renderView()}};
@@ -10395,7 +10395,7 @@ CHG.killer=async el=>{const a=(prefs().dk||[]).filter(x=>x!==el.dataset.id);if(e
 CHG.e4range=el=>{const v=$('#e4v_'+el.dataset.k);if(v)v.textContent=el.value};
 ACT.e4save=async()=>{const o={d:todayS()};ENERGIES.forEach(e=>{o[e.k]=clamp(+($('#e4_'+e.k).value)||3,1,5)});const h=(prefs().e4||[]).filter(x=>x.d!==o.d);h.push(o);await setPrefs({e4:h.slice(-60)});toast('Energy check-in saved');renderView()};
 ACT.mindtoggle=async el=>{const a=(prefs().mind||[]).slice(),i=a.indexOf(el.dataset.id);if(i>=0)a.splice(i,1);else{if(a.length>=3)return toast('Three is plenty. Untick one first.',1);a.push(el.dataset.id)}await setPrefs({mind:a});renderView()};
-/* the chosen mindsets appear on the Daily Playbook */
+/* the chosen mindsets appear in Daily Action (Checklist tab) */
 const _tkDaily14=VIEWS['toolkit/daily'];
 VIEWS['toolkit/daily']=()=>{const m=prefs().mind||[],h=_tkDaily14();if(!m.length)return h;
   const card=`<div class="callout" style="background:var(--brandsoft);margin-bottom:14px">${ic('star')}<div><b>Mindsets for this week:</b> ${m.map(n=>{const x=MINDSETS.find(y=>y[0]===n);return x?`${tkEsc(x[0])} <i>“${tkEsc(x[1])}”</i>`:''}).filter(Boolean).join(' · ')} <button class="btn s" data-act="go" data-p="toolkit" data-s="focus" style="margin-left:6px">Change</button></div></div>`;
@@ -10541,7 +10541,7 @@ const JALUR=[
  ['Baca Al-Mulk setelah Isya','Al-Qur’an','Pelindung di alam kubur.',7,'📖'],
  ['Baca 2 ayat terakhir Al-Baqarah sebelum tidur','Al-Qur’an','Cukup menjaga dan melindungi.',7,'📖'],
  ['Baca Al-Kahfi pada hari Jumat','Al-Qur’an','Cahaya di antara dua Jumat (malam Jumat atau hari Jumat).',1,'📖'],
- ['Baca surat Yasin setelah Magrib','Al-Qur’an','Memudahkan segala urusan.',7,'📖'],
+ ['Baca surat Yasin setelah Magrib','Al-Qur’an','Memudahkan segala urusan.',1,'📖'],
  ['Wudhu dan sholat Witir sebelum tidur','Sholat','Mengakhiri hari dengan lebih tenang (rakaat ganjil).',7,'🕌'],
  ['Sholat Tahajud 2 atau 4 rakaat','Sholat','Waktu terbaik untuk bermunajat.',7,'🕌'],
  ['Mandi sebelum Subuh','Disiplin','Menyegarkan diri dan melatih kedisiplinan.',7,'🚿'],
@@ -10551,6 +10551,49 @@ const JALUR=[
  ['Baca surat Ar-Rahman','Al-Qur’an','Mengingat nikmat Allah yang tak terhitung.',7,'📖'],
  ['Sholawat sebanyak-banyaknya','Dzikir','Jalan mendekat kepada Rasulullah.',7,'📿'],
  ['Dzikir setelah sholat fardhu (33x Subhanallah, Alhamdulillah, Allahu Akbar)','Dzikir','Disempurnakan dengan ayat kursi dan sholawat.',7,'📿']];
+
+/* ---------- Jalur Langit: every amalan has its own time in the whole-day schedule ----------
+   rule = anchor (prayer name or 'bed'), off = minutes after it, pd = also add the length of that prayer,
+   dow = only on these weekdays (0 Sunday), each = once after each of the five prayers.
+   Same order as JALUR above. */
+const JL_RULES=[
+ {a:'Fajr',off:-30,dow:[1,4],t:'Senin dan Kamis saja, 30 menit sebelum adzan Subuh'},
+ {a:'Fajr',off:0,pd:1,t:'Setelah sholat Subuh selesai (adzan + lama sholat)'},
+ {a:'Isha',off:15,pd:1,t:'15 menit setelah sholat Isya selesai'},
+ {a:'bed',off:0,t:'Saat jam tidur'},
+ {a:'Isha',off:25,pd:1,dow:[5],t:'Hari Jumat saja, setelah Al-Mulk'},
+ {a:'Maghrib',off:15,dow:[4],t:'Hari Kamis saja, 15 menit setelah adzan Maghrib'},
+ {a:'bed',off:-15,t:'15 menit sebelum jam tidur'},
+ {a:'Fajr',off:-45,t:'Sepertiga malam terakhir, 45 menit sebelum adzan Subuh'},
+ {a:'Fajr',off:-15,t:'15 menit sebelum adzan Subuh'},
+ {a:'Fajr',off:0,t:'Saat adzan Subuh'},
+ {a:'Fajr',off:30,t:'30 menit setelah adzan Subuh'},
+ {a:'Fajr',off:300,t:'5 jam setelah adzan Subuh'},
+ {a:'Fajr',off:20,t:'20 menit setelah adzan Subuh'},
+ {each:1,off:15,pd:1,t:'15 menit setelah tiap sholat fardhu selesai (5 kali sehari)'},
+ {each:1,off:15,pd:1,t:'15 menit setelah tiap sholat fardhu selesai (5 kali sehari)'}];
+const JL_PK=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+const jlDur=()=>Object.assign({Fajr:15,Dhuhr:15,Asr:15,Maghrib:15,Isha:20},(prefs()||{}).jld||{});
+const jlRule=h=>{const n=String(h&&h.name||'').toLowerCase().trim(),i=JALUR.findIndex(j=>j[0].toLowerCase()===n);return i>=0?JL_RULES[i]:null};
+const jlSess=day=>{const p=(prefs()||{}).jls;return p&&p.d===day&&Array.isArray(p.ids)?p.ids:[]};
+function jlPlace(h,day,cfg,dn,slot,g,tgt,wk,st,U){
+  const R=jlRule(h);if(!R)return false;
+  if(R.dow&&!R.dow.includes(pd(day).getDay()))return true;
+  const pr=dgPray(day),dur=jlDur(),sd=new Set(jlSess(day)),base=(h.icon&&h.icon!=='✅'?h.icon+' ':'')+h.name,
+    m0=[esc(h.category||''),tgt<7?wk+'/'+tgt+' this week':'',st?st+'-day streak':''].filter(Boolean).join(' · ');
+  const put=(m,k)=>U.push({t:'habit',k:'habits',id:h.id,sess:k||'',title:k?base+' · '+DG_PN[k]:base,meta:esc(dgHM(m%1440))+(m0?' · '+m0:''),m,done:dn||(k?sd.has(h.id+'@'+k):false),g,win:slot(m%1440,null)||'any',ord:7000+m/2000});
+  if(R.each)JL_PK.forEach(k=>put(pr[k]+(R.pd?dur[k]:0)+R.off,k));
+  else put((R.a==='bed'?cfg.bed:pr[R.a]+(R.pd?dur[R.a]:0))+R.off);
+  return true}
+ACT.dgsess=async el=>{
+  const h=el.dataset.h,k=el.dataset.k,d=dgDay(),id=h+'@'+k,ids=jlSess(d).slice(),i=ids.indexOf(id);
+  if(i>=0)ids.splice(i,1);else ids.push(id);
+  await setPrefs({jls:{d,ids}});
+  const n=JL_PK.filter(x=>ids.includes(h+'@'+x)).length,ex=(D().habit_logs||[]).find(l=>l.habit_id===h&&String(l.log_date).slice(0,10)===d);
+  if(n===5&&!ex)await saveRow('habit_logs',{habit_id:h,log_date:d,done:true});
+  else if(n<5&&ex)await removeRow('habit_logs',ex.id);
+  renderView()};
+CHG.jldur=async el=>{const k=el.dataset.k,v=clamp(Math.round(+el.value||0),1,60),o=Object.assign({},(prefs()||{}).jld||{});o[k]=v;await setPrefs({jld:o});toast('Saved');renderView()};
 const jlHave=()=>new Set((D().habits||[]).map(h=>String(h.name||'').toLowerCase().trim()));
 VIEWS['toolkit/habits']=()=>{
   const t=TKS(),hv=S.ui.hab||{},have=jlHave(),sel=t.jl||[],days=+(S.ui.cmpDays||365);
@@ -10574,7 +10617,8 @@ VIEWS['toolkit/habits']=()=>{
     <p class="sm ink2" style="margin-top:8px">Make it your identity: decide who you want to be, not only what you want to do. You do not rise to the level of your goals; you fall to the level of your systems.</p></div></div>
   <div class="card mt"><div class="ch"><h3>Jalur Langit · 15 amalan</h3><span class="sp"></span><span class="sm mut">${sel.length} dipilih</span></div>
    <p class="sm ink2" style="margin-bottom:8px">Pilih amalan yang ingin dibiasakan, lalu tambahkan ke Habits (kategori Ibadah). Yang sudah ada tidak ditambahkan dua kali. Mulailah dari sedikit dan konsisten.</p>
-   <div class="g g2" style="gap:0 14px">${JALUR.map((j,i)=>{const has=have.has(j[0].toLowerCase());return `<label class="chk" style="padding:7px 0;align-items:flex-start;border-bottom:1px solid var(--line)"><input type="checkbox" data-change="jlsel" data-i="${i}" ${sel.includes(i)?'checked':''} ${has?'disabled':''}> <span><b>${i+1}. ${tkEsc(j[0])}</b> <span class="badge b-slate">${tkEsc(j[1])}</span>${has?' <span class="badge b-green">sudah ada di Habits</span>':''}<div class="sm ink2">${tkEsc(j[2])}</div></span></label>`}).join('')}</div>
+   <div class="g g2" style="gap:0 14px">${JALUR.map((j,i)=>{const has=have.has(j[0].toLowerCase());return `<label class="chk" style="padding:7px 0;align-items:flex-start;border-bottom:1px solid var(--line)"><input type="checkbox" data-change="jlsel" data-i="${i}" ${sel.includes(i)?'checked':''} ${has?'disabled':''}> <span><b>${i+1}. ${tkEsc(j[0])}</b> <span class="badge b-slate">${tkEsc(j[1])}</span>${has?' <span class="badge b-green">sudah ada di Habits</span>':''}<div class="sm ink2">${tkEsc(j[2])}</div><div class="xs mut">Jadwal: ${tkEsc(JL_RULES[i].t)}</div></span></label>`}).join('')}</div>
+   <div class="card flat" style="margin-top:10px"><b class="sm">Lama sholat (menit)</b><p class="xs mut" style="margin:2px 0 6px">Dipakai untuk menghitung jam amalan yang dijadwalkan setelah sholat selesai. Jadwal tampil di Daily Action → Whole-day schedule.</p><div class="row" style="flex-wrap:wrap;gap:10px">${JL_PK.map(k=>`<label class="sm">${DG_PN[k]} <input class="in" type="number" min="1" max="60" style="width:70px" value="${jlDur()[k]}" data-change="jldur" data-k="${k}" aria-label="Lama sholat ${DG_PN[k]}"></label>`).join('')}</div></div>
    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn p" data-act="jladd" ${sel.length?'':'disabled'}>${ic('plus',15)} Tambahkan yang dipilih ke Habits</button><button class="btn" data-act="jlall">Pilih semua yang belum ada</button><button class="btn" data-act="go" data-p="execute" data-s="habits">Buka Habits</button></div></div>`};
 CHG.hab=el=>{const h=S.ui.hab=S.ui.hab||{};h[el.dataset.k]=el.value;if(el.dataset.k==='n'){const b=$('[data-act=habmake]');if(b)b.disabled=!el.value.trim()}};
 CHG.cmpdays=el=>{S.ui.cmpDays=clamp(Math.round(+el.value||365),1,3650);renderView()};
@@ -20626,14 +20670,14 @@ VIEWS['guide/new']=()=>{const r=RELEASE_NOTES[0];
    REV 23 · release notes, FAQ, module guide
    Daily Activity Guide (it replaces the Daily Work guide) · finished activities and actions are hidden where you decide what to do next
    ===================================================================== */
-putFaq('What is in the Daily tab of the Playbook?','Toolkit → Playbook, Daily tab (and the button on Home) lays out one whole day in the order it really runs: wake up, Subuh and ibadah, morning, work (the Daily Work routine, kept), Dzuhur and lunch, work again, closing the day, after work (freelance, business, vehicle, hobby), Maghrib and family, Isya and evening (learning and the money review), winding down, and sleep. Inside each stop you see what you have in Polaris One for that day, grouped by life area: Daily Actions, Activities that are running or due, Habits not yet ticked and meetings. Life areas and categories appear only when they have something open that day. The guides are woven in: prayer times from your location, the work routine, when to read and when to buy or sell each market you follow, the money review, and your sleep (bedtime worked out from your wake time). Use the arrows to look at tomorrow or another day. Only your wake time, the minutes you need to fall asleep, the markets you follow and today’s ticks are saved.');
+putFaq('What is in Daily Action?','Execute → Daily Action, Whole-day schedule tab (and the button on Home) lays out one whole day in the order it really runs: wake up, Subuh and ibadah, morning, work (the Daily Work routine, kept), Dzuhur and lunch, work again, closing the day, after work (freelance, business, vehicle, hobby), Maghrib and family, Isya and evening (learning and the money review), winding down, and sleep. Inside each stop you see what you have in Polaris One for that day, grouped by life area: Daily Actions, Activities that are running or due, Habits not yet ticked and meetings. Life areas and categories appear only when they have something open that day. The guides are woven in: prayer times from your location, the work routine, when to read and when to buy or sell each market you follow, the money review, and your sleep (bedtime worked out from your wake time). Use the arrows to look at tomorrow or another day. Only your wake time, the minutes you need to fall asleep, the markets you follow and today’s ticks are saved.');
 putFaq('Which markets and times does the Daily Playbook show?','Markets come from what you hold in Market Desk → Portfolio, your trades of the last four months, and the markets you chose in the Trading guide; press “Markets” on the guide to choose them yourself. For each one the guide shows the windows of the Trading guide in your time zone: when to read (before the open, away from fast prices), when buying or selling is usually easier and safer (the liquid hours, after the first minutes of an open and away from scheduled news), when to stay out, and when to review (after the close, when prices are final). Mutual funds have an order window before the cut-off. A window that falls in your night is listed under Sleep: do not wake for it; use resting limit orders from your plan and review in the morning. “Add to my day” turns a read or review into a Daily Action. These are common practices among experienced traders and investors, not advice, and exchanges change their hours.');
 putFaq('Why do finished actions and activities disappear from my lists?','So that what is left is what you do next. On Home, Daily Action (the list, the Top 3 and the time blocks), the Calendar day panel, the Board (the Completed column is folded) and the Daily Activity Guide, anything that is completed or cancelled is hidden. Press “Show completed” to see it again; it is one press on each screen. The lists that are tables of everything are unchanged and show every activity and action: Execute → Activities in List view, Daily Action in “All days” view, a project, a goal or an activity detail, and the exports.');
-putMod(['Daily Playbook (extra)','Your whole day from waking up to sleep: prayers, work, freelance and business, family, when to read and trade each market, the money review and sleep, with finished items hidden','toolkit','playbook'],'Polaris One (Playbook)');
+putMod(['Daily Playbook (extra)','Your whole day from waking up to sleep: prayers, work, freelance and business, family, when to read and trade each market, the money review and sleep, with finished items hidden','execute','daily'],'Polaris One (Daily Action)');
 
 RELEASE_NOTES.unshift({rev:23,date:'2026-10-13',groups:[
  {t:'Daily Playbook',items:[
-  ['The Daily Work guide became the Daily Playbook','Toolkit → Playbook → Daily lays out your whole day, from waking up to sleep, in the order it runs: wake up, Subuh and ibadah, morning, work, Dzuhur and lunch, work again, closing the day, after work (freelance, business, vehicle, hobby), Maghrib and family, Isya and evening, wind down and sleep. The Home button and the Daily Action button open it too, and the old addresses #/guide/workday and #/guide/activity still work.','toolkit','playbook','Open the playbook'],
+  ['The Daily Work guide became the Daily Playbook','Execute → Daily Action → Whole-day schedule lays out your whole day, from waking up to sleep, in the order it runs: wake up, Subuh and ibadah, morning, work, Dzuhur and lunch, work again, closing the day, after work (freelance, business, vehicle, hobby), Maghrib and family, Isya and evening, wind down and sleep. The Home button and the Daily Action button open it too, and the old addresses #/guide/workday and #/guide/activity still work.','execute','daily','Open Daily Action'],
   ['Everything you have for the day, by life area','Inside each stop: your Daily Actions, the Activities that are running, planned over the day or due within three days, Habits not yet ticked, and meetings (with Outlook). A life area or category shows only when it has something open that day. Actions left from the last seven days are on top, and one press moves them to the day you are looking at.','guide','activity','Open the guide'],
   ['The guides, in the right order','Prayer times from your location, the work routine (kept, with its ticks), a morning start (water, 10 minutes of sunlight, a look at the day), the money review (record today’s money, weekly cash-flow session, monthly review when due), and the sleep rules: no caffeine after 15:00, no food or hard exercise 3 hours before bed, and a bedtime worked out from the time you wake up.','guide','activity','Open the guide'],
   ['When to read, buy and sell each market','For the markets you hold or follow (Indonesian and US stocks, crypto, gold and oil, currencies, mutual funds), the windows of the Trading guide appear at their clock time in your zone: read, buy or sell, stay out, review. A window in your night is listed under Sleep. “Add to my day” turns a read or a review into a Daily Action.','guide','activity','Open the guide'],
@@ -20937,7 +20981,7 @@ const ROUTE_MOVED={
  'finance/portfolio':'market/portfolio','finance/summary':'market/summary','finance/market':'market/analysis','finance/journal':'market/journal',
  'board/overview':'market/overview','board/news':'market/news','board/fx':'market/fx','board/crypto':'market/crypto',
  /* Rev 23: the Daily Work guide became the Daily Activity Guide */
- 'guide/workday':'toolkit/playbook','guide/activity':'toolkit/playbook'};
+ 'guide/workday':'execute/daily','guide/activity':'execute/daily','toolkit/daily':'execute/daily'};
 const routeNow=(p,s)=>{const m=ROUTE_MOVED[p+'/'+s];return m?m.split('/'):[p,s]};
 
 /* the menus */
@@ -26358,13 +26402,22 @@ ACT.pktab=el=>{S.ui.pktab=el.dataset.t;renderView()};
     const p=pkProg(c);return {c,l,n:p.n,total:p.total,sub:p.left<=0?'ends today':'ends in '+p.left+' days',due:p.due}});
   const head=`<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px">${stats.map(s=>`<button class="card flat" type="button" data-act="pktab" data-t="${s.c}" style="text-align:left;cursor:pointer;padding:10px;${tab===s.c?'outline:2px solid var(--brand);':''}" aria-pressed="${tab===s.c}"><div class="sm mut">${s.l}</div><div class="v" style="font-size:22px;font-weight:700">${s.n}/${s.total}</div><div class="sm ${s.due?'':'mut'}"${s.due?' style="color:#B42318"':''}>${s.sub}${s.due?' · due':''}</div></button>`).join('')}</div>`;
   let body;
-  if(tab==='day'){let g='';try{g=dgPage()}catch(e){console.error(e)}body=g+`<div class="ch" style="margin:16px 0 8px"><h3>Daily checklist</h3></div>`+dayV()}else if(tab==='week')body=weekV();
+  if(tab==='day'){const d0=pbDone().length,tot0=PLAYBOOK.reduce((n,p)=>n+p.items.length,0);body=`<div class="card"><div class="ch"><h3>Daily</h3></div><p class="sm ink2">Everything for the day lives in one place: Execute → Daily Action. It has today's list, the whole-day schedule, the daily checklist and your data for the day.</p><p class="sm" style="margin:8px 0"><b>${d0} of ${tot0}</b> daily checklist steps done today.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" data-act="dayguide">${ic('bolt')} Open Daily Action</button><button class="btn" data-act="go" data-p="execute" data-s="daily">Today's list</button></div></div>`}else if(tab==='week')body=weekV();
   else{const L=PK_LIST[tab],p=pkProg(tab),tk=pkTicked(p.k),lab=(PK_CAD.find(x=>x[0]===tab)||[])[1];
     body=`<div class="card"><div class="ch"><h3>${lab} playbook</h3><span class="sm mut">Period ${esc(p.k.slice(2))} · ends ${esc(p.end)}</span></div>
       <p class="sm ink2" style="margin-bottom:8px">Tick each step when it is done. The ticks start again for the next ${tab==='month'?'month':tab==='quarter'?'quarter':tab==='half'?'half-year':'year'}.</p>
       ${L.map(it=>`<div class="step" style="padding:10px 0"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--brand);margin-top:3px" data-act="pkt" data-k="${p.k}" data-id="${it[0]}" ${tk.includes(it[0])?'checked':''} aria-label="${esc(it[1])}"><div style="flex:1;min-width:0"><b>${esc(it[1])}</b><p class="sm ink2">${esc(it[2])}</p>${it[3]?`<button class="btn s" style="margin-top:6px" data-act="go" data-p="${it[3][0]}" data-s="${it[3][1]}">${esc(it[3][2])}</button>`:''}</div></div>`).join('')}</div>`}
-  return `<div class="callout" style="background:var(--brandsoft);margin-bottom:12px">${ic('info')}<div><b>One playbook for your routine.</b> Daily and Weekly are here, with Monthly, Quarterly, Half-year and Annual. The Guide only teaches how to use the app.</div></div>`+head+body+pkLive(tab)};
- VIEWS['toolkit/daily']=VIEWS['toolkit/playbook'];VIEWS['toolkit/weekly']=VIEWS['toolkit/playbook']}
+  return `<div class="callout" style="background:var(--brandsoft);margin-bottom:12px">${ic('info')}<div><b>One playbook for your routine.</b> Daily and Weekly are here, with Monthly, Quarterly, Half-year and Annual. The Guide only teaches how to use the app.</div></div>`+head+body+(tab==='day'?'':pkLive(tab))};
+ VIEWS['toolkit/daily']=VIEWS['toolkit/playbook'];VIEWS['toolkit/weekly']=VIEWS['toolkit/playbook'];
+ /* Rev 133: Daily Action holds the whole daily playbook in three tabs */
+ {const base=VIEWS['execute/daily'],ao=AFTER['execute/daily'];
+  VIEWS['execute/daily']=()=>{if(S.ui.dayView==='all')return base();const tab=S.ui.dtab||'today';
+   const bar=`<div class="pills noprint" role="tablist" style="margin-bottom:10px">${[['today','Today'],['schedule','Whole-day schedule'],['check','Checklist & my data']].map(([k,l])=>`<button class="pill ${tab===k?'on':''}" role="tab" aria-selected="${tab===k}" data-act="dtab" data-t="${k}">${l}</button>`).join('')}</div>`;
+   if(tab==='schedule'){let g='';try{g=dgPage()}catch(e){console.error(e)}return bar+g}
+   if(tab==='check')return bar+dayV()+pkLive('day');
+   return bar+base()};
+  AFTER['execute/daily']=()=>{if(ao)ao();if(window.dgAfter)window.dgAfter()};
+  ACT.dtab=el=>{S.ui.dtab=el.dataset.t;renderView()}}}
 PAGEHELP['toolkit/playbook']='Your routine in one place: Daily, Weekly, Monthly, Quarterly, Half-year and Annual. Each card shows how many steps are done in the current period and turns red when the period is about to end. Every step has a button to the page where you do it.';
 {const n=navP('toolkit');if(n){const i=n.subs.findIndex(s=>s[0]==='daily');if(i>=0)n.subs[i]=['playbook','Playbook'];else if(!n.subs.some(s=>s[0]==='playbook'))n.subs.unshift(['playbook','Playbook']);const j=n.subs.findIndex(s=>s[0]==='weekly');if(j>=0)n.subs.splice(j,1)}}
 RULES.push({id:'playbookdue',label:'Monthly to annual playbook due',when:'am',run:()=>{const d=pkDue();return {items:d,title:d.length+' playbook'+(d.length===1?'':'s')+' due',body:d.map(p=>(PK_CAD.find(x=>x[0]===p.c)||[])[1]+': '+p.n+'/'+p.total+', ends '+p.end).join('; ')}}});
@@ -26934,7 +26987,7 @@ RELEASE_NOTES.unshift({rev:126,date:'2026-11-29',groups:[{t:'Meetings',items:[['
 RELEASE_NOTES.unshift({rev:127,date:'2026-11-29',groups:[{t:'Personal Finance',items:[['Ten-year path','Personal Finance, Ten-year path: set your own target, return, inflation and saving, see where ten years lead and what you need to save per month to arrive, enter the real balance each month to see the gap to the path, and a business pipeline with editable chances by stage and a weighted forecast by month.','finance','retirement','Open']]}]});
 RELEASE_NOTES.unshift({rev:128,date:'2026-11-29',groups:[{t:'Performance',items:[['Weekly insight','Performance, Weekly insight: one conclusion and one suggestion for the week, picked by weight from late activities, calendar overload, promises, contact rhythm, the ten-year path, your estimates, wheel of life, development plan and KPIs, with the list of numbers it used. It stays on your device.','performance','weekly','Open']]}]});
 RELEASE_NOTES.unshift({rev:129,date:'2026-11-29',groups:[{t:'Guide',items:[['Guide answers for the new pages','Guide, FAQ: answers for My profile, People & promises, Ten-year path, Weekly insight, Worship and Week plan. Skills tagged skill:Name in a Knowledge item or a finished Activity now appear in the Skills matrix; Connected work lists open Actions without an Activity with a Link button. Small text on the Plan page and the text of Action blocks in the calendar now have enough contrast (the blocks had white text on a pale background).','guide','faq','Open']]}]});
-RELEASE_NOTES.unshift({rev:133,date:'2026-12-01',groups:[{t:'New',items:[['Playbook: one routine from daily to annual','Productivity Toolkit → Playbook now holds Daily, Weekly, Monthly, Quarterly, Half-year and Annual. Monthly to annual steps have a button to the page where you do them, ticks per period, and a morning reminder when the period is about to end. Daily Playbook and Weekly Rhythm are inside it.','toolkit','playbook','Open'],['Your data in every Playbook tab','Each tab shows, for its period: goals and plan, KPIs, activities, actions, Ibadah, meetings, review, finance, market, business, health, hobby, the concepts you switched on and three thinking frameworks that fit that rhythm.','toolkit','playbook','Open'],['The Daily Activity Guide is now the Daily tab','The whole-day schedule moved into Playbook → Daily, with the checklist under it. The Guide keeps the step-by-step manual only. Old links still work.','toolkit','playbook','Open'],['Decision checklist','The Market Desk Decision playbook is now called Decision checklist, so Playbook means your routine only.','market','playbook','Open']]}]});
+RELEASE_NOTES.unshift({rev:133,date:'2026-12-01',groups:[{t:'New',items:[['Playbook: one routine from daily to annual','Productivity Toolkit → Playbook now holds Daily, Weekly, Monthly, Quarterly, Half-year and Annual. Monthly to annual steps have a button to the page where you do them, ticks per period, and a morning reminder when the period is about to end. Weekly Rhythm is inside it; the daily part lives in Daily Action.','toolkit','playbook','Open'],['Your data in every Playbook tab and in Daily Action','Each tab shows, for its period: goals and plan, KPIs, activities, actions, Ibadah, meetings, review, finance, market, business, health, hobby, the concepts you switched on and three thinking frameworks that fit that rhythm.','toolkit','playbook','Open'],['Jalur Langit has its own time every day','The 15 amalan now appear in Daily Action → Whole-day schedule at fixed times worked out from your prayer times and bedtime: Puasa Senin Kamis (Mon and Thu, 30 min before Subuh), Tahajud, Mandi, Subuh, Al-Waqiah, Ar-Rahman, Sedekah, Dhuha, Yasin, Al-Mulk, Al-Kahfi on Fridays, Witir, Al-Baqarah. Sholawat and Dzikir show after each of the five prayers, each with its own tick. Prayer lengths can be changed in Toolkit → Habits & Ibadah.','toolkit','habits','Open Habits & Ibadah'],['One place for the day: Daily Action','Daily Action now has three tabs: Today, Whole-day schedule and Checklist & my data. Playbook keeps Weekly to Annual and links to it for Daily. The Guide keeps the manual only. Old links still work.','execute','daily','Open'],['Decision checklist','The Market Desk Decision playbook is now called Decision checklist, so Playbook means your routine only.','market','playbook','Open']]}]});
 RELEASE_NOTES.unshift({rev:132,date:'2026-12-01',groups:[{t:'Agent files',items:[['Old Aero items: nothing is skipped any more','The row for old Altair Aero Engineering files (source POLARIS) now lists every open item whose ref starts with altair-aero-act-, including those that were uploaded again after Rev 111 and so were wrongly treated as already in the new format. Open the card again to see the rest.','integrations','inbound','Open']]}]});
 RELEASE_NOTES.unshift({rev:131,date:'2026-11-30',groups:[{t:'Agent files',items:[['Cancel old Aero items sent as POLARIS','Old Altair Aero Engineering files that were uploaded with source POLARIS (refs altair-aero-act-*) now have their own row in Old agent items, with the same review, cancel and restore. Only that ref prefix is included, so the Polaris One development plan is untouched. Actions and Problems of those items are listed too; Problems are set to Closed.','integrations','inbound','Open']]}]});
 RELEASE_NOTES.unshift({rev:130,date:'2026-11-30',groups:[{t:'Performance',items:[['Connected work on the weekly page','Weekly insight now shows how many activities are fully connected to a goal, KPI, skill, lesson and analysis, with a link to Connected work.','performance','weekly','Open']]}]});
