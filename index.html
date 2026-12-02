@@ -1640,6 +1640,22 @@ document.addEventListener('keydown',e=>{
   if(!t||!t.matches||!t.matches('[data-act]')||/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;
   e.preventDefault();t.click()});
 ACT.skip=()=>{const v=$('#view');if(v){v.setAttribute('tabindex','-1');v.focus()}};
+/* Long lists fold after a few rows with a Show more toggle (Rev 133). Applies to any .list/.dgw/.card whose direct children are .item or .dgi rows. */
+const CAP_SHOW=5,CAP_MIN=8;
+function capPass(root){try{
+ S.ui.cap=S.ui.cap||{};
+ root.querySelectorAll('.list,.dgw,.card,section').forEach((c,ix)=>{
+  if(c.querySelector(':scope > .capbtn'))return;
+  const kids=[...c.children].filter(k=>k.matches('.item,.dgi'));
+  if(kids.length<CAP_MIN)return;
+  const h=c.querySelector('h3,h4'),key=S.route.p+'/'+S.route.s+':'+((h&&h.textContent.trim())||('#'+ix)).slice(0,60),open=!!S.ui.cap[key],extra=kids.slice(CAP_SHOW);
+  extra.forEach(k=>{k.setAttribute('data-capx','1');if(!open)k.hidden=true});
+  const b=document.createElement('button');b.type='button';b.className='btn s capbtn';b.dataset.act='capt';b.dataset.k=key;b.dataset.n=extra.length;b.setAttribute('aria-expanded',open?'true':'false');
+  b.textContent=open?'Show less':'Show '+extra.length+' more';b.style.margin='8px 0 2px';
+  extra[extra.length-1].after(b)});
+}catch(e){console.error(e)}}
+ACT.capt=el=>{S.ui.cap=S.ui.cap||{};const c=el.parentElement,open=el.getAttribute('aria-expanded')!=='true';S.ui.cap[el.dataset.k]=open;
+ c.querySelectorAll(':scope > [data-capx]').forEach(k=>{k.hidden=!open});el.setAttribute('aria-expanded',open?'true':'false');el.textContent=open?'Show less':'Show '+el.dataset.n+' more'};
 async function renderView(){
   const key=S.route.p+'/'+S.route.s,el=$('#view');
   try{if(PRE[key])await PRE[key]()}catch(e){console.error(e);toast(e.message||'Could not load data',1)}
@@ -1647,7 +1663,7 @@ async function renderView(){
   let html;try{html=(VIEWS[key]||(()=>'<div class="empty"><b>Page not found</b></div>'))()}catch(e){console.error(e);html=`<div class="callout warn">${ic('alert')}<div><b>This page could not be drawn.</b> ${esc(e.message)}</div></div>`}
   const subLabel=(navP(S.route.p).subs.find(x=>x[0]===S.route.s)||[0,navP(S.route.p).label])[1];
   el.innerHTML=`<h2 class="sr">${esc(subLabel)}</h2>`+helpBox(key)+html;
-  a11yPass(el);
+  a11yPass(el);capPass(el);
   if(AFTER[key])try{AFTER[key]()}catch(e){console.error(e)}
   if(fid){const nn=document.getElementById(fid);if(nn){nn.focus();try{nn.setSelectionRange(ss,ss)}catch(e){}}}
 }
