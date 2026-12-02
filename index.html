@@ -1641,14 +1641,17 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();t.click()});
 ACT.skip=()=>{const v=$('#view');if(v){v.setAttribute('tabindex','-1');v.focus()}};
 /* Long lists fold after a few rows with a Show more toggle (Rev 133). Applies to any .list/.dgw/.card whose direct children are .item or .dgi rows. */
-const CAP_SHOW=5,CAP_MIN=8;
+const CAP_SHOW=3,CAP_MIN=5;
 function capPass(root){try{
  S.ui.cap=S.ui.cap||{};
- root.querySelectorAll('.list,.dgw,.card,section').forEach((c,ix)=>{
+ const parents=new Set();root.querySelectorAll('.item,.dgi').forEach(r=>{if(r.parentElement&&root.contains(r.parentElement))parents.add(r.parentElement)});
+ let ix=0;
+ parents.forEach(c=>{ix++;
   if(c.querySelector(':scope > .capbtn'))return;
   const kids=[...c.children].filter(k=>k.matches('.item,.dgi'));
   if(kids.length<CAP_MIN)return;
-  const h=c.querySelector('h3,h4'),key=S.route.p+'/'+S.route.s+':'+((h&&h.textContent.trim())||('#'+ix)).slice(0,60),open=!!S.ui.cap[key],extra=kids.slice(CAP_SHOW);
+  const h=c.querySelector(':scope > h3,:scope > h4,:scope > .ch h3,:scope > div h3,:scope > div h4')||(c.previousElementSibling&&c.previousElementSibling.querySelector&&c.previousElementSibling.querySelector('h3,h4'))||(c.previousElementSibling&&c.previousElementSibling.matches('h3,h4')?c.previousElementSibling:null),
+   key=S.route.p+'/'+S.route.s+':'+((h&&h.textContent.trim())||('#'+ix)).slice(0,60),open=!!S.ui.cap[key],extra=kids.slice(CAP_SHOW);
   extra.forEach(k=>{k.setAttribute('data-capx','1');if(!open)k.hidden=true});
   const b=document.createElement('button');b.type='button';b.className='btn s capbtn';b.dataset.act='capt';b.dataset.k=key;b.dataset.n=extra.length;b.setAttribute('aria-expanded',open?'true':'false');
   b.textContent=open?'Show less':'Show '+extra.length+' more';b.style.margin='8px 0 2px';
