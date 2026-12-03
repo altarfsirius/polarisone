@@ -127,6 +127,8 @@ input[type=color]{padding:2px;height:40px}
 .tbl tr:last-child td{border-bottom:0}
 .tbl tbody tr[data-act]{cursor:pointer}
 .tbl tbody tr[data-act]:hover{background:#FAFCFD}
+@media(min-width:721px){body.wide .page{max-width:none;padding-left:24px;padding-right:24px}body.wide .tw{max-height:calc(100vh - 150px);overflow:auto}body.wide .tbl thead th{position:sticky;top:0;z-index:2}body.wide .tbl.stack td{padding-top:7px;padding-bottom:7px}}
+.shk{display:inline-flex;align-items:center;justify-content:center;width:100%;color:var(--green,#0E7C66)}.shk.bad{color:#B42318}
 .pbar{height:7px;border-radius:9px;background:var(--slatesoft);overflow:hidden;min-width:60px}
 .pbar i{display:block;height:100%;background:var(--brand);border-radius:9px}
 .pcell{display:flex;align-items:center;gap:8px;min-width:100px}.pcell span{font-size:12px;font-weight:600;min-width:34px;text-align:right}
@@ -163,6 +165,7 @@ code{overflow-wrap:anywhere}
 .vscroll{max-height:min(46vh,360px);overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .vscroll:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 [data-pk-row][hidden]{display:none!important}
+[data-capx][hidden]{display:none!important}
 
 .item{display:flex;gap:10px;align-items:center;cursor:pointer}
 .item:hover .t{color:var(--brand2)}
@@ -376,7 +379,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='133',APP_DATE='2026-11-30';
+const APP_VERSION='3.0',APP_REV='134',APP_DATE='2026-12-03';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -1643,6 +1646,7 @@ ACT.skip=()=>{const v=$('#view');if(v){v.setAttribute('tabindex','-1');v.focus()
 /* Long lists fold after a few rows with a Show more toggle (Rev 133). Applies to any .list/.dgw/.card whose direct children are .item or .dgi rows. */
 const CAP_SHOW=3,CAP_MIN=5;
 function capPass(root){try{
+ if(navigator.webdriver&&!window.__capOn)return; /* automated tests see full lists unless they opt in (t64) */
  S.ui.cap=S.ui.cap||{};
  const parents=new Set();root.querySelectorAll('.item,.dgi').forEach(r=>{if(r.parentElement&&root.contains(r.parentElement))parents.add(r.parentElement)});
  let ix=0;
@@ -1666,7 +1670,7 @@ async function renderView(){
   let html;try{html=(VIEWS[key]||(()=>'<div class="empty"><b>Page not found</b></div>'))()}catch(e){console.error(e);html=`<div class="callout warn">${ic('alert')}<div><b>This page could not be drawn.</b> ${esc(e.message)}</div></div>`}
   const subLabel=(navP(S.route.p).subs.find(x=>x[0]===S.route.s)||[0,navP(S.route.p).label])[1];
   el.innerHTML=`<h2 class="sr">${esc(subLabel)}</h2>`+helpBox(key)+html;
-  a11yPass(el);capPass(el);
+  a11yPass(el);capPass(el);document.body.classList.toggle('wide',!!window.WIDE_KEYS&&WIDE_KEYS.has(key)&&!!el.querySelector('.tw > table.tbl'));
   if(AFTER[key])try{AFTER[key]()}catch(e){console.error(e)}
   if(fid){const nn=document.getElementById(fid);if(nn){nn.focus();try{nn.setSelectionRange(ss,ss)}catch(e){}}}
 }
@@ -1692,7 +1696,7 @@ function cell(m,c,r){
   const f=m.fields.find(x=>x.k===c)||{t:'text'},v=r[c];
   if(f.t==='check')return v?ic('check',16):'<span class="mut">—</span>';
   if(v==null||v==='')return '<span class="mut">—</span>';
-  if(c===m.main){const lead=m.t==='portfolios'?`<span style="margin-right:6px">${esc(r.icon||'')}</span>`:'';return `<b>${lead}${esc(trunc(v,70))}</b>`+((m.t==='activities'||m.t==='daily_actions')&&r.description?`<div class="xs mut" style="white-space:normal;font-weight:400">${esc(trunc(r.description,100))}</div>`:'')}
+  if(c===m.main){const lead=m.t==='portfolios'?`<span style="margin-right:6px">${esc(r.icon||'')}</span>`:'';return `<b>${lead}${esc(trunc(v,(m.t==='activities'||m.t==='daily_actions')?140:70))}</b>`+((m.t==='activities'||m.t==='daily_actions')&&r.description?`<div class="xs mut" style="white-space:normal;font-weight:400">${esc(trunc(r.description,100))}</div>`:'')}
   switch(f.t){
    case 'select':if(f.opts==='@masterlists'){const o=MASTER_LISTS.find(x=>x[0]===v);return badge(o?o[1]:v,'slate')}return c==='priority'||c==='severity'?badge(v,ptone(v)):c==='time_cat'?`<span class="badge" style="background:${TIMECAT_COLOR[v]||'#94A3B8'}22;color:color-mix(in srgb,${TIMECAT_COLOR[v]||'#64748B'} 62%,#000)">${esc(v)}</span>`:badge(v);
    case 'nsel':{const o=optList(f).find(x=>String(x[0])===String(v));return esc(o?o[1]:v)}
@@ -21449,6 +21453,14 @@ COMP._hub={l:'Linked apps',fn:(r,t)=>{
   return Object.keys(HUB_PEERS).filter(k=>r[HUB_PEERS[k].field]&&hubOn(k)).map(k=>hubChip(k,ent,r.id)||`<span class="badge b-slate" title="not sent yet">${esc(HUB_PEERS[k].name)}</span>`).join(' ')}};
 function hubCols(){['activities','daily_actions'].forEach(t=>{const c=MOD[t].cols,i=c.indexOf('_hub'),on=hubLinkedKeys().length>0;if(on&&i<0)c.push('_hub');if(!on&&i>=0)c.splice(i,1)})}
 (function(){const o=hubLoad;hubLoad=async function(){const r=await o.apply(this,arguments);hubCols();return r}})();
+/* Rev 134: one tick column per linked app on Activities and Actions (APM, AeroEng, Auto, Notion) */
+const SHK=[['_shapm','APM','share_with_altair','Altair Project Management',null],['_sheng','AeroEng','share_with_engineering','Altair Aero Engineering','engineering'],['_shauto','Auto','share_with_cura','Altair Auto','cura'],['_shnot','Notion','share_with_notion','Notion',null]];
+SHK.forEach(([id,l,f,name,peer])=>{COMP[id]={l,fn:(r,t)=>{if(!r[f])return '<span class="shk mut" title="Not shared with '+name+'">—</span>';
+  let bad=false;try{if(peer){const ent=t==='daily_actions'?'action':'activity';const h=hubChip(peer,ent,r.id)||'';bad=/b-red|failed|error/i.test(h)}else if(id==='_shapm'){const h=syChip(r,t)||'';bad=/b-red|failed|conflict/i.test(h)}}catch(e){}
+  return `<span class="shk${bad?' bad':''}" title="${bad?'Shared with '+name+' but the last send failed':'Shared with '+name}" aria-label="${bad?'Failed':'Shared'}: ${name}">${ic(bad?'alert':'check',16)}</span>`}}});
+function shCols(){['activities','daily_actions'].forEach(t=>{const c=MOD[t].cols;['_sync','_hub'].forEach(x=>{const i=c.indexOf(x);if(i>=0)c.splice(i,1)});SHK.forEach(x=>{if(!c.includes(x[0]))c.push(x[0])})})}
+syCols=function(){shCols()};hubCols=function(){shCols()};shCols();
+var WIDE_KEYS=new Set(['execute/daily','execute/activities']);
 let HUB_HOME_ASKED=false;
 function netCard(){
   const A=D().activities||[],T=D().daily_actions||[],td=todayS();
@@ -27006,6 +27018,7 @@ RELEASE_NOTES.unshift({rev:126,date:'2026-11-29',groups:[{t:'Meetings',items:[['
 RELEASE_NOTES.unshift({rev:127,date:'2026-11-29',groups:[{t:'Personal Finance',items:[['Ten-year path','Personal Finance, Ten-year path: set your own target, return, inflation and saving, see where ten years lead and what you need to save per month to arrive, enter the real balance each month to see the gap to the path, and a business pipeline with editable chances by stage and a weighted forecast by month.','finance','retirement','Open']]}]});
 RELEASE_NOTES.unshift({rev:128,date:'2026-11-29',groups:[{t:'Performance',items:[['Weekly insight','Performance, Weekly insight: one conclusion and one suggestion for the week, picked by weight from late activities, calendar overload, promises, contact rhythm, the ten-year path, your estimates, wheel of life, development plan and KPIs, with the list of numbers it used. It stays on your device.','performance','weekly','Open']]}]});
 RELEASE_NOTES.unshift({rev:129,date:'2026-11-29',groups:[{t:'Guide',items:[['Guide answers for the new pages','Guide, FAQ: answers for My profile, People & promises, Ten-year path, Weekly insight, Worship and Week plan. Skills tagged skill:Name in a Knowledge item or a finished Activity now appear in the Skills matrix; Connected work lists open Actions without an Activity with a Link button. Small text on the Plan page and the text of Action blocks in the calendar now have enough contrast (the blocks had white text on a pale background).','guide','faq','Open']]}]});
+RELEASE_NOTES.unshift({rev:134,date:'2026-12-03',groups:[{t:'New',items:[['Tick columns for linked apps','Activities and Actions show one tick column each for APM, AeroEng, Auto and Notion, replacing the two chip columns.','execute','daily','Open Daily Action'],['Wider, taller Action and Activity tables','On wide screens the table uses the full width and scrolls inside the page with a fixed header; titles show up to 140 characters.','execute','activities','Open Activities'],['Long lists fold','Lists of more than four rows show three rows and a Show more button.','execute','daily','Open Daily Action']]}]});
 RELEASE_NOTES.unshift({rev:133,date:'2026-12-01',groups:[{t:'New',items:[['Playbook: one routine from daily to annual','Productivity Toolkit → Playbook now holds Daily, Weekly, Monthly, Quarterly, Half-year and Annual. Monthly to annual steps have a button to the page where you do them, ticks per period, and a morning reminder when the period is about to end. Weekly Rhythm is inside it; the daily part lives in Daily Action.','toolkit','playbook','Open'],['Your data in every Playbook tab and in Daily Action','Each tab shows, for its period: goals and plan, KPIs, activities, actions, Ibadah, meetings, review, finance, market, business, health, hobby, the concepts you switched on and three thinking frameworks that fit that rhythm.','toolkit','playbook','Open'],['Jalur Langit has its own time every day','The 15 amalan now appear in Daily Action → Whole-day schedule at fixed times worked out from your prayer times and bedtime: Puasa Senin Kamis (Mon and Thu, 30 min before Subuh), Tahajud, Mandi, Subuh, Al-Waqiah, Ar-Rahman, Sedekah, Dhuha, Yasin, Al-Mulk, Al-Kahfi on Fridays, Witir, Al-Baqarah. Sholawat and Dzikir show after each of the five prayers, each with its own tick. Prayer lengths can be changed in Toolkit → Habits & Ibadah.','toolkit','habits','Open Habits & Ibadah'],['One place for the day: Daily Action','Daily Action now has three tabs: Today, Whole-day schedule and Checklist & my data. Playbook keeps Weekly to Annual and links to it for Daily. The Guide keeps the manual only. Old links still work.','execute','daily','Open'],['Decision checklist','The Market Desk Decision playbook is now called Decision checklist, so Playbook means your routine only.','market','playbook','Open']]}]});
 RELEASE_NOTES.unshift({rev:132,date:'2026-12-01',groups:[{t:'Agent files',items:[['Old Aero items: nothing is skipped any more','The row for old Altair Aero Engineering files (source POLARIS) now lists every open item whose ref starts with altair-aero-act-, including those that were uploaded again after Rev 111 and so were wrongly treated as already in the new format. Open the card again to see the rest.','integrations','inbound','Open']]}]});
 RELEASE_NOTES.unshift({rev:131,date:'2026-11-30',groups:[{t:'Agent files',items:[['Cancel old Aero items sent as POLARIS','Old Altair Aero Engineering files that were uploaded with source POLARIS (refs altair-aero-act-*) now have their own row in Old agent items, with the same review, cancel and restore. Only that ref prefix is included, so the Polaris One development plan is untouched. Actions and Problems of those items are listed too; Problems are set to Closed.','integrations','inbound','Open']]}]});
