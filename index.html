@@ -379,7 +379,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='139',APP_DATE='2026-12-03';
+const APP_VERSION='3.0',APP_REV='140',APP_DATE='2026-12-03';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -22047,7 +22047,7 @@ RELEASE_NOTES.unshift({rev:30,date:'2026-10-29',groups:[
 ]});
 RELEASE_NOTES.unshift({rev:31,date:'2026-11-16',groups:[
  {t:'Notion',items:[
-  ['One engine for every Notion database','Activities, Daily Actions and all other databases now sync through the same engine, so a fix applies to all of them. Your earlier mapping, approved Life area pairings and Notion AI columns are read as they were; nothing needs to be set up again.','settings','integrations','Open Connections → Notion'],
+  ['One engine for every Notion database','Activities, Daily Actions and all other databases now sync through the same engine, so a fix applies to all of them. Your earlier mapping, approved Life area pairings and Notion AI columns are read as they were; nothing needs to be set up again.','integrations','connections','Open Connections → Notion'],
   ['Life area, status, priority','Each of Activities and Daily Actions has a tab for the Life area ⇄ Domain pairing you approve, your Status and Priority wording, and the pages that already exist in Notion (join one or create a new page). Items that are not sent, and the reasons, are listed before you run.']]},
  {t:'Calendar and Connections',items:[
   ['Calendar: next 7 days','The Outlook display card shows the next 7 days. Meetings that sync wrongly marked Cancelled can be restored in one click.'],
@@ -27072,6 +27072,7 @@ RELEASE_NOTES.unshift({rev:129,date:'2026-11-29',groups:[{t:'Guide',items:[['Gui
 (function(){const rel={'thinking/methods':[['Quick method cards (Time & Priority)','toolkit','methods'],['Framework library','thinking','library']],'toolkit/methods':[['Method library (switch concepts on)','thinking','methods'],['Framework library with worksheets','thinking','library']],'toolkit/matrix':[['Eisenhower worksheet','thinking','library'],['Time & Priority methods','toolkit','methods']],'execute/planning':[['Plans by level','plan','planning'],['Playbook order by rhythm','toolkit','playbook']],'plan/planning':[['Planning levels in Execute','execute','planning'],['Playbook order by rhythm','toolkit','playbook']],'finance/goals':[['Life goals','plan','goals'],['Ten-year path','finance','retirement']],'toolkit/tips':[['Focus & energy','toolkit','focus'],['Time & Priority methods','toolkit','methods']]};
  Object.keys(rel).forEach(k=>{const v=VIEWS[k];if(!v)return;VIEWS[k]=function(){const h=v.apply(this,arguments);if(typeof h!=='string')return h;
   return h+`<p class="sm mut noprint" style="margin-top:14px">Related: ${rel[k].map(x=>`<a href="#" data-act="go" data-p="${x[1]}" data-s="${x[2]}">${esc(x[0])}</a>`).join(' · ')}</p>`}})})();
+RELEASE_NOTES.unshift({rev:140,date:'2026-12-05',groups:[{t:'Fixed',items:[['Three old Open buttons','Three buttons in What\u2019s new pointed to pages that no longer exist (one did nothing). They now open Home, Activities and Connections.','guide','new','Open']]}]});
 RELEASE_NOTES.unshift({rev:139,date:'2026-12-05',groups:[{t:'Changed',items:[['Look-alike pages point at each other','Method library, Time & Priority, Eisenhower Matrix, the two Planning pages, Finance goals and 20 Time Tips each show a Related line, so nothing is a dead end and nothing needs a copy.','toolkit','methods','Open']]}]});
 RELEASE_NOTES.unshift({rev:138,date:'2026-12-05',groups:[{t:'Changed',items:[['Every checklist starts ticked','Weekly, Monthly, Quarterly, Half-year and Annual checklists start ticked, like the daily one. Untick what is not done. The reminder \'playbook due\' stays quiet until you untick a step.','toolkit','playbook','Open Playbook'],['One ordered list of frameworks per rhythm','The separate order card is merged into \'Frameworks for this rhythm, in order\', so nothing is shown twice. Checklist steps now open their framework (for example the quarterly goal check opens OKRs).','toolkit','playbook','Open Playbook'],['One method, two doors, linked','Eisenhower, 80/20, Kano, OKRs, OODA, 5 Whys and SWOT existed both as a quick card in Time & Priority and as a worksheet in the Library. Each now links to the other, so there is one method with two views, not two copies.','toolkit','methods','Open Time & Priority']]}]});
 RELEASE_NOTES.unshift({rev:137,date:'2026-12-05',groups:[{t:'Changed',items:[['Daily checklist starts ticked','Every step of the daily checklist is ticked when the day begins. Untick what you did not do; your choice is kept for the day.','execute','daily','Open Daily Action']]}]});
@@ -27156,7 +27157,7 @@ RELEASE_NOTES.unshift({rev:89,date:'2026-11-22',groups:[
 ]});
 RELEASE_NOTES.unshift({rev:88,date:'2026-11-22',groups:[
  {t:'Fixes',items:[
-  ['Meeting follow-ups: bars stay inside the card','A bar for a group larger than the first row ran past the edge of the card. Every bar is now measured against the largest group.','dash','home','Open Home']
+  ['Meeting follow-ups: bars stay inside the card','A bar for a group larger than the first row ran past the edge of the card. Every bar is now measured against the largest group.','dashboard','overview','Open Home']
  ]}
 ]});
 RELEASE_NOTES.unshift({rev:87,date:'2026-11-22',groups:[
@@ -27173,7 +27174,7 @@ RELEASE_NOTES.unshift({rev:85,date:'2026-11-21',groups:[
  {t:'Polaris One 2.0',items:[
   ['Import from Notion','Meetings, Activities and Actions that already live in a Notion database can be read into Polaris One with a preview first. Polaris One numbers them. Undo removes only what the last import added.','integrations','connections','Open Connections'],
   ['Parent item and Sub-item reach Notion','An Activity that has a Parent item in Polaris One gets the same Parent in Notion.','integrations','connections','Open Connections'],
-  ['Archive, not delete','Turning off Send to Notion, or deleting a shared row, archives the Notion page. Sharing again restores the same page, so nothing is doubled. Items a peer removes stay as Cancelled and can be hidden from the lists.','plan','activities','Open Activities'],
+  ['Archive, not delete','Turning off Send to Notion, or deleting a shared row, archives the Notion page. Sharing again restores the same page, so nothing is doubled. Items a peer removes stay as Cancelled and can be hidden from the lists.','execute','activities','Open Activities'],
   ['Decision checklist in Market Desk','A Buy / Hold / Sell checklist, ratio calculators, a macro bias and a thesis that can be proven wrong. A learning aid, not advice.','market','playbook','Open Decision playbook'],
   ['Executive report: meetings, charts and links','Meetings and discussion items per project, charts, an options panel you can hide, and every name opens its detail.','performance','executive','Open Executive report'],
   ['Connections is one place','Automation, API and server items moved into their service cards, with one key form per service.','integrations','connections','Open Connections'],
