@@ -380,7 +380,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='143',APP_DATE='2026-12-07';
+const APP_VERSION='3.0',APP_REV='144',APP_DATE='2026-12-07';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -794,9 +794,9 @@ MOD.milestones={t:'milestones',one:'Milestone',many:'Milestones',main:'name',sor
 MOD.kpis={t:'kpis',one:'KPI',many:'KPIs',main:'name',sort:['year','desc'],
  fields:[
   F('name','KPI name','text','e.g. "PMA certifications", "On-time completion".',{req:1,wide:1}),
-  F('strategic_objective','Strategic objective','text','The higher goal this KPI proves, e.g. "Grow PMA portfolio".',{wide:1}),
+  F('strategic_objective','Description','text','What this KPI measures and why it matters, e.g. "Grow PMA portfolio".',{wide:1}),
   F('portfolio_id','Life area','ref','Which life area this KPI measures.',{ref:'portfolios'}),
-  F('goal_id','Linked goal','ref','Goal that this KPI belongs to.',{ref:'goals'}),
+  F('goal_id','Linked objective','ref','The objective (from Plan → Goals) that this KPI belongs to.',{ref:'goals'}),
   F('year','Year','number','Reporting year, e.g. 2026.',{req:1}),
   F('period','Period','select','Annual, half-year (H1/H2) or quarter (Q1–Q4). Half-year and annual reports pull KPIs by this field.',{opts:'kpiPeriod',def:'Annual'}),
   F('unit','Unit','text','%, units, hours, IDR… shown next to target and actual.',{def:'%'}),
@@ -25160,7 +25160,7 @@ const has=v=>v!=null&&String(v).trim()!=='';
 window.kpiQuality=function(k){
   const chk=[['Unit',has(k.unit),'Add the unit (%, hours, IDR…).'],['Direction (higher or lower is better)',has(k.direction),'Choose the direction so achievement is calculated correctly.'],
    ['Target',has(k.target),'Set the target value.'],['Period',has(k.period),'Choose Annual, H1/H2 or a quarter.'],['Owner',has(k.owner_name),'Name who measures it.'],
-   ['Data source',has(k.data_source),'Say where the number comes from.'],['Linked goal',has(k.goal_id),'Link the goal this KPI proves.'],['Weight',has(k.weight),'Give it a weight (1 for equal).']];
+   ['Data source',has(k.data_source),'Say where the number comes from.'],['Linked objective',has(k.goal_id),'Link the objective this KPI proves.'],['Weight',has(k.weight),'Give it a weight (1 for equal).']];
   return {chk,ok:chk.filter(x=>x[1]).length,total:chk.length}};
 window.kpiRule=function(k){
   const t=num(k.target),a=num(k.actual),raw=has(k.actual);
@@ -27851,6 +27851,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:144,date:'2026-12-07',groups:[{t:'KPIs',items:[['KPI form wording','"Linked goal" is now "Linked objective" and "Strategic objective" is now "Description". Only the labels changed; saved data and agent files are untouched.']]}]});
 RELEASE_NOTES.unshift({rev:143,date:'2026-12-07',groups:[{t:'Notion',items:[['Full reason when Notion refuses a record','The sync result now shows Notion\'s own message (it names the property it did not accept) and lists up to 12 failed records instead of 3.']]}]});
 RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not finished" to hide Completed, Reviewed, Verified, Closed, Done and Achieved. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
 RELEASE_NOTES.unshift({rev:141,date:'2026-12-07',groups:[{t:'Life area',items:[['One Life area for the whole app','Choose the Life area once on Home. Goals, Projects, Milestones, Planning, Activities, Daily actions, Meetings, Action items, Evidence, KPIs, Reports, Monitor, Reviews, Problems, Risks, Processes and Improvements now follow it, and each of those pages shows a small "Showing … only" bar with Show all. Their own Life area filter is removed. Forms are not filtered. Ibadah pages are unchanged.','dashboard','overview','Open Home'],['Mobile + menu and Time & Priority link','On a phone the + menu opens upward and fits the screen; the Eisenhower session window has an "Open Time & Priority" button.','toolkit','methods','Open Time & Priority'],['Settings tabs','Inbound links, Data checks and Release readiness are now tabs inside Settings.','settings','profile','Open Settings']]}]});
