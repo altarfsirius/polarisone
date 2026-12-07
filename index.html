@@ -80,6 +80,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .totop{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18);display:grid;place-items:center;z-index:34;cursor:pointer}.totop[hidden]{display:none}
 @media(min-width:901px){.totop{bottom:24px}}
 @media print{.totop{display:none}}
+#fabpop .pop{position:static;top:auto;width:240px;max-width:calc(100vw - 36px);max-height:calc(100vh - 170px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 170px - env(safe-area-inset-top,0px))}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:0;background:var(--brand);color:#fff;box-shadow:0 8px 24px rgba(14,124,102,.4);display:grid;place-items:center;z-index:35}
 .fab svg{width:24px;height:24px}
 
@@ -379,7 +380,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='140',APP_DATE='2026-12-03';
+const APP_VERSION='3.0',APP_REV='142',APP_DATE='2026-12-07';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -481,7 +482,7 @@ const VSTAR=(sz,col)=>`<svg class="vstar" viewBox="0 0 24 24" width="${sz||18}" 
 function appIcon(sz){const l=document.querySelector('link[rel="apple-touch-icon"]');return l&&l.href?`<img src="${l.href}" alt="" width="${sz}" height="${sz}" style="border-radius:${Math.round(sz*.22)}px;flex:none">`:LOGO}
 
 /* ---------- small html helpers ---------- */
-const TONE={'Completed':'green','Done':'green','Achieved':'green','Closed':'green','Standardized':'green','Verified':'green','Held':'green','Active':'green','Low':'slate',
+const TONE={'Reviewed':'green','Completed':'green','Done':'green','Achieved':'green','Closed':'green','Standardized':'green','Verified':'green','Held':'green','Active':'green','Low':'slate',
 'In Progress':'blue','Doing':'blue','Analysis':'blue','Mitigating':'blue','Checking':'blue','Medium':'blue','Action':'blue',
 'On Hold':'amber','At Risk':'amber','Open':'amber','High':'orange','Critical':'red','Missed':'red','Expired':'red','Overdue':'red','Urgent':'orange','Highlight':'amber',
 'Not Started':'slate','Planned':'slate','Cancelled':'slate','Draft':'slate','Retired':'slate','Idea':'violet'};
@@ -656,7 +657,8 @@ const DB={
    OPTION LISTS (admins can add more values in Admin → Master Data)
    ===================================================================== */
 const OPT={
- status:['Not Started','In Progress','On Hold','Deferred','Completed','Verified','Closed','Cancelled'],
+ status:['Not Started','In Progress','On Hold','Deferred','Completed','Reviewed','Verified','Cancelled'],
+ dailyStatus:['Not Started','In Progress','On Hold','Deferred','Completed','Verified','Cancelled'],
  priority:['Low','Medium','High','Critical'],
  actType:['Project','Routine','Meeting','Learning','Admin','Personal','Family','Ibadah','Trading','Other'],
  horizon:['Annual','Semi-Annual','Quarterly','Monthly','Weekly'],
@@ -667,15 +669,15 @@ const OPT={
  evType:['Document','PDF','Excel','Word','Image','Video','Email','Website Link','Cloud Link','Meeting Minutes','Certificate','Invoice','Transaction','Screenshot','Report','Drawing','Photo'],
  meetType:['Internal','Client','Review','Planning','Coordination','Training','Family','Other'],
  meetStatus:['Planned','Held','Cancelled'],
- actionStatus:['Open','In Progress','Done'],
- msStatus:['Planned','Achieved','At Risk','Missed'],
+ actionStatus:['Open','In Progress','Done','Reviewed'],
+ msStatus:['Planned','At Risk','Achieved','Reviewed','Missed'],
  severity:['Low','Medium','High','Critical'],
  method:['5 Whys','Fishbone (Ishikawa)','FMEA','Pareto 80/20','RCA (general)','FEA / ELA / Other'],
- probStatus:['Open','Analysis','Action','Verified','Closed'],
+ probStatus:['Open','Analysis','Action','Reviewed','Verified','Closed'],
  riskCat:['Schedule','Cost','Quality','Safety','Compliance','Technical','Financial','Health','Family','Other'],
  prob:[[1,'1 – Rare'],[2,'2 – Unlikely'],[3,'3 – Possible'],[4,'4 – Likely'],[5,'5 – Almost certain']],
  impact:[[1,'1 – Negligible'],[2,'2 – Minor'],[3,'3 – Moderate'],[4,'4 – Major'],[5,'5 – Severe']],
- riskStatus:['Open','Mitigating','Accepted','Closed'],
+ riskStatus:['Open','Mitigating','Accepted','Reviewed','Closed'],
  procType:['SOP','Workflow','Checklist','Process Map'],
  procStatus:['Draft','Active','Retired'],
  impMethod:['PDCA','Kaizen','CAPA','PICA','Lesson Learned','5S','Other'],
@@ -848,7 +850,7 @@ MOD.daily_actions={t:'daily_actions',one:'Daily Action',many:'Daily Actions',mai
   F('planned_min','Planned duration (min)','number','Time-box for this action. Auto-filled from start/end when empty.'),
   F('actual_min','Actual duration (min)','number','Minutes really spent. Compare with plan to improve estimates.'),
   F('energy','Energy level','nsel','How energetic you felt (1–5). Polaris One uses it to find your peak hours.',{opts:'energy'}),
-  F('status','Status','select','Current state of the action.',{opts:'status',def:'Not Started'}),
+  F('status','Status','select','Current state of the action.',{opts:'dailyStatus',def:'Not Started'}),
   F('progress','Progress (%)','range','How much of this action is done.',{def:0}),
   F('is_top3','Top 3 priority','check','Tick for the (max) 3 most important actions of the day.',{label:'One of today\'s Top 3'}),
   F('pomodoros','Focus sessions','number','Number of Pomodoro/focus sessions used.',{def:0}),
@@ -1534,7 +1536,7 @@ function refLabel(t,id){const r=byId(t,id);return r?labelOf(t,r):'—'}
 function opts(key){const base=OPT[key]||[];if(base.length&&Array.isArray(base[0]))return base;const extra=(D().master_data||[]).filter(r=>r.category===key&&r.active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order)).map(r=>r.value);return [...base,...extra.filter(x=>!base.includes(x))]}
 function optList(f){let o=f.opts;if(o==='@masterlists')return MASTER_LISTS;if(typeof o==='string')o=opts(o);return (o||[]).map(x=>Array.isArray(x)?x:[x,x])}
 function nextCode(prefix,table){const y=new Date().getFullYear(),rows=D()[table]||[],w=prefix==='PRJ'?3:5;let n=rows.length+1,c;do{c=`${prefix}-${y}-${String(n).padStart(w,'0')}`;n++}while(rows.some(r=>r.code===c));return c}
-const DONE_ST=['Completed','Verified','Closed'];const isDone=st=>DONE_ST.includes(st);
+const DONE_ST=['Completed','Reviewed','Verified','Closed'];const isDone=st=>DONE_ST.includes(st);
 const isClosed=a=>isDone(a.status)||a.status==='Cancelled';
 const pOf=a=>isDone(a.status)?100:num(a.progress);
 function avgProg(list){const l=list.filter(a=>a.status!=='Cancelled');return l.length?Math.round(avg(l.map(pOf))):null}
@@ -1593,8 +1595,8 @@ function alerts(){const t=todayS(),out=[],A=D().activities||[];
   A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish<t).forEach(a=>out.push({tone:'red',t:'Overdue activity',m:a.name+' · due '+fmtS(a.planned_finish),k:'activities',id:a.id}));
   A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish>=t&&diffD(a.planned_finish,t)<=3).forEach(a=>out.push({tone:'orange',t:'Due soon',m:a.name+' · '+fmtS(a.planned_finish),k:'activities',id:a.id}));
   (D().meetings||[]).filter(x=>x.status==='Planned'&&x.meeting_date>=t&&diffD(x.meeting_date,t)<=1).forEach(x=>out.push({tone:'blue',t:x.meeting_date===t?'Meeting today':'Meeting tomorrow',m:x.title+(x.start_time?' · '+tm(x.start_time):''),k:'meetings',id:x.id}));
-  (D().meeting_actions||[]).filter(x=>x.status!=='Done'&&x.due_date&&x.due_date<t).forEach(x=>out.push({tone:'red',t:'Action item overdue',m:x.action,k:'meeting_actions',id:x.id}));
-  (D().milestones||[]).filter(x=>x.status!=='Achieved'&&x.due_date&&diffD(x.due_date,t)<=7&&diffD(x.due_date,t)>=-30).forEach(x=>out.push({tone:diffD(x.due_date,t)<0?'red':'amber',t:diffD(x.due_date,t)<0?'Milestone late':'Milestone soon',m:x.name+' · '+fmtS(x.due_date),k:'milestones',id:x.id}));
+  (D().meeting_actions||[]).filter(x=>!['Done','Reviewed'].includes(x.status)&&x.due_date&&x.due_date<t).forEach(x=>out.push({tone:'red',t:'Action item overdue',m:x.action,k:'meeting_actions',id:x.id}));
+  (D().milestones||[]).filter(x=>!['Achieved','Reviewed'].includes(x.status)&&x.due_date&&diffD(x.due_date,t)<=7&&diffD(x.due_date,t)>=-30).forEach(x=>out.push({tone:diffD(x.due_date,t)<0?'red':'amber',t:diffD(x.due_date,t)<0?'Milestone late':'Milestone soon',m:x.name+' · '+fmtS(x.due_date),k:'milestones',id:x.id}));
   (D().competencies||[]).filter(c=>c.expiry_date&&diffD(c.expiry_date,t)<=60&&diffD(c.expiry_date,t)>=-365&&c.status!=='Planned').forEach(c=>out.push({tone:diffD(c.expiry_date,t)<0?'red':'amber',t:diffD(c.expiry_date,t)<0?'Certificate expired':'Certificate expiring',m:c.name+' · '+fmtS(c.expiry_date),k:'competencies',id:c.id}));
   (D().risks||[]).filter(r=>r.status==='Open'&&riskScore(r)>=15).forEach(r=>out.push({tone:'red',t:'High risk open',m:r.title,k:'risks',id:r.id}));
   const d=new Date();
@@ -1710,20 +1712,25 @@ function cell(m,c,r){
 }
 function searchText(m,r){return m.fields.map(f=>f.t==='ref'?refLabel(f.ref,r[f.k]):f.t==='hidden'||f.t==='secret'||f.t==='heading'?'':String(r[f.k]??'')).join(' ').toLowerCase()}
 const cmp=(a,b)=>a==null&&b==null?0:a==null?1:b==null?-1:typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b));
+/* Rev 142 · "Not completed / closed / verified": a status filter option that hides the finished statuses of that list */
+const FIN_ST=['Completed','Verified','Closed','Done','Achieved'];
+function finSt(m,k){const f=m.fields.find(x=>x.k===k);if(!f||f.t!=='select'||!/status/i.test(k))return null;const l=optList(f).map(x=>Array.isArray(x)?x[0]:x),fin=l.filter(x=>FIN_ST.includes(x));if(!fin.length)return null;if(l.includes('Reviewed')&&l.some(x=>['Completed','Done','Achieved'].includes(x)))fin.push('Reviewed');fin.sort((x,y)=>l.indexOf(x)-l.indexOf(y));return fin}
+function fltMatch(m,k,r,sel){const v=m.fval&&m.fval[k]?m.fval[k](r):r[k];if(sel==='__open'){const fin=finSt(m,k)||[];return !(fin.includes(v)||(v==='Closed'&&fin.includes('Completed')))}return String(v==null?'':v)===sel}
+function finLabel(m,k){const f=finSt(m,k).map(x=>x==='Done'?'Done':x);return 'Not '+f.join(', Not ')}
 function filterOpts(m,k,rows){const f=m.fields.find(x=>x.k===k);if(!f)return [];
   if(f.t==='select'||f.t==='nsel')return optList(f);
   if(f.t==='ref')return (D()[f.ref]||[]).map(r=>[r.id,labelOf(f.ref,r)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
   return [...new Set((D()[m.t]||[]).map(r=>r[k]).filter(v=>v!=null))].sort().reverse().map(v=>[v,v])}
 function addBtn(key,m,add,o){const lv=typeof canDo==='function'?canDo(m.t,'create'):'allow';if(lv==='deny')return '';return `<button class="btn p" data-act="new" data-k="${key}" data-add='${esc(JSON.stringify(add))}'>${ic('plus')} ${esc(o.addLabel||'New '+m.one.toLowerCase())}${lv==='ask'?' (needs approval)':''}</button>`}
 function crud(key,o={}){
-  const m=MOD[key],fs=S.f[key]=S.f[key]||{q:''};
-  let rows=(D()[m.t]||[]).filter(o.pre||(()=>true));rows=peerHide(key,m.t,rows);
-  (m.filters||[]).forEach(k=>{if(fs[k])rows=rows.filter(r=>{const v=m.fval&&m.fval[k]?m.fval[k](r):r[k];return String(v==null?'':v)===fs[k]})});
+  const m=MOD[key],fs=S.f[key]=S.f[key]||{q:''},fk=FOCUS_KEYS.has(key),mfl=(m.filters||[]).filter(k=>!(fk&&k==='portfolio_id'));
+  const pre0=o.pre;let rows=(D()[m.t]||[]).filter(r=>(!fk||inFocus(m.t,r))&&(pre0?pre0(r):true));rows=peerHide(key,m.t,rows);
+  mfl.forEach(k=>{if(fs[k])rows=rows.filter(r=>fltMatch(m,k,r,fs[k]))});
   const q=(fs.q||'').toLowerCase().trim();if(q)rows=rows.filter(r=>searchText(m,r).includes(q)||labelOf(m.t,r).toLowerCase().includes(q));
   const oc=ordCur(key,m),[sk,sd]=oc||o.sort||m.sort||['created_at','desc'];rows=rows.slice().sort(oc?((a,b)=>cmp(a[sk],b[sk])*(sd==='desc'?-1:1)||String(a.created_at).localeCompare(String(b.created_at))):(o.sortFn||((a,b)=>cmp(a[sk],b[sk])*(sd==='desc'?-1:1))));
   const tr=typeof o.tree==='function'?o.tree(key,rows,{q,oc}):null;if(tr)rows=tr.rows;   /* r39: parents carry their sub-items */
   const cols=m.cols.includes(m.main)?[m.main,...m.cols.filter(c=>c!==m.main)]:m.cols,add=o.add||{};
-  const filt=(m.filters||[]).map(k=>{const f=m.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="${key}" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(m,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],40))}</option>`).join('')}</select>`}).join('');
+  const filt=mfl.map(k=>{const f=m.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="${key}" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${finSt(m,k)?`<option value="__open" ${fs[k]==='__open'?'selected':''}>${esc(finLabel(m,k))}</option>`:''}${filterOpts(m,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],40))}</option>`).join('')}</select>`}).join('');
   const bar=`<div class="toolbar noprint"><input class="in search" id="q-${key}" data-input="q" data-k="${key}" placeholder="Search ${m.placeholder||m.many.toLowerCase()}…" value="${esc(fs.q||'')}" aria-label="Search"><div class="tfilt">${filt}${ordSel(key,m,o)}</div><span class="sp"></span>${o.tools||''}<div class="tbtn row">${(key==='kpis'||key==='activities'||key==='daily_actions')&&isAdmin()?`<button class="btn" data-act="go" data-p="integrations" data-s="inbound" title="Upload a JSON file from an agent" aria-label="Upload JSON">${ic('up',15)}<span class="hide-s"> Upload JSON</span></button>`:''}<button class="btn" data-act="csv" data-k="${key}" title="Export CSV" aria-label="Export CSV">${ic('down')}<span class="hide-s"> CSV</span></button>${addBtn(key,m,add,o)}</div></div>`;
   const lim=fs.limit||200,total=rows.length,shownRows=rows.slice(0,lim);
   const body=rows.length?`<div class="tw"><table class="tbl stack"><thead><tr>${cols.map(c=>`<th>${esc(colLabel(m,c))}</th>`).join('')}</tr></thead><tbody>${shownRows.map(r=>`<tr data-act="open" data-k="${key}" data-id="${r.id}"${tr?tr.attr(r):''}>${cols.map((c,ci)=>`<td data-l="${esc(colLabel(m,c))}">${tr&&ci===0?tr.wrap(r,cell(m,c,r)):cell(m,c,r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm mut" style="margin-top:8px">${total>lim?`Showing ${lim} of ${total} ${m.many.toLowerCase()} `:`${total} ${total===1?m.one.toLowerCase():m.many.toLowerCase()}`}${total>lim?`<button class="btn s" data-act="more" data-k="${key}" style="margin-left:8px">Show ${Math.min(200,total-lim)} more</button><button class="link" data-act="more" data-k="${key}" data-all="1">Show all</button>`:''}${peerNote(key,m.t)}</p>`
@@ -1855,6 +1862,7 @@ ACT.alertgo=el=>{S.pop=null;renderTop();if(el.dataset.fn&&ACT[el.dataset.fn])ret
 ACT.hidehelp=async el=>{const hh=Object.assign({},prefs().hh||{});hh[el.dataset.key]=1;await setPrefs({hh});renderView()};
 ACT.logout=async()=>{await DB.signOut();S.profile=null;S.data={};showLogin()};
 ACT.go=el=>go(el.dataset.p,el.dataset.s);
+ACT.fwtoolkit=()=>{closeModal(true);go('toolkit','methods')};
 ACT.setui=el=>{S.ui[el.dataset.k]=el.dataset.v;renderView()};
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-stop]')){e.stopPropagation();return}
@@ -1889,8 +1897,8 @@ document.addEventListener('click',e=>{const b=e.target.classList&&e.target.class
 function attention(){
   const t=todayS(),items=[];
   FD('activities').filter(a=>!isClosed(a)).forEach(a=>{const fl=flags(a);if(fl.length)items.push({rank:Math.max(...fl.map(x=>x[2])),date:a.planned_finish||'9999',title:a.name,meta:'Activity · '+(a.planned_finish?'due '+fmtS(a.planned_finish):'no date'),flags:fl,k:'activities',id:a.id})});
-  FD('milestones').filter(x=>x.status!=='Achieved'&&x.due_date&&diffD(x.due_date,t)<=7).forEach(x=>{const late=x.due_date<t;items.push({rank:late?3:2,date:x.due_date,title:x.name,meta:'Milestone · '+fmtS(x.due_date),flags:[[late?'Overdue':'Urgent',late?'red':'orange']],k:'milestones',id:x.id})});
-  FD('meeting_actions').filter(x=>x.status!=='Done'&&x.due_date&&diffD(x.due_date,t)<=3).forEach(x=>{const late=x.due_date<t;items.push({rank:late?4:2,date:x.due_date,title:x.action,meta:'Action item · '+fmtS(x.due_date),flags:[[late?'Overdue':'Urgent',late?'red':'orange']],k:'meeting_actions',id:x.id})});
+  FD('milestones').filter(x=>!['Achieved','Reviewed'].includes(x.status)&&x.due_date&&diffD(x.due_date,t)<=7).forEach(x=>{const late=x.due_date<t;items.push({rank:late?3:2,date:x.due_date,title:x.name,meta:'Milestone · '+fmtS(x.due_date),flags:[[late?'Overdue':'Urgent',late?'red':'orange']],k:'milestones',id:x.id})});
+  FD('meeting_actions').filter(x=>!['Done','Reviewed'].includes(x.status)&&x.due_date&&diffD(x.due_date,t)<=3).forEach(x=>{const late=x.due_date<t;items.push({rank:late?4:2,date:x.due_date,title:x.action,meta:'Action item · '+fmtS(x.due_date),flags:[[late?'Overdue':'Urgent',late?'red':'orange']],k:'meeting_actions',id:x.id})});
   FD('risks').filter(r=>r.status==='Open'&&riskScore(r)>=15).forEach(r=>items.push({rank:3,date:r.due_date||'9999',title:r.title,meta:'Risk · score '+riskScore(r),flags:[['Critical','red']],k:'risks',id:r.id}));
   FD('problems').filter(p=>!['Closed','Verified'].includes(p.status)&&['Critical','High'].includes(p.severity)).forEach(p=>items.push({rank:p.severity==='Critical'?3:1,date:p.due_date||'9999',title:p.title,meta:'Problem · '+p.status,flags:[[p.severity==='Critical'?'Critical':'Highlight',p.severity==='Critical'?'red':'amber']],k:'problems',id:p.id}));
   return items.sort((a,b)=>b.rank-a.rank||String(a.date).localeCompare(String(b.date)));
@@ -2028,14 +2036,14 @@ VIEWS['plan/milestones']=()=>crud('milestones');
 /* =====================================================================
    EXECUTE — Activities
    ===================================================================== */
-function filteredRows(key){const m=MOD[key],fs=S.f[key]=S.f[key]||{q:''};let rows=(D()[m.t]||[]).slice();if(key==='activities'&&window.actPeriodPre)rows=rows.filter(window.actPeriodPre);(m.filters||[]).forEach(k=>{if(fs[k])rows=rows.filter(r=>{const v=m.fval&&m.fval[k]?m.fval[k](r):r[k];return String(v==null?'':v)===fs[k]})});const q=(fs.q||'').toLowerCase().trim();if(q)rows=rows.filter(r=>searchText(m,r).includes(q));return rows}
+function filteredRows(key){const m=MOD[key],fs=S.f[key]=S.f[key]||{q:''};let rows=(D()[m.t]||[]).slice();if(FOCUS_KEYS.has(key))rows=rows.filter(r=>inFocus(m.t,r));if(key==='activities'&&window.actPeriodPre)rows=rows.filter(window.actPeriodPre);(m.filters||[]).filter(k=>!(FOCUS_KEYS.has(key)&&k==='portfolio_id')).forEach(k=>{if(fs[k])rows=rows.filter(r=>fltMatch(m,k,r,fs[k]))});const q=(fs.q||'').toLowerCase().trim();if(q)rows=rows.filter(r=>searchText(m,r).includes(q));return rows}
 VIEWS['execute/activities']=()=>{
   const v=S.ui.actView;
   const tog=`<div class="pills noprint"><button class="pill ${v==='list'?'on':''}" data-act="setui" data-k="actView" data-v="list">${ic('list',14)} List</button><button class="pill ${v==='board'?'on':''}" data-act="setui" data-k="actView" data-v="board">${ic('board',14)} Board</button></div>`;
   if(v==='list')return crud('activities',{tree:typeof actTree==='function'?actTree:null,tools:(typeof actTreeTools==='function'?actTreeTools():'')+tog+backBtn('activities'),pre:r=>window.actPeriodPre?window.actPeriodPre(r):true,sortFn:(a,b)=>(isClosed(a)-isClosed(b))||String(a.planned_finish||'9999').localeCompare(String(b.planned_finish||'9999'))});
   const rows=filteredRows('activities'),cols=['Not Started','In Progress','On Hold','Completed'];
   const fs=S.f.activities;
-  const filt=['status','priority','portfolio_id'].filter(k=>k!=='status').map(k=>{const f=MOD.activities.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="activities" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(MOD.activities,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],36))}</option>`).join('')}</select>`}).join('');
+  const filt=['status','priority'].filter(k=>k!=='status').map(k=>{const f=MOD.activities.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="activities" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(MOD.activities,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],36))}</option>`).join('')}</select>`}).join('');
   return `<div class="toolbar noprint"><input class="in search" id="q-activities" data-input="q" data-k="activities" placeholder="Search activities…" value="${esc(fs.q||'')}">${filt}${ordSel('activities',MOD.activities,{})}<span class="sp"></span>${tog}${backBtn('activities')}<button class="btn p" data-act="new" data-k="activities">${ic('plus')} New activity</button></div>
   <div class="board">${cols.map(c=>{const items=rows.filter(a=>stCol(a.status)===c).sort(ordCmp('activities')||((a,b)=>flagRank(b)-flagRank(a)||String(a.planned_finish).localeCompare(String(b.planned_finish)))),fold=c==='Completed'&&!S.ui.boardDone;
    return `<div class="col"><h3 class="row" style="gap:6px;font-size:1em"><i class="sw" style="background:${STATUS_COLOR[c]}"></i>${c} <span class="badge">${items.length}</span>${c==='Completed'&&items.length?`<span class="sp"></span><button class="btn s noprint" data-act="togboard" aria-pressed="${!fold}">${fold?'Show':'Hide'}</button>`:''}</h3>${fold&&items.length?`<p class="sm mut">${items.length} completed, hidden so the open work stands out.</p>`:''}${(fold?[]:items).slice(0,40).map(a=>`<div class="kc" data-act="open" data-k="activities" data-id="${a.id}"><div class="b" style="margin-bottom:4px">${esc(a.name)}</div>${a.description?`<div class="xs mut" style="margin-bottom:4px">${esc(trunc(a.description,80))}</div>`:''}<div class="row sm" style="gap:4px">${flagHtml(a)}<span class="mut">${a.planned_finish?'due '+fmtS(a.planned_finish):''}</span></div><div style="margin-top:6px">${pbar(pOf(a))}</div></div>`).join('')||(fold&&items.length?'':'<p class="sm mut">Empty</p>')}${items.length>40?`<p class="sm mut">+${items.length-40} more. Use the filters or the list view.</p>`:''}</div>`}).join('')}</div>`;
@@ -2222,7 +2230,7 @@ EXTRA.meeting_actions=a=>{const m=byId('meetings',a.meeting_id);return m?`<p cla
 VIEWS['performance/kpi']=()=>{
   const ks=FD('kpis'),yr=new Date().getFullYear(),cur=ks.filter(k=>+k.year===yr),w=sum(cur.map(k=>num(k.weight)||1)),sc=w?sum(cur.map(k=>Math.min(kpiAch(k),120)*(num(k.weight)||1)))/w:0;
   const head=ks.length?`<div class="g g4" style="margin-bottom:14px">${stat('KPIs ('+yr+')',cur.length,'tracked this year')}${stat('Weighted achievement',cur.length?Math.round(sc)+'%':'—','average of this year\'s KPIs',sc>=90?'green':sc>=70?'amber':cur.length?'red':'')}${stat('On target',cur.filter(k=>kpiAch(k)>=100).length,'achievement ≥ 100%','green')}${stat('Below 75%',cur.filter(k=>kpiAch(k)<75).length,'needs attention',cur.filter(k=>kpiAch(k)<75).length?'red':'')}</div>`:'';
-  return crud('kpis',{head:focusBar()+head,pre:r=>inFocus('kpis',r)});
+  return crud('kpis',{head:head});
 };
 EXTRA.kpis=k=>{const a=Math.round(kpiAch(k)),acts=(D().activities||[]).filter(x=>x.kpi_id===k.id);
   return `<div class="ch" style="margin-top:14px"><h3>Achievement</h3></div>${pbar(Math.min(a,100),a>=100?'var(--green)':a>=75?'var(--brand)':a>=50?'var(--amber)':'var(--red)').replace(/>\d+%</,`>${a}%<`)}<p class="sm mut" style="margin-top:6px">${esc(k.direction||'Higher is better')}: ${fmtVal(k.actual)} of ${fmtVal(k.target)} ${esc(k.unit||'')}</p>
@@ -2264,7 +2272,7 @@ VIEWS['performance/report']=()=>{
     more=`<div class="g g2 mt"><div class="card"><div class="ch"><h3>Strategic goals</h3></div>${pm.goals.length?`<div class="list">${pm.goals.map(g=>`<div class="item" data-act="open" data-k="goals" data-id="${g.id}"><span class="t" style="flex:1;min-width:0">${esc(g.title)}</span><span style="width:110px">${pbar(goalProgress(g))}</span></div>`).join('')}</div>`:'<div class="empty-mini">No goals in this year.</div>'}</div>
     <div class="card"><div class="ch"><h3>Projects</h3></div>${pr.length?`<div class="list">${pr.map(x=>`<div class="item" data-act="open" data-k="projects" data-id="${x.id}"><span class="t" style="flex:1;min-width:0">${esc(x.name)}</span>${badge(x.status)}<span style="width:100px">${pbar(projectProgress(x))}</span></div>`).join('')}</div>`:'<div class="empty-mini">No projects in this year.</div>'}</div></div>
     <div class="card mt"><div class="ch"><h3>Learning & competency</h3></div><p class="sm ink2">${pm.comps.length} programs · ${fmtN(sum(pm.comps.map(c=>c.hours)),0)} learning hours in ${y}.</p>${pm.comps.length?`<div class="list">${pm.comps.map(c=>`<div class="item" data-act="open" data-k="competencies" data-id="${c.id}"><span class="t" style="flex:1">${esc(c.name)}</span>${badge(c.type,'violet')}<span class="sm mut">${fmtN(c.hours||0,0)} h</span></div>`).join('')}</div>`:''}</div>`}
-  return focusBar()+bar+hero+metrics+`<div class="ch mt2"><h3>KPI results</h3></div>`+kt+more;
+  return bar+hero+metrics+`<div class="ch mt2"><h3>KPI results</h3></div>`+kt+more;
 };
 CHG.repyear=el=>{S.ui.repYear=+el.value;renderView()};
 ACT.print=()=>window.print();
@@ -2278,19 +2286,19 @@ VIEWS['performance/monitor']=()=>{
   FD('plans').filter(p=>p.start_date<=t&&p.end_date>=t).forEach(p=>items.push({k:'plans',id:p.id,name:p.title,type:p.horizon+' plan',s:p.start_date,e:p.end_date,act:planProgress(p)}));
   items.forEach(i=>{const tot=Math.max(1,diffD(i.e,i.s));i.plan=clamp(diffD(t,i.s)/tot*100,0,100);i.v=i.act-i.plan;i.st=i.v>=-5?['On track','green']:i.v>=-20?['At risk','amber']:['Delayed','red']});
   const A=FD('activities'),od=A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish<t).sort((a,b)=>a.planned_finish.localeCompare(b.planned_finish));
-  const lateMs=FD('milestones').filter(m=>m.status!=='Achieved'&&m.due_date<t).length,oa=FD('meeting_actions').filter(x=>x.status!=='Done'&&x.due_date&&x.due_date<t).length;
+  const lateMs=FD('milestones').filter(m=>!['Achieved','Reviewed'].includes(m.status)&&m.due_date<t).length,oa=FD('meeting_actions').filter(x=>!['Done','Reviewed'].includes(x.status)&&x.due_date&&x.due_date<t).length;
   const hi=FD('risks').filter(r=>r.status!=='Closed'&&riskScore(r)>=15).length,op=FD('problems').filter(p=>!['Closed','Verified'].includes(p.status)).length;
   const wc=weeklyCounts(10);
   const stats=`<div class="g g6" style="margin-bottom:14px">${stat('Overdue activities',od.length,'past planned finish',od.length?'red':'green')}${stat('Late milestones',lateMs,'not achieved',lateMs?'red':'')}${stat('Open action items',oa,'overdue from meetings',oa?'amber':'')}${stat('High risks',hi,'score ≥ 15',hi?'red':'')}${stat('Open problems',op,'not yet verified',op?'amber':'')}${stat('Delayed items',items.filter(i=>i.st[0]==='Delayed').length,'plan vs actual')}</div>`;
   const tbl=items.length?`<div class="tw"><table class="tbl stack"><thead><tr><th>Item</th><th>Type</th><th>Planned</th><th>Actual</th><th>Variance</th><th>Status</th></tr></thead><tbody>${items.map(i=>`<tr data-act="open" data-k="${i.k}" data-id="${i.id}"><td><b>${esc(i.name)}</b></td><td data-l="Type">${esc(i.type)}</td><td data-l="Planned">${pbar(i.plan,'#B8C3D1')}</td><td data-l="Actual">${pbar(i.act)}</td><td data-l="Variance"><b style="color:var(--${i.v>=-5?'greent':i.v>=-20?'ambert':'redt'})">${i.v>0?'+':''}${Math.round(i.v)} pts</b></td><td data-l="Status">${badge(i.st[0],i.st[1])}</td></tr>`).join('')}</tbody></table></div><p class="sm mut" style="margin-top:6px">Planned = share of the schedule already elapsed. Actual = progress calculated from activities. Variance = actual − planned.</p>`:'<div class="card"><div class="empty-mini">Add projects with start and end dates (or current plans) to monitor progress against schedule.</div></div>';
   const slice=items.slice(0,8);
-  return focusBar()+stats+`<div class="ch"><h3>Plan vs actual</h3></div>`+tbl+`<div class="g g2 mt"><div class="card"><div class="ch"><h3>Deviation by item</h3></div>${bars(slice.map(i=>i.name),[{name:'Planned %',color:'#B8C3D1',vals:slice.map(i=>Math.round(i.plan))},{name:'Actual %',color:'#0E7C66',vals:slice.map(i=>Math.round(i.act))}],{fmt:v=>fmtN(v,0)})}</div><div class="card"><div class="ch"><h3>Completion trend (10 weeks)</h3></div>${bars(wc.labels,[{name:'Activities',color:'#0E7C66',vals:wc.a},{name:'Daily actions',color:'#2F6FDE',vals:wc.d}],{fmt:v=>fmtN(v,0)})}</div></div>
+  return stats+`<div class="ch"><h3>Plan vs actual</h3></div>`+tbl+`<div class="g g2 mt"><div class="card"><div class="ch"><h3>Deviation by item</h3></div>${bars(slice.map(i=>i.name),[{name:'Planned %',color:'#B8C3D1',vals:slice.map(i=>Math.round(i.plan))},{name:'Actual %',color:'#0E7C66',vals:slice.map(i=>Math.round(i.act))}],{fmt:v=>fmtN(v,0)})}</div><div class="card"><div class="ch"><h3>Completion trend (10 weeks)</h3></div>${bars(wc.labels,[{name:'Activities',color:'#0E7C66',vals:wc.a},{name:'Daily actions',color:'#2F6FDE',vals:wc.d}],{fmt:v=>fmtN(v,0)})}</div></div>
   <div class="card mt"><div class="ch"><h3>Overdue activities</h3></div>${od.length?`<div class="list">${od.map(a=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}"><div style="flex:1;min-width:0"><div class="t">${esc(a.name)}</div><div class="sm mut">${esc(refLabel('portfolios',a.portfolio_id)==='—'?'':refLabel('portfolios',a.portfolio_id))} · ${diffD(t,a.planned_finish)} day(s) late</div></div>${flagHtml(a)}</div>`).join('')}</div>`:'<div class="empty-mini">No overdue activities. Well done.</div>'}</div>`;
 };
 VIEWS['performance/reviews']=()=>{
   const t=todayS(),ws=weekStart(t);
   const tools=`<button class="btn" data-act="weeklyreview">${ic('refresh',15)} Weekly review (auto-filled)</button>`;
-  return crud('reviews',{tools,head:focusBar(),pre:r=>inFocus('reviews',r)});
+  return crud('reviews',{tools});
 };
 ACT.weeklyreview=()=>{const t=todayS(),ws=weekStart(t),we=addD(ws,6),A=FD('activities'),done=A.filter(a=>a.completed_on&&a.completed_on>=ws&&a.completed_on<=we),open=A.filter(a=>!isClosed(a)&&a.planned_finish&&a.planned_finish<=we);
   const da=FD('daily_actions').filter(x=>x.action_date>=ws&&x.action_date<=we&&!isLight(x)),dd=da.filter(x=>isDone(x.status));
@@ -4743,6 +4751,7 @@ function areaOf(table,r){
     case 'kpis':case 'plans':return r.portfolio_id||via('goals',r.goal_id)||null;
     case 'goals':return r.portfolio_id||via('goals',r.parent_id)||null;
     case 'milestones':return via('projects',r.project_id);
+    case 'evidence':{const lt=r.link_type,li=r.link_id;return lt&&li&&lt!=='evidence'&&MOD[lt]?via(lt,li):null}
     case 'risks':case 'meetings':return via('projects',r.project_id);
     case 'meeting_actions':return via('meetings',r.meeting_id);
     case 'daily_actions':{const a=via('activities',r.activity_id);if(a)return a;const nm=FOCUS_TC[r.time_cat],p=nm&&(D().portfolios||[]).find(x=>x.name.toLowerCase()===nm.toLowerCase());return p?p.id:null}
@@ -4753,6 +4762,12 @@ const focusName=()=>{const f=focusId();return f==='all'?'All life areas':f==='no
 function focusBar(note){
   const f=focusId(),ps=(D().portfolios||[]).slice().sort((a,b)=>num(a.sort_order)-num(b.sort_order)||a.name.localeCompare(b.name));
   return `<div class="toolbar noprint focusbar" style="margin-bottom:14px"><label class="sm b" for="focus-sel">Life area</label><select class="in" id="focus-sel" style="min-width:210px" data-change="focus"><option value="all" ${f==='all'?'selected':''}>All life areas</option>${ps.map(p=>`<option value="${p.id}" ${f===p.id?'selected':''}>${esc((p.icon||'')+' '+p.name)}</option>`).join('')}<option value="none" ${f==='none'?'selected':''}>No life area</option></select>${f!=='all'?`<span class="badge b-blue">Showing ${esc(focusName())} only</span><button class="btn s t" data-act="focusall">Show all</button>`:''}${note?`<span class="sm mut">${note}</span>`:''}</div>`}
+/* Rev 141: the life area is chosen once on Home; every list and report below follows it, so those screens no longer have their own Life area filter.
+   Forms are not filtered. Ibadah pages (prayer times, habits) are not touched by this. */
+const FOCUS_KEYS=new Set(['goals','projects','plans','milestones','kpis','activities','daily_actions','meetings','meeting_actions','evidence','reviews','problems','risks','processes','improvements']);
+const FOCUS_ROUTES=['plan/goals','plan/projects','plan/milestones','plan/planning','execute/activities','execute/daily','execute/week','performance/kpi','performance/report','performance/monitor','performance/reviews','performance/executive','improve/problems','improve/risks','improve/processes','improve/improvements','meetings/list','meetings/actions','evidence/vault'];
+function focusChip(){const f=focusId();if(f==='all')return '';
+  return `<div class="toolbar noprint focusbar focuschip" style="margin-bottom:12px"><span class="sm b">Life area</span><span class="badge b-blue">Showing ${esc(focusName())} only</span><span class="sm mut">Set on Home. This page follows it.</span><button class="btn s t" data-act="focusall">Show all</button><button class="btn s t" data-act="go" data-p="dashboard" data-s="overview">Change on Home</button></div>`}
 CHG.focus=async el=>{await setPrefs({focus:el.value});renderView()};
 ACT.focusall=async()=>{await setPrefs({focus:'all'});renderView()};
 
@@ -21122,7 +21137,7 @@ function mdBookHtml(){
 function settingsEntries(){
   const out=[];
   subsOf(navP('settings')).forEach(s=>out.push({p:'settings',s:s[0],l:s[1]}));
-  subsOf(navP('integrations')).filter(s=>s[0]==='gallery').forEach(s=>out.push({p:'integrations',s:s[0],l:s[1]}));
+  subsOf(navP('integrations')).filter(s=>['gallery','inbound','quality','readiness'].includes(s[0])).forEach(s=>out.push({p:'integrations',s:s[0],l:s[1]}));
   return out}
 const inSettings=()=>S.route.p==='settings'||S.route.p==='integrations';
 (function(){const o=renderNav;renderNav=function(){
@@ -21264,7 +21279,7 @@ const projectsLocked=()=>DB.mode==='supabase'&&!!S.profile;
 
 /* ---------- 8. every option box can take a new item (yours, kept in your profile) ---------- */
 /* Not offered for lists whose words drive the app’s logic or the sync with other apps (status, priority, energy). */
-const OPT_LOCKED=['status','priority','energy','apiSync'];
+const OPT_LOCKED=['status','dailyStatus','priority','energy','apiSync'];
 const optMine=()=>((S.profile&&prefs().customOpts)||{});
 (function(){const o=opts;opts=function(key){const r=o.apply(this,arguments);const mine=optMine()[key];
   if(!mine||!mine.length||(r.length&&Array.isArray(r[0])))return r;return [...r,...mine.filter(x=>!r.includes(x))]}})();
@@ -25472,12 +25487,12 @@ ACT.menumore=el=>{S.menuMore=S.menuMore||{};S.menuMore[el.dataset.p]=!S.menuMore
 
 
 /* ---------- Rev 112 · statuses Deferred, Verified and Closed; a reason for Cancelled and Deferred; Sub Activity as a named level ---------- */
-function stCol(st){return st==='Verified'||st==='Closed'?'Completed':st==='Deferred'?'On Hold':st}
+function stCol(st){return st==='Verified'||st==='Closed'||st==='Reviewed'?'Completed':st==='Deferred'?'On Hold':st}
 const ST_REASON=['Cancelled','Deferred'],ST_RK={activities:'remarks',daily_actions:'notes',goals:'notes',plans:'notes',projects:'notes'};
 /* Verified follows Completed, and Closed follows Verified or Completed. Old records are never changed; only a change you make now is checked. */
 function stRule(o,d){if(!d||!('status' in d)||(o&&o.status===d.status))return '';const to=d.status,from=o&&o.status;
-  if(to==='Verified'&&!(from==='Completed'||from==='Closed'))return 'Verified follows Completed: mark it Completed first, then Verified.';
-  if(to==='Closed'&&!(from==='Completed'||from==='Verified'))return 'Closed follows Completed or Verified: complete it first.';
+  if(to==='Verified'&&!(from==='Completed'||from==='Closed'||from==='Reviewed'))return 'Verified follows Completed: mark it Completed first, then Verified.';
+  if(to==='Closed'&&!(from==='Completed'||from==='Verified'||from==='Reviewed'))return 'Closed follows Completed or Verified: complete it first.';
   return ''}
 ['activities','daily_actions'].forEach(k=>{const b=MOD[k].before;MOD[k].before=function(d,o){if(b)b.call(this,d,o);const e=stRule(o,d);if(e)throw new Error(e);
   if(d&&d.status&&isDone(d.status)&&(!o||o.status!==d.status)&&!('progress' in d&&num(d.progress)<100))d.progress=100}});
@@ -25767,7 +25782,7 @@ function fwHtml(f){
   <div class="ch" style="margin-top:12px"><h3>Learn in 5 short modules</h3><span class="sp"></span><span class="sm mut">${d.length}/5 done</span></div>${pbar(d.length*20)}
   ${MODS.map((m,i)=>`<details class="card flat" style="margin-top:8px" ${i===0?'open':''}><summary style="cursor:pointer"><b>${i+1}. ${m}</b> ${d.includes(i)?'<span class="badge b-green">done</span>':''}</summary><div style="margin-top:8px">${modBody(f,i)}<button class="btn s" data-act="fwmod" data-id="${f.id}" data-i="${i}">${d.includes(i)?'Mark as not done':'Mark as done'}</button></div></details>`).join('')}
   ${cm.length||rel.length?`<div class="ch" style="margin-top:14px"><h3>Related</h3></div>${cm.map(c=>{const o=FWM[c[0]===f.id?c[1]:c[0]];return `<div class="sm">Compare with <a href="#" data-act="fwopen" data-id="${o.id}">${esc(o.name)}</a></div>`}).join('')}${rel.map(c=>`<div class="sm">Chain “${esc(c[0])}”: ${c[1].map(id=>id===f.id?`<b>${esc(FWM[id].name)}</b>`:`<a href="#" data-act="fwopen" data-id="${id}">${esc(FWM[id].name)}</a>`).join(' → ')}</div>`).join('')}`:''}
-  ${(typeof METHODS!=='undefined'&&METHODS.some(m=>m[0]===f.id))?`<p class="sm mut" style="margin-top:12px">The same method is also a quick card in Toolkit. <button class="btn s" data-act="go" data-p="toolkit" data-s="methods">Open Time &amp; Priority</button></p>`:''}${f.id==='5ps'?`<div class="ch" style="margin-top:14px"><h3>Make it a habit</h3></div><p class="sm ink2">A weekly check: pick one goal, KPI, plan, activity or action and ask the five questions. It appears in Habits &amp; Routine.</p><button class="btn s" data-act="fwhabit5">${ic('check',14)} Add the weekly 5 P's habit</button>`:''}<div class="ch" style="margin-top:14px"><h3>Your sessions (${ss.length})</h3></div>${ss.length?ss.slice(0,6).map(s=>`<div class="item" data-act="fwsess" data-id="${s.id}"><span class="t" style="flex:1">${esc(s.title)}</span>${stBadge(s.status)}</div>`).join(''):'<p class="sm mut">None yet.</p>'}</div>`}
+  ${(typeof METHODS!=='undefined'&&METHODS.some(m=>m[0]===f.id))?`<p class="sm mut" style="margin-top:12px">The same method is also a quick card in Toolkit. <button class="btn s" data-act="fwtoolkit">Open Time &amp; Priority</button></p>`:''}${f.id==='5ps'?`<div class="ch" style="margin-top:14px"><h3>Make it a habit</h3></div><p class="sm ink2">A weekly check: pick one goal, KPI, plan, activity or action and ask the five questions. It appears in Habits &amp; Routine.</p><button class="btn s" data-act="fwhabit5">${ic('check',14)} Add the weekly 5 P's habit</button>`:''}<div class="ch" style="margin-top:14px"><h3>Your sessions (${ss.length})</h3></div>${ss.length?ss.slice(0,6).map(s=>`<div class="item" data-act="fwsess" data-id="${s.id}"><span class="t" style="flex:1">${esc(s.title)}</span>${stBadge(s.status)}</div>`).join(''):'<p class="sm mut">None yet.</p>'}</div>`}
 ACT.fwopen=el=>{const f=FWM[el.dataset.id];if(!f)return;const top=document.getElementById('fwmod');if(top&&document.getElementById('layer').lastElementChild.contains(top))closeModal();
   openModal(esc(f.name),fwHtml(f),`<button class="btn" data-act="fwref1" data-id="${f.id}">${ic('down',15)} Reference (.md)</button><span class="sp"></span><button class="btn p" data-act="fwnew" data-fw="${f.id}">Start a session</button>`,'wide')};
 ACT.fwmod=el=>{const id=el.dataset.id,i=+el.dataset.i,p=Object.assign({},prog()),a=(p[id]||[]).slice(),k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i);p[id]=a;persist({fw_prog:p});const m=document.getElementById('fwmod');if(m){const open=[...m.querySelectorAll('details')].map(x=>x.open);m.outerHTML=fwHtml(FWM[id]);[...document.getElementById('fwmod').querySelectorAll('details')].forEach((x,j)=>x.open=open[j])}};
@@ -25796,6 +25811,7 @@ function sessHtml(s){
   return `<div id="fwses" data-sid="${s.id}"><label class="sm"><b>Title</b></label><input class="in" style="width:100%" data-input="fwtitle" data-sid="${s.id}" value="${esc(s.title)}" aria-label="Session title">
   <div class="row" style="margin:8px 0;flex-wrap:wrap">${catBadge(f)} <span class="sp"></span><label class="sm">Status <select class="in" data-change="fwstatus" data-sid="${s.id}"><option ${s.status==='Draft'?'selected':''}>Draft</option><option ${s.status==='Done'?'selected':''}>Done</option></select></label></div>
   <p class="sm ink2">${esc(f.purpose)}</p>
+  ${(typeof METHODS!=='undefined'&&METHODS.some(m=>m[0]===f.id))?`<p class="sm mut">Also a quick card in Toolkit. <button class="btn s" data-act="fwtoolkit">Open Time &amp; Priority</button></p>`:''}
   ${f.prompts.map((p,i)=>`<label class="sm" style="display:block;margin-top:10px"><b>${i+1}. ${esc(p)}</b></label><textarea class="in" rows="3" style="width:100%" data-input="fwans" data-sid="${s.id}" data-i="${i}" aria-label="${esc(p)}">${esc((s.a&&s.a[i])||'')}</textarea>`).join('')}
   <div class="ch" style="margin-top:14px"><h3>Linked records</h3></div>${linksHtml(s)}
   <div id="fwnpanel">${notionPanel(s)}</div></div>`}
@@ -26912,7 +26928,7 @@ agRunText=async function(text,dry){
 const AG_LEGACY={AEROOLD:{mark:'POLARIS',prefix:/^altair-aero-act-/i,label:'Altair Aero Engineering (old files, source POLARIS)'}};
 function agOldItems(src){
   const v2=prefs().ag_v2||{},re=/\[agent:([A-Z0-9]+):([^\]]+)\]/,out=[],lg=AG_LEGACY[src];
-  const scan=(ent,t,f,lab)=>(D()[t]||[]).forEach(r=>{const m=re.exec(String(r[f]||''));if(!m)return;if(lg?(m[1]!==lg.mark||!lg.prefix.test(m[2].trim())):m[1]!==src)return;if(['Completed','Cancelled','Closed','Verified'].includes(r.status))return;if(!lg&&v2[src+'|'+ent+'|'+m[2].trim()])return;out.push({ent,t,id:r.id,status:r.status,code:m[2],pcode:r.code||'',name:idStrip(r[lab]||'',[r.code])})});
+  const scan=(ent,t,f,lab)=>(D()[t]||[]).forEach(r=>{const m=re.exec(String(r[f]||''));if(!m)return;if(lg?(m[1]!==lg.mark||!lg.prefix.test(m[2].trim())):m[1]!==src)return;if(['Completed','Cancelled','Closed','Verified','Reviewed'].includes(r.status))return;if(!lg&&v2[src+'|'+ent+'|'+m[2].trim()])return;out.push({ent,t,id:r.id,status:r.status,code:m[2],pcode:r.code||'',name:idStrip(r[lab]||'',[r.code])})});
   scan('activity','activities','remarks','name');scan('action','daily_actions','notes','title');if(lg)scan('problem','problems','description','title');return out}
 const agDoneStatus=t=>t==='problems'?'Closed':'Cancelled';
 ACT.agretire=el=>{const src=el.dataset.src||'APM',old=agOldItems(src);
@@ -26924,7 +26940,7 @@ ACT.agretire=el=>{const src=el.dataset.src||'APM',old=agOldItems(src);
 CHG.agretick=el=>{const r=S.agRet;if(!r)return;r.on[+el.dataset.i]=el.checked;const n=r.on.filter(Boolean).length,b=$('#agret_go');if(b){b.textContent='Cancel '+n+' item'+(n===1?'':'s');b.disabled=!n}};
 ACT.agretgo=el=>busy(el,async()=>{const r=S.agRet;if(!r)return;const pick=r.items.filter((o,i)=>r.on[i]);if(!pick.length)return;
   const log=[];let n=0;
-  for(const o of pick){const row=byId(o.t,o.id);if(!row||['Completed','Cancelled','Closed','Verified'].includes(row.status))continue;await patchRow(o.t,o.id,{status:agDoneStatus(o.t)});log.push({t:o.t,id:o.id,prev:o.status||'Not Started',code:o.code});n++}
+  for(const o of pick){const row=byId(o.t,o.id);if(!row||['Completed','Cancelled','Closed','Verified','Reviewed'].includes(row.status))continue;await patchRow(o.t,o.id,{status:agDoneStatus(o.t)});log.push({t:o.t,id:o.id,prev:o.status||'Not Started',code:o.code});n++}
   const hist=[{at:nowISO(),src:r.src,items:log},...((prefs().ag_retired||[]))].slice(0,5);await setPrefs({ag_retired:hist});
   S.agRet=null;closeModal();toast(n+' item'+(n===1?'':'s')+' cancelled. You can restore them from the agent files page.');renderView()});
 ACT.agrestore=async el=>{const h=(prefs().ag_retired||[])[+el.dataset.i];if(!h)return;let n=0;
@@ -27832,6 +27848,10 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     const res=await _r.apply(this,arguments);
     try{if(pg&&!byId(t,id))ngArchiveLater(t,pg,'deleted here')}catch(e){}
     return res}})();
+/* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
+(function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not Completed, Not Verified…" to see everything that is not finished yet. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
+RELEASE_NOTES.unshift({rev:141,date:'2026-12-07',groups:[{t:'Life area',items:[['One Life area for the whole app','Choose the Life area once on Home. Goals, Projects, Milestones, Planning, Activities, Daily actions, Meetings, Action items, Evidence, KPIs, Reports, Monitor, Reviews, Problems, Risks, Processes and Improvements now follow it, and each of those pages shows a small "Showing … only" bar with Show all. Their own Life area filter is removed. Forms are not filtered. Ibadah pages are unchanged.','dashboard','overview','Open Home'],['Mobile + menu and Time & Priority link','On a phone the + menu opens upward and fits the screen; the Eisenhower session window has an "Open Time & Priority" button.','toolkit','methods','Open Time & Priority'],['Settings tabs','Inbound links, Data checks and Release readiness are now tabs inside Settings.','settings','profile','Open Settings']]}]});
 (async function boot(){
   try{await DB.init()}catch(e){console.error(e)}
   try{S.signupMode=await DB.publicSignupMode()}catch(e){S.signupMode='open'}
