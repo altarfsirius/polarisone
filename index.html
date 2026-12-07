@@ -23730,7 +23730,7 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
         if(x.op==='create'&&!page){const r=await ngCall('POST','/v1/pages',{parent:{type:'data_source_id',data_source_id:nId(c.ds)},properties:x.props});page=r.id}
         else{try{await ngCall('PATCH','/v1/pages/'+page,{properties:x.props})}catch(e){if(!/archiv|trash|deleted/i.test(e.message||''))throw e;await ngArchive(page,false);await ngCall('PATCH','/v1/pages/'+page,{properties:x.props})}}   /* shared again: the page comes back out of the trash, no second page */
         const row=await DB.update(x.t,x.r.id,{notion_page_id:page,notion_synced_at:ngStamp()});replaceRow(x.t,row);sent++;if(!S.ng.fake&&NGX_T.includes(x.t))await nSleep(350)}
-      catch(e){fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${e.message||e}`)}}
+      catch(e){let m=String(e.message||e);if(/Invalid (status|select) option/i.test(m))m=m.replace(/\.? ?Status option.*$/i,'')+' (the options Polaris One remembers are out of date: open this database in Connections › Notion and press Check)';fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${m}`)}}
     if(!limit)for(const x of pl.pull){try{const patch={};x.diff.forEach(d=>{const v=ngCoerce(d.m,d.to);if(v!==undefined)patch[d.m.f.k]=v});
         if(Object.keys(patch).length){patch.notion_synced_at=ngStamp();const row=await DB.update(x.t,x.r.id,patch);replaceRow(x.t,row);got++}}
       catch(e){fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${e.message||e}`)}}
