@@ -380,7 +380,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='142',APP_DATE='2026-12-07';
+const APP_VERSION='3.0',APP_REV='143',APP_DATE='2026-12-07';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -2674,7 +2674,8 @@ async function proxyCall(o){
     if(st===401||st===403)throw new Error('Edge Function: your sign-in was not accepted. Sign out and in again'+(isAdmin()?', then check it under Connections → API & server → Keys & server.':'. If it keeps happening, tell an admin.'));
     throw new Error('Edge Function: '+m)}
   if(data&&data.error)throw new Error(data.error);
-  if(!data||data.status<200||data.status>=300)throw new Error('The API answered HTTP '+(data&&data.status)+': '+shortVal(data&&data.text).slice(0,160));
+  if(!data||data.status<200||data.status>=300){let nm=null;try{const j=JSON.parse(data&&data.text);if(j&&j.message)nm=(j.code?j.code+': ':'')+j.message}catch(e){}   /* Rev 143: a Notion error keeps its own message (it names the property), not the first 160 characters of raw JSON */
+    throw new Error('The API answered HTTP '+(data&&data.status)+': '+(nm?nm.slice(0,600):shortVal(data&&data.text).slice(0,160)))}
   return data.text}
 async function doFetch(c,extra){
   const {url,init,srv}=buildRequest(c,extra);
@@ -23736,7 +23737,7 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
     if(!limit){const pend=prefs().notion_archive_pending||[];if(pend.length){const keep=[];for(const x of pend){try{await ngArchive(x.page,true);sent++}catch(e){keep.push(x)}}try{await setPrefs({notion_archive_pending:keep})}catch(e){}}}
     if(!limit)for(const t of (pl.tables||NG_T)){if(ngReady(t))await ngSave(t,{lastPull:new Date(Date.now()-120000).toISOString()})}
     if(!limit&&!fail.length&&ngParentKey()&&(pl.tables||NG_T).includes('activities')&&!ngCfg('activities').parentSeeded)await ngSave('activities',{parentSeeded:true});
-    N.res=`${sent} sent to Notion, ${got} brought back${linkedN?`, ${linkedN} linked`:''}${fail.length?`, ${fail.length} failed: `+fail.slice(0,3).join(' · '):''}.`;N.plan=null}
+    N.res=`${sent} sent to Notion, ${got} brought back${linkedN?`, ${linkedN} linked`:''}${fail.length?`, ${fail.length} failed: `+fail.slice(0,12).join(' · '):''}.`;N.plan=null}
   catch(e){N.err=e.message||String(e)}
   N.busy='';cdRefresh()}
 /* ===== r57 · screens of Activities and Daily Actions on this engine ===== */
@@ -27850,6 +27851,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:143,date:'2026-12-07',groups:[{t:'Notion',items:[['Full reason when Notion refuses a record','The sync result now shows Notion\'s own message (it names the property it did not accept) and lists up to 12 failed records instead of 3.']]}]});
 RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not finished" to hide Completed, Reviewed, Verified, Closed, Done and Achieved. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
 RELEASE_NOTES.unshift({rev:141,date:'2026-12-07',groups:[{t:'Life area',items:[['One Life area for the whole app','Choose the Life area once on Home. Goals, Projects, Milestones, Planning, Activities, Daily actions, Meetings, Action items, Evidence, KPIs, Reports, Monitor, Reviews, Problems, Risks, Processes and Improvements now follow it, and each of those pages shows a small "Showing … only" bar with Show all. Their own Life area filter is removed. Forms are not filtered. Ibadah pages are unchanged.','dashboard','overview','Open Home'],['Mobile + menu and Time & Priority link','On a phone the + menu opens upward and fits the screen; the Eisenhower session window has an "Open Time & Priority" button.','toolkit','methods','Open Time & Priority'],['Settings tabs','Inbound links, Data checks and Release readiness are now tabs inside Settings.','settings','profile','Open Settings']]}]});
 (async function boot(){
