@@ -380,7 +380,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='145',APP_DATE='2026-12-07';
+const APP_VERSION='3.0',APP_REV='146',APP_DATE='2026-12-08';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -24822,7 +24822,7 @@ VIEWS['performance/kpihealth']=()=>{
   <div class="card" style="margin-top:14px"><div class="ch"><h3>Not complete yet (${gaps.length})</h3></div>${gaps.length?`<div class="list" data-kpi-gaps>${gaps.map(x=>`<div class="item" data-act="open" data-k="kpis" data-id="${x[0].id}"><span class="t" style="flex:1;min-width:0">${esc(x[0].name)}</span><span class="sm mut">${x[1].join(', ')}</span></div>`).join('')}</div>`:'<p class="sm mut">Every KPI has an owner, a source, work behind it and an actual.</p>'}</div>`};
 ACT.kpiyr=el=>{S.kpiYr=+el.dataset.y;renderView()};
 /* ---------- Rev 116 · Stage 1.3 · Database steps: one place that shows which optional SQL step is still missing ---------- */
-const DBS_FILE=(t,c)=>c==='note_md'?'polaris-note-notion-kolom.sql':t==='kpis'&&KX_COLS.includes(c)?'polaris-kpi-cascade-kolom.sql':t==='problems'&&c==='meeting_id'?'polaris-problem-meeting-kolom.sql':t==='meetings'&&['mt_summary','mt_next_action','mt_recommendation'].includes(c)?'meetings-notion-ai-kolom.sql':t==='daily_actions'&&['postpone_count','postpone_reason'].includes(c)?'daily-actions-postpone-kolom.sql':'schema.sql';
+const DBS_FILE=(t,c)=>/^(idp_|ipr_)/.test(t)?'polaris-idp-ipr-tabel.sql':c==='note_md'?'polaris-note-notion-kolom.sql':t==='kpis'&&KX_COLS.includes(c)?'polaris-kpi-cascade-kolom.sql':t==='problems'&&c==='meeting_id'?'polaris-problem-meeting-kolom.sql':t==='meetings'&&['mt_summary','mt_next_action','mt_recommendation'].includes(c)?'meetings-notion-ai-kolom.sql':t==='daily_actions'&&['postpone_count','postpone_reason'].includes(c)?'daily-actions-postpone-kolom.sql':'schema.sql';
 function dbsList(){const o={};Object.keys(COL_NEWER).forEach(t=>{o[t]=new Set(COL_NEWER[t])});o.kpis=new Set([...(o.kpis||[]),...KX_COLS]);return Object.keys(o).filter(t=>MOD&&Object.values(MOD).some(m=>m.t===t)).sort().map(t=>({t,cols:[...o[t]]}))}
 window.dbsCheck=async function(){const out=[];const live=DB.mode!=='demo'&&DB.sb;
   for(const {t,cols} of dbsList()){
@@ -27892,11 +27892,472 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:146,date:'2026-12-08',groups:[{t:'Skills & Knowledge',items:[['Development Plan (IDP)','New tab. Self-assessment, competency gaps, development objectives, learning strategy, evaluation, improvement cycle, career readiness and annual review. Each objective can link to training, seminar, KPI, Activity, Knowledge, Improvement and Evidence.'],['Performance Review (IPR)','New tab. KPI results, competencies in use, behavior, productivity, problem solving, contribution, performance gaps, rating, lessons and the next cycle. A gap can become a development objective or an Improvement.'],['Needs one SQL file','Run polaris-idp-ipr-tabel.sql once in Supabase. Until then the two tabs say the tables are missing; nothing else is affected.']]},{t:'Reports',items:[['Executive Report','New section "Development & performance review" with the plan and review figures of the period.']]},{t:'Altair Project Management',items:[['Lesson Learned from APM','An agent file item with entity "lesson" is saved in Knowledge as a Lesson Learned. The APM number is the ref, so sending it again does not duplicate it. One direction only: APM to Polaris One.']]}]});
 RELEASE_NOTES.unshift({rev:145,date:'2026-12-08',groups:[{t:'Agent files',items:[['Copy prompt for any AI','Integrations > Connections has a new button. It copies one prompt for ChatGPT, Gemini, Copilot, Notion AI or any other AI. The prompt holds the file format and your own life areas, objectives, KPIs and projects, so the AI returns JSON that Polaris One accepts.']]}]});
 RELEASE_NOTES.unshift({rev:144,date:'2026-12-07',groups:[{t:'KPIs',items:[['KPI form wording','"Linked goal" is now "Linked objective" and "Strategic objective" is now "Description". Only the labels changed; saved data and agent files are untouched.']]}]});
 RELEASE_NOTES.unshift({rev:143,date:'2026-12-07',groups:[{t:'Notion',items:[['Full reason when Notion refuses a record','The sync result now shows Notion\'s own message (it names the property it did not accept) and lists up to 12 failed records instead of 3.']]}]});
 RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not finished" to hide Completed, Reviewed, Verified, Closed, Done and Achieved. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
 RELEASE_NOTES.unshift({rev:141,date:'2026-12-07',groups:[{t:'Life area',items:[['One Life area for the whole app','Choose the Life area once on Home. Goals, Projects, Milestones, Planning, Activities, Daily actions, Meetings, Action items, Evidence, KPIs, Reports, Monitor, Reviews, Problems, Risks, Processes and Improvements now follow it, and each of those pages shows a small "Showing … only" bar with Show all. Their own Life area filter is removed. Forms are not filtered. Ibadah pages are unchanged.','dashboard','overview','Open Home'],['Mobile + menu and Time & Priority link','On a phone the + menu opens upward and fits the screen; the Eisenhower session window has an "Open Time & Priority" button.','toolkit','methods','Open Time & Priority'],['Settings tabs','Inbound links, Data checks and Release readiness are now tabs inside Settings.','settings','profile','Open Settings']]}]});
+/* =====================================================================
+   REV 146 · INDIVIDUAL DEVELOPMENT PLAN (IDP) and INDIVIDUAL PERFORMANCE REVIEW (IPR)   (Skills & Knowledge)
+   Seven tables, all owned by one person (same rules as every other module):
+     idp_plans · idp_gaps · idp_objectives      → Skills & Knowledge → Development Plan
+     ipr_reviews · ipr_results · ipr_competencies · ipr_gaps → Skills & Knowledge → Performance Review
+   Linked, in both directions, to: KPIs, Activities, Competencies (training, academic, certification), Seminars, Knowledge Base
+   (lessons learned), Evidence, Improvements, Problems, Reviews and the Executive Progress Report.
+   Text sections are kept as small JSON objects inside the plan or the review, so a section can grow without a new column.
+   ===================================================================== */
+OPT.idpLevel=[[1,'1 – Foundational'],[2,'2 – Developing'],[3,'3 – Proficient'],[4,'4 – Advanced'],[5,'5 – Expert']];
+OPT.iprRating=[[1,'1 – Unsatisfactory'],[2,'2 – Partially meets expectations'],[3,'3 – Meets expectations'],[4,'4 – Exceeds expectations'],[5,'5 – Outstanding']];
+OPT.idpPlanStatus=['Draft','Active','Under review','Completed'];
+OPT.idpStatus=['Not Started','Planned','In Progress','On Hold','Completed','Cancelled'];
+OPT.idpPriority=['P1 - Critical','P2 - Strategic','P3 - Improvement','P4 - Enrichment'];
+OPT.iprPriority=['P1 - Critical','P2 - High','P3 - Medium','P4 - Low'];
+OPT.idpArea=['Personal','Professional','Technical','Functional','Business','Leadership','Strategic'];
+OPT.compCat=['Thinking','Leadership','Business','Technical','Personal effectiveness'];
+OPT.learnType=['Experiential (70%)','Social (20%)','Formal (10%)'];
+OPT.learnMethod=['On-the-job learning','Stretch assignment','Special project','Problem solving','Practical application','Job rotation','Mentoring','Coaching','Professional networking','Peer learning','Knowledge sharing','Professional discussion','Professional training','Certification','Academic learning','Technical course','Seminar','Workshop','Professional literature','Self-directed learning','Deliberate practice','Reflective learning','Case study analysis'];
+OPT.idpOutcome=['Achieved','Partially Achieved','Not Achieved','Carried Forward'];
+OPT.readiness=['Not Ready','Developing','Partially Ready','Nearly Ready','Ready'];
+OPT.iprResult=['Exceeded Expectations','Met Expectations','Partially Met Expectations','Below Expectations','Not Achieved'];
+OPT.gapCat=['Target Achievement','Competency','Behavioral','Productivity','Quality','Execution','Strategic Contribution'];
+OPT.iprPeriod=['Annual','Semiannual','Quarterly','Monthly'];
+OPT.iprStatus=['Draft','Final'];
+OPT.gapStatus=['Open','In Progress','Closed'];
+const IDP_JB=k=>F(k,k,'hidden','',{sql:'jsonb'});
+const idpH=(l,help)=>F('_h_'+String(l).replace(/\W+/g,'_').toLowerCase(),l,'heading',help||'');
+
+MOD.idp_plans={t:'idp_plans',one:'Development plan',many:'Development plans',main:'title',sort:['year','desc'],lab:r=>r.title,
+ fields:[
+  F('title','Plan title','text','e.g. "Individual Development Plan 2027".',{req:1,wide:1}),
+  F('year','Year','number','The year this plan covers, e.g. 2027.',{req:1}),
+  F('status','Status','select','Draft while you write it, Active while you work on it, Under review at year end, Completed when closed.',{opts:'idpPlanStatus',def:'Draft'}),
+  F('period_start','Start date','date','First day of the cycle.'),
+  F('period_end','End date','date','Last day of the cycle.'),
+  F('portfolio_id','Life area','ref','Where this plan is applied (usually Personal Development).',{ref:'portfolios'}),
+  ...['profile','vision','direction','selfassess','strategy','evaluation','pdca','career','annual'].map(IDP_JB)
+ ],cols:['title','year','status','period_end'],filters:['status']};
+
+MOD.idp_gaps={t:'idp_gaps',one:'Competency gap',many:'Competency gaps',main:'competency',sort:['priority','asc'],lab:r=>r.competency,
+ fields:[
+  F('plan_id','Development plan','ref','The plan this gap belongs to.',{ref:'idp_plans',req:1}),
+  F('category','Category','select','Thinking, Leadership, Business, Technical or Personal effectiveness.',{opts:'compCat'}),
+  F('competency','Competency','text','e.g. "Strategic Thinking", "Regulatory Compliance".',{req:1,wide:1}),
+  F('required_level','Required level','nsel','The level your role or career needs (1 Foundational … 5 Expert).',{opts:'idpLevel'}),
+  F('initial_level','Initial level','nsel','Your level when you first measured it. It stays as the starting point.',{opts:'idpLevel'}),
+  F('current_level','Current level','nsel','Your level now. Update it after each reassessment.',{opts:'idpLevel',req:1}),
+  F('target_level','Target level','nsel','The level you want to reach in this cycle.',{opts:'idpLevel',req:1}),
+  F('priority','Development priority','select','P1 affects current performance, P2 future career, P3 effectiveness, P4 enrichment.',{opts:'idpPriority'}),
+  F('evidence','Supporting evidence','textarea','What shows your current level (reports, feedback, results).',{wide:1,rows:2}),
+  idpH('Linked work','Where this competency is built and proved.'),
+  F('learning_id','Training, academic or certification','ref','A record from Skills & Knowledge → Competencies that builds this competency.',{ref:'competencies'}),
+  F('kpi_id','KPI that shows it','ref','The KPI that proves the competency in real work.',{ref:'kpis'}),
+  F('knowledge_id','Knowledge item','ref','A Knowledge Base item (lesson learned, reference) that supports it.',{ref:'knowledge'}),
+  F('notes','Notes','textarea','Context, how you rated yourself, who gave feedback.',{wide:1,rows:2})
+ ],cols:['competency','category','current_level','target_level','priority'],filters:['category','priority']};
+
+MOD.idp_objectives={t:'idp_objectives',one:'Development objective',many:'Development objectives',main:'objective',sort:['target_date','asc'],lab:r=>(r.code?r.code+' · ':'')+(r.objective||''),
+ fields:[
+  F('code','Development ID','text','Filled in for you (DEV-2027-00001). Keep it to find the objective later.'),
+  F('plan_id','Development plan','ref','The plan this objective belongs to.',{ref:'idp_plans',req:1}),
+  F('gap_id','Competency gap','ref','The gap this objective closes.',{ref:'idp_gaps'}),
+  F('area','Development area','select','Personal, Professional, Technical, Functional, Business, Leadership or Strategic.',{opts:'idpArea'}),
+  F('competency','Competency','text','The competency you develop.'),
+  F('objective','Development objective','text','What you will achieve, starting with a verb, e.g. "Reach level 4 in Regulatory Compliance".',{req:1,wide:1}),
+  F('current_level','Current level','nsel','Where you are now.',{opts:'idpLevel'}),
+  F('target_level','Target level','nsel','Where you want to be when it is done.',{opts:'idpLevel'}),
+  F('gap_text','Identified gap','textarea','The difference between where you are and where you need to be.',{wide:1,rows:2}),
+  idpH('SMART check','Make the objective Specific, Measurable, Achievable, Relevant and Time-bound.'),
+  F('smart_specific','Specific','textarea','Which competency do you need to develop?',{wide:1,rows:2}),
+  F('smart_measure','Measurable','textarea','How will you measure improvement?',{wide:1,rows:2}),
+  F('smart_achievable','Achievable','textarea','Is the target realistic?',{wide:1,rows:2}),
+  F('smart_relevant','Relevant','textarea','How does it support your role and career?',{wide:1,rows:2}),
+  idpH('How and when','Learning method follows the 70-20-10 guideline.'),
+  F('learning_type','Learning type','select','Experiential (about 70%), Social (about 20%) or Formal (about 10%). A guideline, not a rule.',{opts:'learnType'}),
+  F('learning_method','Learning method','select','The way you will learn.',{opts:'learnMethod'}),
+  F('activities_text','Development activities','textarea','Read, study, research, practice, apply, analyze, evaluate, reflect, improve, certify.',{wide:1,rows:3}),
+  F('start_date','Start date','date','When you begin.'),
+  F('target_date','Target completion date','date','The deadline. Overdue is counted from this date.'),
+  F('milestone','Milestone','text','The checkpoint on the way.',{wide:1}),
+  F('resources','Required resources','textarea','Time, money, tools, people, access.',{wide:1,rows:2}),
+  F('planned_hours','Planned learning hours','number','Hours you plan to spend.'),
+  F('actual_hours','Actual learning hours','number','Hours really spent.'),
+  idpH('Success','What done looks like and how you prove it.'),
+  F('success_criteria','Success criteria','textarea','Target level, measurable improvement, practical application.',{wide:1,rows:2}),
+  F('expected_outcome','Expected outcome','textarea','What will be different.',{wide:1,rows:2}),
+  F('evidence_required','Evidence required','textarea','Assignments, reports, certificates, deliverables that prove it. Add the real files as Evidence on the card.',{wide:1,rows:2}),
+  F('actual_result','Actual result','textarea','What happened.',{wide:1,rows:2}),
+  F('status','Status','select','Overdue is worked out for you from the target date.',{opts:'idpStatus',def:'Planned'}),
+  F('progress','Progress (%)','range','How far along you are.',{def:0}),
+  idpH('Linked work','Connect the objective to what you already track.'),
+  F('learning_id','Training, academic or certification','ref','A Skills & Knowledge → Competencies record (training, academic, certification, workshop).',{ref:'competencies'}),
+  F('seminar_id','Seminar or conference','ref','A Seminars & Conferences record.',{ref:'seminars'}),
+  F('kpi_id','KPI','ref','The KPI this objective moves.',{ref:'kpis'}),
+  F('activity_id','Activity','ref','The Activity that carries the work. Use "Create Activity" on the card to make one.',{ref:'activities'}),
+  F('knowledge_id','Knowledge item','ref','A lesson learned or reference you wrote or used.',{ref:'knowledge'}),
+  F('improvement_id','Improvement (PDCA)','ref','The Continuous Improvement record that runs this objective.',{ref:'improvements'})
+ ],cols:['code','objective','area','target_date','progress','status'],filters:['status','area']};
+
+MOD.ipr_reviews={t:'ipr_reviews',one:'Performance review',many:'Performance reviews',main:'title',sort:['period_end','desc'],lab:r=>r.title,
+ fields:[
+  F('title','Review title','text','e.g. "Individual Performance Review 2026".',{req:1,wide:1}),
+  F('review_type','Review period','select','Annual, Semiannual, Quarterly or Monthly.',{opts:'iprPeriod',def:'Annual'}),
+  F('period_start','Period start','date','First day reviewed.',{req:1}),
+  F('period_end','Period end','date','Last day reviewed.',{req:1}),
+  F('status','Status','select','Draft while you write, Final when signed off.',{opts:'iprStatus',def:'Draft'}),
+  F('overall_rating','Overall performance rating','nsel','Level 1–5. It needs measurable results and evidence, and is not a plain average.',{opts:'iprRating'}),
+  F('result_class','Result classification','select','How the results compare with expectations.',{opts:'iprResult'}),
+  F('plan_id','Development plan','ref','The plan that receives the gaps found in this review.',{ref:'idp_plans'}),
+  F('perf_review_id','Weekly/periodic review','ref','A record in Performance → Reviews that belongs to this review.',{ref:'reviews'}),
+  F('portfolio_id','Life area','ref','Optional.',{ref:'portfolios'}),
+  ...['profile','baseline','achievement','behavior','productivity','problem','contribution','rating','lessons','improvement','nextcycle'].map(IDP_JB)
+ ],cols:['title','review_type','period_end','overall_rating','status'],filters:['status','review_type']};
+
+MOD.ipr_results={t:'ipr_results',one:'KPI result',many:'KPI results',main:'name',sort:['name','asc'],lab:r=>r.name,
+ fields:[
+  F('review_id','Review','ref','The performance review this result belongs to.',{ref:'ipr_reviews',req:1}),
+  F('kpi_id','KPI','ref','The KPI in Performance → KPIs. Name, target and actual are copied from it by "Load KPIs".',{ref:'kpis'}),
+  F('name','KPI name','text','The indicator.',{req:1,wide:1}),
+  F('indicator','Performance indicator','text','How it is measured.',{wide:1}),
+  F('unit','Unit','text','%, units, hours…'),
+  F('direction','Direction','select','Higher is better or Lower is better.',{opts:'kpiDir',def:'Higher is better'}),
+  F('baseline','Baseline','number','Where it started.'),
+  F('target','Target','number','The value you wanted.',{req:1}),
+  F('actual','Actual achievement','number','The value you reached.'),
+  F('result_status','Result status','select','Leave empty to get a suggestion from the achievement percentage.',{opts:'iprResult'}),
+  F('evidence','Supporting evidence','textarea','Where the number can be checked.',{wide:1,rows:2})
+ ],cols:['name','target','actual','result_status'],filters:['result_status']};
+
+MOD.ipr_competencies={t:'ipr_competencies',one:'Competency evaluation',many:'Competency evaluations',main:'name',sort:['category','asc'],lab:r=>r.name,
+ fields:[
+  F('review_id','Review','ref','The performance review.',{ref:'ipr_reviews',req:1}),
+  F('category','Category','select','Thinking, Leadership, Business, Technical or Personal effectiveness.',{opts:'compCat'}),
+  F('name','Competency','text','The competency evaluated.',{req:1,wide:1}),
+  F('expected_level','Expected proficiency','nsel','The level the role expects.',{opts:'idpLevel'}),
+  F('demonstrated_level','Demonstrated proficiency','nsel','The level you showed in real work.',{opts:'idpLevel',req:1}),
+  F('examples','Application examples','textarea','Where you used it.',{wide:1,rows:2}),
+  F('evidence','Supporting evidence','textarea','What proves it.',{wide:1,rows:2}),
+  F('impact','Performance impact','textarea','What difference it made.',{wide:1,rows:2}),
+  F('improvement','Improvement required','textarea','What to improve.',{wide:1,rows:2}),
+  F('gap_id','Competency gap in the plan','ref','The gap in your Development Plan that covers it.',{ref:'idp_gaps'})
+ ],cols:['name','category','expected_level','demonstrated_level'],filters:['category']};
+
+MOD.ipr_gaps={t:'ipr_gaps',one:'Performance gap',many:'Performance gaps',main:'area',sort:['priority','asc'],lab:r=>(r.code?r.code+' · ':'')+(r.area||''),
+ fields:[
+  F('review_id','Review','ref','The performance review.',{ref:'ipr_reviews',req:1}),
+  F('code','Gap ID','text','Filled in for you (GAP-2026-00001).'),
+  F('category','Gap category','select','Target achievement, competency, behavioral, productivity, quality, execution or strategic contribution.',{opts:'gapCat'}),
+  F('area','Performance area','text','e.g. "Audit report timeliness".',{req:1,wide:1}),
+  F('expected','Expected condition','textarea','What should have happened.',{wide:1,rows:2}),
+  F('actual','Actual condition','textarea','What happened.',{wide:1,rows:2}),
+  F('gap_text','Identified gap','textarea','The difference.',{wide:1,rows:2}),
+  F('root_cause','Root cause','textarea','Why it happened. Use a Problem (RCA) for a full analysis.',{wide:1,rows:2}),
+  F('impact','Performance impact','textarea','What it cost.',{wide:1,rows:2}),
+  F('corrective_action','Corrective action','textarea','What you will do about it.',{wide:1,rows:2}),
+  F('target','Improvement target','text','The result you want.',{wide:1}),
+  F('target_date','Target completion date','date','The deadline.'),
+  F('priority','Priority','select','P1 critical, P2 high, P3 medium, P4 low.',{opts:'iprPriority'}),
+  F('status','Status','select','Open, In Progress or Closed.',{opts:'gapStatus',def:'Open'}),
+  idpH('Linked work','Where this gap is analysed and corrected.'),
+  F('problem_id','Problem (RCA)','ref','A Problem record that analyses the root cause.',{ref:'problems'}),
+  F('improvement_id','Improvement','ref','A Continuous Improvement record that fixes it.',{ref:'improvements'}),
+  F('idp_objective_id','Development objective','ref','The IDP objective that closes the competency side of this gap.',{ref:'idp_objectives'})
+ ],cols:['code','area','category','priority','target_date','status'],filters:['status','category']};
+['idp_plans','idp_gaps','idp_objectives','ipr_reviews','ipr_results','ipr_competencies','ipr_gaps'].forEach(t=>{ORDER.push(t);NEWER_TABLES.push(t)});
+LINKS.push(['idp_objectives','Development objective'],['ipr_reviews','Performance review']);
+
+
+/* ---------- text sections (small JSON objects kept in the plan or the review) ---------- */
+const slugK=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const SA=(p,...ls)=>ls.map(l=>[p+'_'+slugK(l),l,'a']);
+const ST=(p,...ls)=>ls.map(l=>[p+'_'+slugK(l),l,'t']);
+const SS=(p,o,...ls)=>ls.map(l=>[p+'_'+slugK(l),l,'s',o]);
+const IDP_SEC={
+ profile:{t:'Personal profile',g:[['02.01 Personal profile',[...ST('pf','Current position','Current organizational level'),...SA('pf','Professional background','Educational background','Professional experience','Professional certification','Areas of expertise')]]]},
+ vision:{t:'Personal vision',g:[['02.02 Personal vision',SA('vs','Personal vision','Professional vision','Career aspiration','Long-term objectives','Personal values','Professional values')]]},
+ direction:{t:'Development direction',g:[['02.03 Development direction',SA('dr','Personal development','Technical development','Functional development','Business development','Leadership development','Strategic development')]]},
+ selfassess:{t:'Self-assessment',g:[['03.01 Personality assessment',SA('pa','Personality profile','Behavioral tendencies','Working preferences','Decision-making style','Communication style','Emotional intelligence')],['03.02 Personal strengths',SA('ps','Core strengths','Technical strengths','Analytical strengths','Leadership strengths','Strategic thinking','Problem-solving capabilities')],['03.03 Development areas',SA('da','Knowledge limitations','Skill limitations','Behavioral limitations','Performance limitations','Leadership limitations','Strategic thinking limitations')],['03.04 Self-reflection',SA('sr','What am I doing well?','What should I improve?','What am I currently lacking?','What should I learn next?','What prevents me from progressing?','What capabilities will I need in the future?')]]},
+ strategy:{t:'Learning strategy',g:[['07.02 Learning agility development',SA('ag','Mental agility','People agility','Change agility','Results agility','Self-awareness')],['07.03 Learning methods you will use',SA('lm','Self-directed learning','Experiential learning','Deliberate practice','Reflective learning','Action learning','Case study analysis','Research-based learning')]]},
+ evaluation:{t:'Performance and competency evaluation',g:[['10.02 Performance evaluation',SA('pe','Knowledge improvement','Skill improvement','Behavioral improvement','Productivity improvement','Quality improvement','Decision-making improvement','Problem-solving improvement')],['10.03 Development effectiveness',SA('de','Planned vs actual','Expected vs actual','Learning vs application','Competency improvement','Performance improvement')],['10.04 Personal evaluation',SA('pv','What have I learned?','What have I improved?','What can I perform independently?','What problems can I solve now?','What competencies remain insufficient?','What should I improve next?')]]},
+ pdca:{t:'Continuous improvement (PDCA)',g:[['11 Plan, Do, Check, Act',SA('pd','Plan: needs, gaps, objectives, actions, success criteria','Do: learning, practice, application, evidence','Check: results, reassessment, remaining gaps','Act: correct strategy, improve methods, new targets')]]},
+ career:{t:'Career development and readiness',g:[['12.01 Career assessment',SA('ca','Current professional position','Current job scope','Current job complexity','Current competency profile','Future career aspiration','Target position','Required competency profile')],['12.02 Career readiness',SS('cr','readiness','Technical readiness','Functional readiness','Business readiness','Leadership readiness','Strategic readiness','Decision-making readiness')],['12.03 Career development actions',SA('cd','Capability enhancement','Professional certification','Advanced technical knowledge','Business acumen development','Leadership capability development','Strategic thinking development','Cross-functional experience')]]},
+ annual:{t:'Annual development review',g:[['13.01 Annual review',SA('ar','Initial development baseline','Annual development objectives','Completed development activities','Competency improvement','Performance improvement','Certification achievement','Major accomplishments','Unresolved development gaps')],['13.02 Annual development outcome',SS('ao','idpOutcome','Outcome of the year')],['13.03 Next development cycle',SA('nc','New development priorities','Updated competency targets','New learning objectives','Revised development strategy','Next annual development plan')]]}
+};
+const IPR_SEC={
+ profile:{t:'Personal performance profile',g:[['02.01 Personal information',ST('pi','Current position','Organizational level','Department','Professional function')],['02.02 Professional context',SA('pc','Current job responsibilities','Key accountabilities','Scope of authority','Areas of expertise','Professional experience','Current professional challenges')],['02.03 Performance direction',SA('pd','Personal performance vision','Professional objectives','Career aspirations','Strategic priorities','Expected professional contribution')]]},
+ baseline:{t:'Performance expectation and baseline',g:[['03.01 Performance baseline',SA('bl','Initial performance condition','Previous performance result','Current performance level','Historical performance trend','Existing performance gaps')],['03.02 Performance expectations',SA('ex','Key Result Areas (KRA)','Key Performance Indicators (KPI)','Performance targets','Expected deliverables','Quality standards','Completion timeline','Required evidence')],['03.03 Performance alignment',SA('al','Personal objectives','Job responsibilities','Department objectives','Organizational objectives','Business objectives')],['03.04 Performance criteria',SA('cr','Quantity','Quality','Timeliness','Cost and efficiency','Compliance','Effectiveness','Business impact')]]},
+ achievement:{t:'Performance achievement review',g:[['04.02 Deliverable achievement',SA('dv','Planned deliverables','Completed deliverables','Partially completed deliverables','Outstanding deliverables','Additional contributions','Unplanned achievements')],['04.03 Achievement analysis',SA('an','What did I achieve?','What did I fail to achieve?','Which targets were exceeded?','Which targets were not achieved?','What contributed to the results?','What factors affected performance?')]]},
+ behavior:{t:'Behavioral performance review',g:[['06.01 Behavioral dimensions (rate 1–5)',SS('bd','iprRating','Accountability','Integrity','Discipline','Collaboration','Communication','Adaptability','Initiative','Resilience','Professionalism','Learning agility')],['06.02 Behavioral reflection',SA('br','How consistently did I demonstrate accountability?','How effectively did I collaborate?','How did I respond to difficult situations?','How effectively did I manage priorities?','How did I handle mistakes and failures?','How effectively did I adapt to changes?')],['06.03 Behavioral evidence',SA('be','Demonstrated behaviors','Situational examples','Positive contributions','Behavioral limitations','Improvement opportunities')]]},
+ productivity:{t:'Productivity and execution effectiveness',g:[['07.01 Productivity',SA('pr','Task completion','Workload management','Time management','Priority management','Resource utilization','Execution efficiency')],['07.02 Execution',SA('xe','Planning effectiveness','Implementation effectiveness','Problem resolution','Decision-making efficiency','Follow-up discipline','Deliverable quality')],['07.03 Productivity indicators',SA('pi','Planned vs actual activities','Planned vs actual duration','Output per time','Rework and error rate','On-time completion','Resource efficiency')],['07.04 Productivity improvement',SA('im','Identified bottlenecks','Root causes','Improvement actions','Expected efficiency gains','Actual improvement results')]]},
+ problem:{t:'Problem solving and continuous improvement',g:[['08.01 Problem identification',SA('id','Identified problems','Performance deviations','Operational constraints','Quality issues','Improvement opportunities')],['08.02 Problem analysis',SA('pa','Root cause analysis (RCA)','5 Why analysis','Fishbone diagram','Pareto analysis','FMEA','Failure effect analysis','Cost-benefit analysis')],['08.03 Improvement implementation',SA('ii','Corrective actions','Preventive actions','Process improvements','Productivity improvements','Quality improvements','Innovation initiatives')],['08.04 Improvement evaluation',SA('ie','Initial condition','Improvement target','Actual result','Evidence','Effectiveness','Lessons learned')]]},
+ contribution:{t:'Contribution and value creation',g:[['09.01 Contribution categories',SA('cc','Technical contribution','Operational contribution','Business contribution','Financial contribution','Quality contribution','Customer contribution','Organizational contribution','Innovation contribution')],['09.02 Value assessment',SA('va','Problem solved','Value created','Cost avoidance','Cost reduction','Revenue contribution','Time saved','Risk reduction','Quality improvement','Process improvement')],['09.03 Strategic contribution',SA('sc','Contribution to business objectives','Contribution to organizational goals','Contribution to strategic initiatives','Long-term professional impact')],['09.04 Evidence of contribution',SA('ec','Project deliverables','Technical reports','Financial records','Improvement records','Customer feedback','Documented achievements')]]},
+ rating:{t:'Self-performance rating',g:[['11.02 Rating dimensions (rate 1–5)',SS('rd','iprRating','Goal achievement','Competency application','Behavioral effectiveness','Productivity','Quality','Problem solving','Value creation','Continuous improvement')],['11.03 Overall performance assessment',SA('oa','Major achievements','Major limitations','Key performance strengths','Main improvement areas','Supporting evidence')]]},
+ lessons:{t:'Lessons learned and self-reflection',g:[['12.01 Achievement reflection',SA('ar','What did I do well?','What were my greatest achievements?','Which competencies contributed most?','What generated the greatest value?')],['12.02 Failure reflection',SA('fr','What did I fail to achieve?','What mistakes did I make?','What assumptions were incorrect?','What could I have done differently?')],['12.03 Learning reflection',SA('lr','What have I learned?','What capabilities have improved?','What should I stop doing?','What should I continue doing?','What should I start doing?')]]},
+ improvement:{t:'Performance improvement monitoring',g:[['13.04 Improvement monitoring',SA('mo','Planned progress','Actual progress','Performance improvement','Remaining gap','Corrective action status')],['13.03 Methods used',SA('me','Methods (SMART, PDCA, DMAIC, Kaizen, RCA, FMEA, deliberate practice)')]]},
+ nextcycle:{t:'Next performance cycle',g:[['15.01 Next cycle objectives',SA('nx','New performance targets','Revised KPIs','Priority deliverables','New improvement objectives','Competency development targets','Strategic contributions')],['15.02 Performance commitment',SA('cm','Personal performance commitment','Professional development commitment','Continuous improvement commitment','Evidence-based achievement commitment')],['15.03 Review cycle',SA('rv','Daily, weekly, monthly, quarterly, semiannual and annual review rhythm')]]}
+};
+const IDP_TABS=[['overview','Overview'],['profile','Profile & vision'],['assess','Self-assessment'],['gaps','Competency gaps'],['objectives','Objectives'],['strategy','Strategy'],['eval','Evaluation'],['pdca','Improvement cycle'],['career','Career readiness'],['annual','Annual review']];
+const IPR_TABS=[['overview','Overview'],['profile','Profile & baseline'],['results','KPI results'],['competencies','Competencies'],['behavior','Behavior'],['productivity','Productivity'],['problem','Problem solving'],['contribution','Contribution'],['gaps','Performance gaps'],['rating','Rating'],['lessons','Lessons learned'],['next','Next cycle']];
+const idpMissing=()=>(S.missingTables||[]).some(t=>/^(idp|ipr)_/.test(t));
+const jv=(r,c)=>{let v=r&&r[c];if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v=null}}return v&&typeof v==='object'?v:{}};
+const idpSecCount=(row,col,cfg)=>{const o=jv(row,col);let n=0,f=0;cfg.g.forEach(g=>g[1].forEach(x=>{n++;if(String(o[x[0]]==null?'':o[x[0]]).trim())f++}));return [f,n]};
+function secCard(table,row,col,cfg,note){
+  const o=jv(row,col),[f,n]=idpSecCount(row,col,cfg),can=canDo(table,'edit')!=='deny';
+  return `<div class="card mt" data-sec="${col}"><div class="ch"><h3>${esc(cfg.t)}</h3><span class="sp"></span><span class="sm mut">${f} of ${n} filled</span>${can?`<button class="btn s" data-act="secedit" data-t="${table}" data-id="${esc(row.id)}" data-c="${col}">${ic('edit',14)} ${f?'Edit':'Fill in'}</button>`:''}</div>${note?`<p class="sm ink2">${note}</p>`:''}
+   ${cfg.g.map(g=>{const items=g[1].filter(x=>String(o[x[0]]==null?'':o[x[0]]).trim());return `<div class="sm" style="margin:10px 0 4px"><b>${esc(g[0])}</b></div>${items.length?items.map(x=>`<div style="margin:6px 0"><span class="sm mut">${esc(x[1])}</span><div class="sm" style="white-space:pre-wrap">${esc(String(o[x[0]]))}</div></div>`).join(''):'<p class="sm mut">Nothing written yet.</p>'}`}).join('')}</div>`}
+ACT.secedit=el=>{const {t,id,c}=el.dataset,row=byId(t,id),cfg=(t==='idp_plans'?IDP_SEC:IPR_SEC)[c];if(!row||!cfg)return;const o=jv(row,c);S.secEdit={t,id,c};
+  const body=`<form id="secform" onsubmit="return false" autocomplete="off"><div class="fgrid">${cfg.g.map(g=>fieldHtml(F('_g_'+slugK(g[0]),g[0],'heading',''),'',{})+g[1].map(x=>fieldHtml(F(x[0],x[1],x[2]==='a'?'textarea':x[2]==='s'?'select':'text','',{wide:1,rows:3,opts:x[3]}),o[x[0]]==null?'':o[x[0]],{})).join('')).join('')}</div></form>`;
+  openModal(cfg.t,body,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="secsave">${ic('check')} Save</button>`)};
+ACT.secsave=async el=>{const s=S.secEdit,form=$('#secform');if(!s||!form)return;const cfg=(s.t==='idp_plans'?IDP_SEC:IPR_SEC)[s.c],o={};
+  cfg.g.forEach(g=>g[1].forEach(x=>{const e=form.elements[x[0]];if(e){const v=String(e.value).trim();if(v)o[x[0]]=v}}));
+  el.disabled=true;try{await patchRow(s.t,s.id,{[s.c]:o});finishModal();toast('Saved');renderView()}catch(e){toast((e&&e.message)||'Could not save',1);el.disabled=false}};
+
+/* ---------- IDP ---------- */
+function idpPlan(){const L=(D().idp_plans||[]).slice().sort((a,b)=>num(b.year)-num(a.year));return L.find(p=>p.id===S.ui.idpPlan)||L.find(p=>+p.year===new Date().getFullYear())||L[0]||null}
+const lvlTxt=v=>v==null||v===''?'—':String(v);
+function idpLinked(o){const k=[];if(o.learning_id)k.push(['competencies',o.learning_id]);if(o.seminar_id)k.push(['seminars',o.seminar_id]);if(o.kpi_id)k.push(['kpis',o.kpi_id]);if(o.activity_id)k.push(['activities',o.activity_id]);if(o.knowledge_id)k.push(['knowledge',o.knowledge_id]);if(o.improvement_id)k.push(['improvements',o.improvement_id]);
+  (D().evidence||[]).filter(e=>e.link_type==='idp_objectives'&&e.link_id===o.id).forEach(e=>k.push(['evidence',e.id]));return k}
+const LK_NAME={competencies:'Training',seminars:'Seminar',kpis:'KPI',activities:'Activity',knowledge:'Knowledge',improvements:'Improvement',evidence:'Evidence',problems:'Problem'};
+function idpStats(p){
+  const O=(D().idp_objectives||[]).filter(o=>o.plan_id===p.id),G=(D().idp_gaps||[]).filter(g=>g.plan_id===p.id),t=todayS();
+  const done=O.filter(o=>o.status==='Completed'),live=O.filter(o=>!['Completed','Cancelled'].includes(o.status)),over=live.filter(o=>o.target_date&&o.target_date<t),cnt=O.filter(o=>o.status!=='Cancelled');
+  const avg=cnt.length?Math.round(sum(cnt.map(o=>o.status==='Completed'?100:num(o.progress)))/cnt.length):0;
+  const plan=sum(G.map(g=>Math.max(0,num(g.target_level)-num(g.initial_level||g.current_level)))),got=sum(G.map(g=>Math.max(0,Math.min(num(g.current_level),num(g.target_level))-num(g.initial_level||g.current_level))));
+  const hrs=sum(O.map(o=>{if(num(o.actual_hours)>0)return num(o.actual_hours);if(o.status!=='Completed')return 0;const c=o.learning_id?byId('competencies',o.learning_id):null,s=o.seminar_id?byId('seminars',o.seminar_id):null;return num(c&&c.hours)+num(s&&s.hours)}));
+  const certs=new Set(O.map(o=>o.learning_id).filter(id=>{const c=id&&byId('competencies',id);return c&&(c.type==='Certification'||c.certificate_no)&&isDone(c.status)})).size;
+  const prac=done.filter(o=>/^Experiential/.test(o.learning_type||'')||(o.activity_id&&byId('activities',o.activity_id)&&isDone(byId('activities',o.activity_id).status))).length;
+  const byT={};O.filter(o=>o.status!=='Cancelled').forEach(o=>{const k=o.learning_type||'Not set';byT[k]=(byT[k]||0)+1});
+  return {O,G,done,live,over,avg,plan,got,gapPct:plan?Math.round(got/plan*100):null,hrs,certs,prac,byT,n:O.length}}
+VIEWS['growth/idp']=()=>{
+  if(idpMissing())return missingCard('Development Plan and Performance Review');
+  const p=idpPlan(),tab=S.ui.idpTab||'overview';
+  const bar=`<div class="seg" role="group" aria-label="Development plan section" style="margin-bottom:12px;flex-wrap:wrap">${IDP_TABS.map(x=>`<button class="btn s ${x[0]===tab?'p':''}" data-act="idptab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+  if(!p)return `<div class="card"><div class="empty"><b>No development plan yet</b>An Individual Development Plan (IDP) turns what you know about yourself into measurable objectives: assess, find the gaps, set objectives, act, evaluate, improve. Start with the plan of this year.<br><button class="btn p" data-act="new" data-k="idp_plans" data-add='${esc(JSON.stringify({year:new Date().getFullYear(),title:'Individual Development Plan '+new Date().getFullYear(),status:'Draft',period_start:new Date().getFullYear()+'-01-01',period_end:new Date().getFullYear()+'-12-31'}))}'>${ic('plus')} Start a plan</button></div></div>`;
+  const L=(D().idp_plans||[]).slice().sort((a,b)=>num(b.year)-num(a.year)),st=idpStats(p);
+  const head=`<div class="card"><div class="ch"><h3>${esc(p.title)}</h3>${badge(p.status,p.status==='Active'?'green':p.status==='Completed'?'blue':'slate')}<span class="sp"></span><div class="pills tiny">${L.map(x=>`<button class="pill ${x.id===p.id?'on':''}" data-act="idpplan" data-id="${esc(x.id)}">${esc(x.year)}</button>`).join('')}</div></div>
+   <p class="sm ink2">${p.period_start?fmtS(p.period_start)+' – '+fmtS(p.period_end):'Year '+esc(p.year)}${p.portfolio_id?' · '+esc(refLabel('portfolios',p.portfolio_id)):''}. Know yourself, assess yourself, develop yourself, apply yourself, evaluate yourself, improve yourself.</p>
+   <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn s" data-act="edit" data-k="idp_plans" data-id="${esc(p.id)}">${ic('edit',14)} Edit plan</button><button class="btn s" data-act="new" data-k="idp_plans" data-add='${esc(JSON.stringify({year:num(p.year)+1,title:'Individual Development Plan '+(num(p.year)+1),status:'Draft',period_start:(num(p.year)+1)+'-01-01',period_end:(num(p.year)+1)+'-12-31'}))}'>${ic('plus',14)} Plan for ${num(p.year)+1}</button></div></div>`;
+  const sec=(c,note)=>secCard('idp_plans',p,c,IDP_SEC[c],note);
+  let body='';
+  if(tab==='overview'){
+    const rows=[['profile','Profile & vision','profile'],['vision','Profile & vision','profile'],['direction','Profile & vision','profile'],['selfassess','Self-assessment','assess'],['strategy','Strategy','strategy'],['evaluation','Evaluation','eval'],['pdca','Improvement cycle','pdca'],['career','Career readiness','career'],['annual','Annual review','annual']];
+    const links=new Set();st.O.forEach(o=>idpLinked(o).forEach(x=>links.add(x[0])));
+    body=`<div class="g g4 mt">${stat('Objectives',st.n,st.done.length+' completed',st.done.length&&st.done.length===st.n?'good':'')}${stat('Ongoing',st.live.length,'not finished yet')}${stat('Overdue',st.over.length,'past the target date',st.over.length?'bad':'')}${stat('Overall progress',st.avg+'%','average of the objectives')}</div>
+    <div class="g g4 mt">${stat('Competency gap reduction',st.gapPct==null?'—':st.gapPct+'%',st.G.length+' gaps · planned '+st.plan+' level steps')}${stat('Learning hours',fmtN(st.hrs,1),'actual, plus hours of linked training and seminars')}${stat('Certifications',st.certs,'linked and completed')}${stat('Practical application',st.prac,'completed objectives applied in work')}</div>
+    <div class="g g2 mt"><div class="card"><div class="ch"><h3>Where the plan stands</h3></div>${rows.map(r=>{const [f,n]=idpSecCount(p,r[0],IDP_SEC[r[0]]);return `<div class="item" data-act="idptab" data-t="${r[2]}" style="cursor:pointer"><span class="t">${esc(IDP_SEC[r[0]].t)}</span>${badge(f+' / '+n,f===n?'green':f?'amber':'slate')}</div>`}).join('')}<div class="item" data-act="idptab" data-t="gaps" style="cursor:pointer"><span class="t">Competency gaps</span>${badge(String(st.G.length),st.G.length?'green':'slate')}</div><div class="item" data-act="idptab" data-t="objectives" style="cursor:pointer"><span class="t">Development objectives</span>${badge(String(st.n),st.n?'green':'slate')}</div></div>
+    <div class="card"><div class="ch"><h3>Connected to</h3></div><p class="sm ink2">Each objective can point to the work you already track. Open the Objectives tab to connect them.</p>${[['competencies','Training, academic, certification'],['seminars','Seminars & conferences'],['kpis','KPIs'],['activities','Activities'],['knowledge','Knowledge Base'],['improvements','Continuous Improvement'],['evidence','Evidence']].map(x=>`<div class="item"><span class="t">${x[1]}</span>${badge(String(st.O.filter(o=>idpLinked(o).some(l=>l[0]===x[0])).length)+' objective'+(st.O.filter(o=>idpLinked(o).some(l=>l[0]===x[0])).length===1?'':'s'),links.has(x[0])?'green':'slate')}</div>`).join('')}<p class="sm mut" style="margin-top:8px">Also in the Executive Progress Report (Performance → Executive Report → section “Development & performance review”).</p></div></div>
+    <div class="card mt"><div class="ch"><h3>Development philosophy</h3></div><p class="sm ink2"><b>Purpose.</b> Develop personal capabilities, professional competencies, leadership effectiveness and career readiness through systematic, measurable continuous improvement. <b>Principles.</b> Self-awareness, self-assessment, competency-based, strength-based and gap-based development, learning agility, evidence-based progress, personal accountability.</p></div>`}
+  else if(tab==='profile')body=sec('profile')+sec('vision')+sec('direction');
+  else if(tab==='assess')body=sec('selfassess','Be honest, not generous. Strengths and limits here feed the competency gaps.');
+  else if(tab==='gaps')body=idpGapsHtml(p,st);
+  else if(tab==='objectives')body=idpObjHtml(p,st);
+  else if(tab==='strategy'){const tot=Object.values(st.byT).reduce((a,b)=>a+b,0)||1;
+    body=`<div class="card mt"><div class="ch"><h3>07.01 The 70-20-10 guideline</h3></div><p class="sm ink2">70% experiential (on the job, stretch work, projects), 20% social (mentoring, coaching, peers), 10% formal (training, certification, courses). It is a guideline, not a rule for every person. Your objectives so far:</p>${['Experiential (70%)','Social (20%)','Formal (10%)','Not set'].map(k=>`<div class="item"><span class="t">${k}</span><span class="sm mut">${st.byT[k]||0} objective${(st.byT[k]||0)===1?'':'s'}</span>${pbar(Math.round((st.byT[k]||0)/tot*100))}</div>`).join('')}</div>`+sec('strategy')}
+  else if(tab==='eval'){
+    body=`<div class="card mt"><div class="ch"><h3>10.01 Competency reassessment</h3></div>${st.G.length?`<div class="tw"><table class="tbl stack"><thead><tr><th>Competency</th><th>Initial</th><th>Current</th><th>Target</th><th>Improvement</th><th>Remaining gap</th></tr></thead><tbody>${st.G.map(g=>{const i=num(g.initial_level||g.current_level),imp=num(g.current_level)-i,rem=Math.max(0,num(g.target_level)-num(g.current_level));return `<tr data-act="open" data-k="idp_gaps" data-id="${esc(g.id)}"><td data-l="Competency">${esc(g.competency)}</td><td data-l="Initial">${lvlTxt(g.initial_level)}</td><td data-l="Current">${lvlTxt(g.current_level)}</td><td data-l="Target">${lvlTxt(g.target_level)}</td><td data-l="Improvement">${imp>0?'+'+imp:imp}</td><td data-l="Remaining gap">${rem}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sm mut">Add competency gaps first.</p>'}</div>
+    <div class="card mt"><div class="ch"><h3>Planned vs actual</h3></div><p class="sm ink2">${st.n} objectives · ${st.done.length} completed · ${st.over.length} overdue · learning hours ${fmtN(st.hrs,1)} of ${fmtN(sum(st.O.map(o=>o.planned_hours)),1)} planned.</p></div>`+sec('evaluation')}
+  else if(tab==='pdca'){
+    const imps=st.O.filter(o=>o.improvement_id).map(o=>[o,byId('improvements',o.improvement_id)]).filter(x=>x[1]);
+    body=sec('pdca','Plan, do, check, act, repeat. A full PDCA record lives in Analysis & Improvement; link it from an objective.')+`<div class="card mt"><div class="ch"><h3>Linked improvements</h3></div>${imps.length?imps.map(([o,i])=>`<div class="item" data-act="open" data-k="improvements" data-id="${esc(i.id)}" style="cursor:pointer"><span class="t"><b>${esc(i.title)}</b><div class="sm mut">${esc(o.code||'')} · ${esc(i.method||'PDCA')}${i.check_text?' · check: '+esc(trunc(i.check_text,80)):''}</div></span>${badge(i.status,'slate')}</div>`).join(''):'<p class="sm mut">No objective is linked to an improvement yet. Open an objective and choose its Improvement.</p>'}</div>`}
+  else if(tab==='career')body=sec('career','Career readiness is a personal assessment. It does not decide promotion or job grade.');
+  else if(tab==='annual'){
+    const oc=(IDP_SEC.annual&&jv(p,'annual').ao_outcome_of_the_year)||'';
+    body=`<div class="card mt"><div class="ch"><h3>Year in numbers</h3></div><p class="sm ink2">${st.done.length} of ${st.n} objectives completed · ${st.over.length} overdue · gap reduction ${st.gapPct==null?'—':st.gapPct+'%'} · ${fmtN(st.hrs,1)} learning hours · ${st.certs} certification${st.certs===1?'':'s'}.${oc?' Outcome: <b>'+esc(oc)+'</b>.':''}</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn s" data-act="idpcarry" data-id="${esc(p.id)}">${ic('refresh',14)} Carry unfinished objectives to the next plan</button></div></div>`+sec('annual')}
+  return head+bar+body};
+ACT.idptab=el=>{S.ui.idpTab=el.dataset.t;renderView()};
+ACT.idpplan=el=>{S.ui.idpPlan=el.dataset.id;renderView()};
+function idpGapsHtml(p,st){
+  const G=st.G.slice().sort((a,b)=>String(a.priority||'Z').localeCompare(String(b.priority||'Z'))||num(b.target_level)-num(b.current_level)-(num(a.target_level)-num(a.current_level))),can=canDo('idp_gaps','create')!=='deny';
+  return `<div class="card mt"><div class="ch"><h3>04.03 Competency gap analysis</h3><span class="sp"></span>${can?`<button class="btn s p" data-act="new" data-k="idp_gaps" data-add='${esc(JSON.stringify({plan_id:p.id}))}'>${ic('plus',14)} Add a gap</button><button class="btn s" data-act="idpseedgaps" data-id="${esc(p.id)}">Add the 35 standard competencies</button>`:''}</div>
+   <p class="sm ink2">Rate each competency 1 Foundational, 2 Developing, 3 Proficient, 4 Advanced, 5 Expert. P1 affects your job now, P2 your future career, P3 your effectiveness, P4 is enrichment. Gap = target − current.</p>
+   ${G.length?`<div class="tw"><table class="tbl stack"><thead><tr><th>Competency</th><th>Category</th><th>Required</th><th>Current</th><th>Target</th><th>Gap</th><th>Priority</th><th>Linked</th></tr></thead><tbody>${G.map(g=>{const gp=Math.max(0,num(g.target_level)-num(g.current_level)),lk=[g.learning_id&&'Training',g.kpi_id&&'KPI',g.knowledge_id&&'Knowledge'].filter(Boolean),ob=(D().idp_objectives||[]).filter(o=>o.gap_id===g.id).length;return `<tr data-act="open" data-k="idp_gaps" data-id="${esc(g.id)}"><td data-l="Competency">${esc(g.competency)}</td><td data-l="Category">${esc(g.category||'')}</td><td data-l="Required">${lvlTxt(g.required_level)}</td><td data-l="Current">${lvlTxt(g.current_level)}</td><td data-l="Target">${lvlTxt(g.target_level)}</td><td data-l="Gap">${gp?badge(String(gp),gp>=2?'amber':'slate'):'—'}</td><td data-l="Priority">${esc(g.priority||'')}</td><td data-l="Linked">${esc(lk.join(', ')||'—')}${ob?' · '+ob+' objective'+(ob===1?'':'s'):''}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sm mut">No gaps yet. Add the ones you know, or load the standard list and rate them.</p>'}</div>`}
+const IDP_STD=[['Thinking',['Strategic Thinking','Analytical Thinking','Conceptual Thinking','Critical Thinking','Problem Solving','Decision Quality','Systems Thinking']],['Leadership',['Drives Results','Ensures Accountability','Builds Effective Teams','Communicates Effectively','Manages Complexity','Drives Engagement','Develops Talent (Self-Learning Application)']],['Business',['Business Acumen','Financial Acumen','Customer Focus','Commercial Awareness','Negotiation','Business Development','Strategic Execution']],['Technical',['Technical Knowledge','Technical Application','Engineering Analysis','Regulatory Compliance','Quality Management','Technical Problem Solving','Technical Decision Making']],['Personal effectiveness',['Self-Development','Learning Agility','Adaptability','Resilience','Self-Awareness','Self-Management','Interpersonal Effectiveness']]];
+ACT.idpseedgaps=async el=>{const p=byId('idp_plans',el.dataset.id);if(!p)return;const have=new Set((D().idp_gaps||[]).filter(g=>g.plan_id===p.id).map(g=>String(g.competency).toLowerCase()));let n=0;
+  if(!await ask('Add the standard competencies?','35 competencies (thinking, leadership, business, technical, personal effectiveness) are added at level 3, target 4. Rate them afterwards. Ones you already have are skipped.','Add'))return;
+  for(const [c,l] of IDP_STD)for(const x of l){if(have.has(x.toLowerCase()))continue;await saveRow('idp_gaps',{plan_id:p.id,category:c,competency:x,required_level:4,initial_level:3,current_level:3,target_level:4,priority:'P3 - Improvement'});n++}
+  toast(n+' competencies added');renderView()};
+function idpObjHtml(p,st){
+  const can=canDo('idp_objectives','create')!=='deny',f=S.ui.idpObjF||'',t=todayS();
+  const O=st.O.filter(o=>!f||(f==='over'?(!['Completed','Cancelled'].includes(o.status)&&o.target_date&&o.target_date<t):f==='open'?!['Completed','Cancelled'].includes(o.status):o.status===f)).sort((a,b)=>String(a.target_date||'9999').localeCompare(String(b.target_date||'9999')));
+  const pills=[['','All'],['open','Not finished'],['over','Overdue'],['Completed','Completed']];
+  return `<div class="card mt"><div class="ch"><h3>06 and 08 Objectives and action plan</h3><span class="sp"></span>${can?`<button class="btn s p" data-act="new" data-k="idp_objectives" data-add='${esc(JSON.stringify({plan_id:p.id,code:nextCode('DEV','idp_objectives'),start_date:todayS()}))}'>${ic('plus',14)} Add an objective</button>`:''}</div>
+   <p class="sm ink2">One objective closes one gap. Link it to the training, seminar, KPI, Activity and knowledge it uses. Use “Create Activity” to put the work in your plan, and “Evidence” to attach proof.</p>
+   <div class="pills tiny" style="margin-bottom:8px">${pills.map(x=>`<button class="pill ${f===x[0]?'on':''}" data-act="idpobjf" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+   ${O.length?O.map(o=>{const over=!['Completed','Cancelled'].includes(o.status)&&o.target_date&&o.target_date<t,lk=idpLinked(o),ev=(D().evidence||[]).filter(e=>e.link_type==='idp_objectives'&&e.link_id===o.id).length;
+    return `<div class="card mt" data-obj="${esc(o.id)}"><div class="ch"><h3 style="white-space:normal"><span class="sm mut">${esc(o.code||'')}</span> ${esc(o.objective)}</h3><span class="sp"></span>${over?badge('Overdue','red'):''}${badge(o.status,o.status==='Completed'?'green':o.status==='In Progress'?'blue':'slate')}</div>
+     <p class="sm ink2">${esc(o.area||'')}${o.competency?' · '+esc(o.competency):''}${o.current_level||o.target_level?' · level '+lvlTxt(o.current_level)+' → '+lvlTxt(o.target_level):''}${o.target_date?' · by '+fmtS(o.target_date):''}${o.learning_type?' · '+esc(o.learning_type):''}${o.learning_method?' · '+esc(o.learning_method):''}</p>
+     ${pbar(o.status==='Completed'?100:num(o.progress))}
+     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${lk.length?lk.map(l=>`<button class="badge b-slate" style="cursor:pointer" data-act="open" data-k="${l[0]}" data-id="${esc(l[1])}">${LK_NAME[l[0]]}: ${esc(trunc(refLabel(l[0],l[1]),34))}</button>`).join(''):'<span class="sm mut">Not connected to any work yet.</span>'}</div>
+     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn s" data-act="edit" data-k="idp_objectives" data-id="${esc(o.id)}">${ic('edit',14)} Edit</button>${o.activity_id?'':`<button class="btn s" data-act="idpobjact" data-id="${esc(o.id)}">${ic('plus',14)} Create Activity</button>`}<button class="btn s" data-act="addev" data-k="idp_objectives" data-id="${esc(o.id)}">${ic('clip',14)} Evidence${ev?' ('+ev+')':''}</button>${o.status!=='Completed'?`<button class="btn s" data-act="idpobjdone" data-id="${esc(o.id)}">${ic('check',14)} Mark completed</button>`:''}</div></div>`}).join(''):`<div class="card mt"><div class="empty"><b>No objective ${f?'matches':'yet'}</b>${f?'Change the filter.':'Add the first one from a gap you found.'}</div></div>`}`}
+ACT.idpobjf=el=>{S.ui.idpObjF=el.dataset.v;renderView()};
+ACT.idpobjdone=async el=>{const o=byId('idp_objectives',el.dataset.id);if(!o)return;await patchRow('idp_objectives',o.id,{status:'Completed',progress:100});toast('Objective completed. Add its evidence next.');renderView()};
+ACT.idpobjact=async el=>{const o=byId('idp_objectives',el.dataset.id);if(!o||o.activity_id)return;const dev=(D().portfolios||[]).find(p=>/personal development|development|learn|growth/i.test(p.name||''))||(D().portfolios||[])[0];if(!dev)return toast('Add a life area first.',1);
+  const a=await saveRow('activities',{name:'IDP: '+o.objective,portfolio_id:dev.id,kpi_id:o.kpi_id||null,type:'Learning',priority:'Medium',status:'Not Started',progress:0,planned_start:o.start_date||null,planned_finish:o.target_date||null,est_hours:o.planned_hours||null,deliverable:o.evidence_required||null,remarks:'[idp:'+(o.code||o.id)+'] '+(o.competency||'')});
+  if(a){await patchRow('idp_objectives',o.id,{activity_id:a.id});toast('Activity created and linked')}renderView()};
+ACT.idpcarry=async el=>{const p=byId('idp_plans',el.dataset.id);if(!p)return;const rest=(D().idp_objectives||[]).filter(o=>o.plan_id===p.id&&!['Completed','Cancelled'].includes(o.status));if(!rest.length)return toast('Nothing to carry: every objective is finished.');
+  const nx=(D().idp_plans||[]).find(x=>num(x.year)===num(p.year)+1);if(!nx)return toast('Create the plan for '+(num(p.year)+1)+' first.',1);
+  if(!await ask('Carry '+rest.length+' objective'+(rest.length===1?'':'s')+' to '+nx.title+'?','Each one is copied with status Planned. The originals stay in this plan, marked as carried forward in their result.','Carry'))return;
+  for(const o of rest){const c=Object.assign({},o);['id','owner','created_at','updated_at','activity_id'].forEach(k=>delete c[k]);c.plan_id=nx.id;c.status='Planned';c.code=nextCode('DEV','idp_objectives');c.start_date=null;await saveRow('idp_objectives',c);await patchRow('idp_objectives',o.id,{actual_result:((o.actual_result||'')+' [Carried forward to '+nx.year+']').trim()})}
+  toast('Carried forward');renderView()};
+
+
+/* ---------- IPR (Individual Performance Review) ---------- */
+function iprRev(){const L=(D().ipr_reviews||[]).slice().sort((a,b)=>String(b.period_end||'').localeCompare(String(a.period_end||'')));return L.find(r=>r.id===S.ui.iprRev)||L[0]||null}
+const RATING_TXT={1:'Unsatisfactory',2:'Needs improvement',3:'Meets expectations',4:'Exceeds expectations',5:'Outstanding'};
+function iprRes(r){return (D().ipr_results||[]).filter(x=>x.review_id===r.id)}
+function iprAch(x){const t=num(x.target),a=num(x.actual);if(x.actual==null||x.actual==='')return null;return kpiAch({target:t,actual:a,direction:x.direction,})}
+function iprStats(r){
+  const R=iprRes(r),C=(D().ipr_competencies||[]).filter(x=>x.review_id===r.id),G=(D().ipr_gaps||[]).filter(x=>x.review_id===r.id);
+  const ach=R.map(iprAch).filter(v=>v!=null),avg=ach.length?Math.round(sum(ach)/ach.length):null,met=ach.filter(v=>v>=100).length;
+  const cg=C.filter(c=>c.expected_level!=null&&c.demonstrated_level!=null),cm=cg.filter(c=>num(c.demonstrated_level)>=num(c.expected_level)).length;
+  const openG=G.filter(g=>!['Closed','Completed','Cancelled'].includes(g.status));
+  const rs=jv(r,'rating'),rd=Object.keys(rs).filter(k=>/^rd_/.test(k)).map(k=>num(rs[k])).filter(v=>v>0),selfAvg=rd.length?Math.round(sum(rd)/rd.length*10)/10:null;
+  return {R,C,G,avg,met,n:R.length,cg,cm,openG,selfAvg}}
+VIEWS['growth/ipr']=()=>{
+  if(idpMissing())return missingCard('Development Plan and Performance Review');
+  const r=iprRev(),tab=S.ui.iprTab||'overview';
+  const bar=`<div class="seg" role="group" aria-label="Performance review section" style="margin-bottom:12px;flex-wrap:wrap">${IPR_TABS.map(x=>`<button class="btn s ${x[0]===tab?'p':''}" data-act="iprtab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+  const y=new Date().getFullYear();
+  if(!r)return `<div class="card"><div class="empty"><b>No performance review yet</b>An Individual Performance Review (IPR) looks back over a period: what you planned, what you delivered, how you behaved, and what to improve. Start with this year.<br><button class="btn p" data-act="new" data-k="ipr_reviews" data-add='${esc(JSON.stringify({title:'Performance review '+y,review_type:'Annual',period_start:y+'-01-01',period_end:y+'-12-31',status:'Draft'}))}'>${ic('plus')} Start a review</button></div></div>`;
+  const L=(D().ipr_reviews||[]).slice().sort((a,b)=>String(b.period_end||'').localeCompare(String(a.period_end||''))),st=iprStats(r);
+  const head=`<div class="card"><div class="ch"><h3>${esc(r.title)}</h3>${badge(r.status,r.status==='Completed'?'blue':r.status==='Active'?'green':'slate')}<span class="sp"></span><div class="pills tiny">${L.map(x=>`<button class="pill ${x.id===r.id?'on':''}" data-act="iprrev" data-id="${esc(x.id)}">${esc(trunc(x.title,22))}</button>`).join('')}</div></div>
+   <p class="sm ink2">${esc(r.review_type||'')} · ${fmtS(r.period_start)} – ${fmtS(r.period_end)}${r.plan_id?' · plan: '+esc(refLabel('idp_plans',r.plan_id)):''}${r.perf_review_id?' · linked to review: '+esc(refLabel('reviews',r.perf_review_id)):''}. Evidence-based, self-reflective, honest.</p>
+   <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn s" data-act="edit" data-k="ipr_reviews" data-id="${esc(r.id)}">${ic('edit',14)} Edit review</button><button class="btn s" data-act="new" data-k="ipr_reviews" data-add='${esc(JSON.stringify({title:'Performance review',review_type:'Annual',status:'Draft'}))}'>${ic('plus',14)} New review</button></div></div>`;
+  const sec=(c,note)=>secCard('ipr_reviews',r,c,IPR_SEC[c],note);
+  let body='';
+  if(tab==='overview'){
+    const rows=Object.keys(IPR_SEC);
+    body=`<div class="g g4 mt">${stat('KPI achievement',st.avg==null?'—':st.avg+'%',st.n+' KPI result'+(st.n===1?'':'s')+' · '+st.met+' met')}${stat('Competencies at expected level',st.cg.length?st.cm+' / '+st.cg.length:'—','demonstrated vs expected')}${stat('Open performance gaps',st.openG.length,st.G.length+' recorded',st.openG.length?'bad':'')}${stat('Self rating',st.selfAvg==null?'—':st.selfAvg+' / 5',st.selfAvg==null?'fill in the Rating tab':RATING_TXT[Math.round(st.selfAvg)])}</div>
+    <div class="g g2 mt"><div class="card"><div class="ch"><h3>Where the review stands</h3></div>${rows.map(c=>{const [f,n]=idpSecCount(r,c,IPR_SEC[c]);const tabOf={profile:'profile',baseline:'profile',achievement:'results',behavior:'behavior',productivity:'productivity',problem:'problem',contribution:'contribution',rating:'rating',lessons:'lessons',improvement:'gaps',nextcycle:'next'}[c];return `<div class="item" data-act="iprtab" data-t="${tabOf}" style="cursor:pointer"><span class="t">${esc(IPR_SEC[c].t)}</span>${badge(f+' / '+n,f===n?'green':f?'amber':'slate')}</div>`}).join('')}</div>
+    <div class="card"><div class="ch"><h3>Connected to</h3></div><p class="sm ink2">Results come from your KPIs, competencies from your development plan, gaps lead to improvements and development objectives, lessons go to the Knowledge Base, achievements to Evidence.</p><div class="item"><span class="t">Development plan</span>${badge(r.plan_id?'linked':'not linked',r.plan_id?'green':'slate')}</div><div class="item"><span class="t">Performance review (Reviews)</span>${badge(r.perf_review_id?'linked':'not linked',r.perf_review_id?'green':'slate')}</div><div class="item"><span class="t">Evidence attached</span>${badge(String((D().evidence||[]).filter(e=>e.link_type==='ipr_reviews'&&e.link_id===r.id).length),'slate')}</div><p class="sm mut" style="margin-top:8px">Also in Performance → Executive Report → “Development & performance review”.</p></div></div>
+    <div class="card mt"><div class="ch"><h3>Performance philosophy</h3></div><p class="sm ink2"><b>Purpose.</b> Evaluate performance, behavior, productivity, problem solving and contribution so you can improve on purpose. <b>Principles.</b> Evidence-based, results-oriented, accountability, self-reflection, continuous improvement, learning from success and failure.</p></div>`}
+  else if(tab==='profile')body=sec('profile')+sec('baseline');
+  else if(tab==='results')body=iprResultsHtml(r,st)+sec('achievement');
+  else if(tab==='competencies')body=iprCompHtml(r,st);
+  else if(tab==='behavior')body=sec('behavior','Rate each dimension 1 to 5 and write the example that proves it.');
+  else if(tab==='productivity')body=sec('productivity');
+  else if(tab==='problem')body=sec('problem','Record the real problem in Analysis & Improvement and link it from a gap.');
+  else if(tab==='contribution')body=sec('contribution');
+  else if(tab==='gaps')body=iprGapsHtml(r,st)+sec('improvement');
+  else if(tab==='rating'){
+    const rs=jv(r,'rating');
+    body=`<div class="card mt"><div class="ch"><h3>11.01 Rating scale</h3></div><p class="sm ink2">${[1,2,3,4,5].map(i=>i+' '+RATING_TXT[i]).join(' · ')}</p>${r.overall_rating?`<p class="sm"><b>Overall rating:</b> ${esc(r.overall_rating)} (${esc(RATING_TXT[r.overall_rating]||'')})${r.result_class?' · '+esc(r.result_class):''}</p>`:'<p class="sm mut">Set the overall rating and result in Edit review.</p>'}</div>`+sec('rating')}
+  else if(tab==='lessons'){
+    body=`<div class="card mt"><div class="ch"><h3>Keep the lessons</h3></div><p class="sm ink2">Send what you learned to the Knowledge Base as a “Lesson Learned”, so you find it later. Lessons that come from Altair Project Management also arrive there.</p><button class="btn s" data-act="ipr2kb" data-id="${esc(r.id)}">${ic('plus',14)} Save these lessons to Knowledge</button> <button class="btn s" data-act="addev" data-k="ipr_reviews" data-id="${esc(r.id)}">${ic('clip',14)} Attach achievement evidence</button></div>`+sec('lessons')}
+  else if(tab==='next')body=sec('nextcycle')+`<div class="card mt"><div class="ch"><h3>Next cycle</h3></div><button class="btn s" data-act="iprnext" data-id="${esc(r.id)}">${ic('refresh',14)} Start the next review</button></div>`;
+  return head+bar+body};
+ACT.iprtab=el=>{S.ui.iprTab=el.dataset.t;renderView()};
+ACT.iprrev=el=>{S.ui.iprRev=el.dataset.id;renderView()};
+function iprResultsHtml(r,st){
+  const can=canDo('ipr_results','create')!=='deny';
+  return `<div class="card mt"><div class="ch"><h3>04.01 KPI results</h3><span class="sp"></span>${can?`<button class="btn s" data-act="iprloadkpi" data-id="${esc(r.id)}">${ic('refresh',14)} Load my KPIs</button><button class="btn s p" data-act="new" data-k="ipr_results" data-add='${esc(JSON.stringify({review_id:r.id}))}'>${ic('plus',14)} Add a result</button>`:''}</div>
+   <p class="sm ink2">“Load my KPIs” copies the KPIs of the review year with their target and actual. Nothing is changed in the KPI itself.</p>
+   ${st.R.length?`<div class="tw"><table class="tbl stack"><thead><tr><th>Result</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Achievement</th><th>Evidence</th></tr></thead><tbody>${st.R.map(x=>{const a=iprAch(x);return `<tr data-act="open" data-k="ipr_results" data-id="${esc(x.id)}"><td data-l="Result">${esc(x.name)}${x.kpi_id?' <span class="sm mut">· KPI</span>':''}</td><td data-l="Baseline">${x.baseline==null?'—':esc(x.baseline)}</td><td data-l="Target">${esc(x.target==null?'—':x.target)} ${esc(x.unit||'')}</td><td data-l="Actual">${esc(x.actual==null?'—':x.actual)}</td><td data-l="Achievement">${a==null?'—':badge(Math.round(a)+'%',a>=100?'green':a>=70?'amber':'red')}</td><td data-l="Evidence">${esc(trunc(x.evidence||'',40))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sm mut">No result yet.</p>'}</div>`}
+function iprCompHtml(r,st){
+  const can=canDo('ipr_competencies','create')!=='deny';
+  return `<div class="card mt"><div class="ch"><h3>05 Competency application</h3><span class="sp"></span>${can?`<button class="btn s" data-act="iprloadcomp" data-id="${esc(r.id)}">${ic('refresh',14)} Load from development plan</button><button class="btn s p" data-act="new" data-k="ipr_competencies" data-add='${esc(JSON.stringify({review_id:r.id}))}'>${ic('plus',14)} Add</button>`:''}</div>
+   <p class="sm ink2">Where did you use each competency, at which level, with what evidence and impact?</p>
+   ${st.C.length?`<div class="tw"><table class="tbl stack"><thead><tr><th>Competency</th><th>Category</th><th>Expected</th><th>Demonstrated</th><th>Gap</th><th>Example</th></tr></thead><tbody>${st.C.map(c=>{const g=c.expected_level!=null&&c.demonstrated_level!=null?num(c.expected_level)-num(c.demonstrated_level):null;return `<tr data-act="open" data-k="ipr_competencies" data-id="${esc(c.id)}"><td data-l="Competency">${esc(c.name)}</td><td data-l="Category">${esc(c.category||'')}</td><td data-l="Expected">${lvlTxt(c.expected_level)}</td><td data-l="Demonstrated">${lvlTxt(c.demonstrated_level)}</td><td data-l="Gap">${g==null?'—':g>0?badge(String(g),'amber'):badge('none','green')}</td><td data-l="Example">${esc(trunc(c.examples||'',50))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sm mut">No competency yet.</p>'}</div>`}
+function iprGapsHtml(r,st){
+  const can=canDo('ipr_gaps','create')!=='deny';
+  return `<div class="card mt"><div class="ch"><h3>13 Performance gaps</h3><span class="sp"></span>${can?`<button class="btn s p" data-act="new" data-k="ipr_gaps" data-add='${esc(JSON.stringify({review_id:r.id,code:nextCode('PGP','ipr_gaps')}))}'>${ic('plus',14)} Add a gap</button>`:''}</div>
+   <p class="sm ink2">Expected vs actual, the root cause, the corrective action. Turn a gap into a development objective, an improvement, or both.</p></div>
+   ${st.G.length?st.G.map(g=>`<div class="card mt"><div class="ch"><h3 style="white-space:normal"><span class="sm mut">${esc(g.code||'')}</span> ${esc(g.gap_text||g.area||'Gap')}</h3><span class="sp"></span>${badge(g.status||'Open','slate')}${g.priority?badge(g.priority,'slate'):''}</div>
+     <p class="sm ink2">${esc(g.category||'')}${g.area?' · '+esc(g.area):''}${g.expected?' · expected: '+esc(trunc(g.expected,50)):''}${g.actual?' · actual: '+esc(trunc(g.actual,50)):''}</p>
+     ${g.root_cause?`<p class="sm"><b>Root cause:</b> ${esc(g.root_cause)}</p>`:''}${g.corrective_action?`<p class="sm"><b>Corrective action:</b> ${esc(g.corrective_action)}</p>`:''}
+     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${g.idp_objective_id?`<button class="badge b-green" style="cursor:pointer" data-act="open" data-k="idp_objectives" data-id="${esc(g.idp_objective_id)}">Development objective: ${esc(trunc(refLabel('idp_objectives',g.idp_objective_id),34))}</button>`:''}${g.improvement_id?`<button class="badge b-green" style="cursor:pointer" data-act="open" data-k="improvements" data-id="${esc(g.improvement_id)}">Improvement: ${esc(trunc(refLabel('improvements',g.improvement_id),34))}</button>`:''}${g.problem_id?`<button class="badge b-green" style="cursor:pointer" data-act="open" data-k="problems" data-id="${esc(g.problem_id)}">Problem: ${esc(trunc(refLabel('problems',g.problem_id),34))}</button>`:''}</div>
+     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn s" data-act="edit" data-k="ipr_gaps" data-id="${esc(g.id)}">${ic('edit',14)} Edit</button>${g.idp_objective_id?'':`<button class="btn s" data-act="iprgap2idp" data-id="${esc(g.id)}">Create development objective</button>`}${g.improvement_id?'':`<button class="btn s" data-act="iprgap2imp" data-id="${esc(g.id)}">Create improvement</button>`}</div></div>`).join(''):`<div class="card mt"><div class="empty"><b>No gap yet</b>Add the first one from the results that missed target.</div></div>`}`}
+ACT.iprloadkpi=async el=>{const r=byId('ipr_reviews',el.dataset.id);if(!r)return;const y1=num(String(r.period_start||'').slice(0,4))||new Date().getFullYear(),y2=num(String(r.period_end||'').slice(0,4))||y1,have=new Set(iprRes(r).map(x=>x.kpi_id).filter(Boolean));
+  const K=(D().kpis||[]).filter(k=>+k.year>=y1&&+k.year<=y2&&!have.has(k.id));if(!K.length)return toast('Nothing to load: every KPI of this period is already there.');
+  for(const k of K)await saveRow('ipr_results',{review_id:r.id,kpi_id:k.id,name:k.name,unit:k.unit||null,direction:k.direction||'Higher is better',target:k.target,actual:k.actual==null?null:k.actual,result_status:null});
+  toast(K.length+' KPI result'+(K.length===1?'':'s')+' loaded');renderView()};
+ACT.iprloadcomp=async el=>{const r=byId('ipr_reviews',el.dataset.id);if(!r)return;if(!r.plan_id)return toast('Link a development plan to this review first (Edit review).',1);
+  const have=new Set((D().ipr_competencies||[]).filter(c=>c.review_id===r.id).map(c=>c.gap_id).filter(Boolean)),G=(D().idp_gaps||[]).filter(g=>g.plan_id===r.plan_id&&!have.has(g.id));
+  if(!G.length)return toast('Nothing to load: no new competency in the linked plan.');
+  for(const g of G)await saveRow('ipr_competencies',{review_id:r.id,gap_id:g.id,category:g.category||null,name:g.competency,expected_level:g.target_level==null?g.required_level:g.target_level,demonstrated_level:g.current_level});
+  toast(G.length+' competencies loaded');renderView()};
+ACT.iprgap2idp=async el=>{const g=byId('ipr_gaps',el.dataset.id),r=g&&byId('ipr_reviews',g.review_id);if(!g||!r)return;
+  const p=(r.plan_id&&byId('idp_plans',r.plan_id))||idpPlan();if(!p)return toast('Start a development plan first (Skills & Knowledge → Development Plan).',1);
+  const o=await saveRow('idp_objectives',{plan_id:p.id,code:nextCode('DEV','idp_objectives'),area:g.category||null,objective:'Close performance gap: '+(g.gap_text||g.area||g.code||'gap'),gap_text:g.gap_text||null,success_criteria:g.target||null,target_date:g.target_date||null,start_date:todayS(),improvement_id:g.improvement_id||null,status:'Planned',progress:0});
+  if(o){await patchRow('ipr_gaps',g.id,{idp_objective_id:o.id});toast('Development objective created and linked')}renderView()};
+ACT.iprgap2imp=async el=>{const g=byId('ipr_gaps',el.dataset.id);if(!g)return;
+  const i=await saveRow('improvements',{title:'Improve: '+(g.gap_text||g.area||g.code||'performance gap'),method:'PDCA',problem_id:g.problem_id||null,plan_text:g.corrective_action||g.root_cause||null,expected_benefit:g.target||null,due_date:g.target_date||null,status:'Planned'});
+  if(i){await patchRow('ipr_gaps',g.id,{improvement_id:i.id});if(g.idp_objective_id)await patchRow('idp_objectives',g.idp_objective_id,{improvement_id:i.id});toast('Improvement created and linked')}renderView()};
+ACT.ipr2kb=async el=>{const r=byId('ipr_reviews',el.dataset.id);if(!r)return;const o=jv(r,'lessons'),items=IPR_SEC.lessons.g.flatMap(g=>g[1]).filter(x=>String(o[x[0]]||'').trim());
+  if(!items.length)return toast('Write the lessons first.',1);
+  const tag='ipr:'+r.id,ex=(D().knowledge||[]).find(k=>String(k.tags||'').includes(tag));
+  const content=items.map(x=>x[1]+'\n'+o[x[0]]).join('\n\n');
+  if(ex){await patchRow('knowledge',ex.id,{content});toast('Lesson in Knowledge updated')}else{await saveRow('knowledge',{title:'Lessons learned: '+r.title,category:'Lesson Learned',content,tags:'lesson learned, performance review, '+tag});toast('Saved to Knowledge')}renderView()};
+ACT.iprnext=async el=>{const r=byId('ipr_reviews',el.dataset.id);if(!r)return;const e=String(r.period_end||'').slice(0,10);if(!e)return toast('Set the period end first.',1);
+  const d=new Date(e+'T00:00:00Z'),s=new Date(d.getTime()+864e5),len=Math.max(1,Math.round((d-new Date(String(r.period_start).slice(0,10)+'T00:00:00Z'))/864e5)),f=new Date(s.getTime()+len*864e5);
+  const n=await saveRow('ipr_reviews',{title:'Performance review '+s.toISOString().slice(0,10),review_type:r.review_type,period_start:s.toISOString().slice(0,10),period_end:f.toISOString().slice(0,10),status:'Draft',plan_id:r.plan_id||null,portfolio_id:r.portfolio_id||null});
+  if(n){S.ui.iprRev=n.id;S.ui.iprTab='overview'}toast('Next review started');renderView()};
+
+/* ---------- Executive Report section ---------- */
+EX_SEC.splice(EX_SEC.findIndex(x=>x[0]==='meet')+1,0,['dev','Development & performance review']);
+{const d0=exDef;exDef=function(){const d=d0.apply(this,arguments);d.sec.dev=1;return d}}
+function exDev(d){
+  if(idpMissing())return '';
+  const ws=d.ws,we=d.we,P=(D().idp_plans||[]),R=(D().ipr_reviews||[]);
+  const dd=x=>x?String(x).slice(0,10):'',ov=(a1,a2,b1,b2)=>dd(a1)<=b2&&dd(a2||a1)>=b1;
+  const plans=P.filter(p=>p.status!=='Cancelled'&&ov(p.period_start||p.year+'-01-01',p.period_end||p.year+'-12-31',ws,we));
+  const revs=R.filter(r=>r.status!=='Cancelled'&&ov(r.period_start,r.period_end,ws,we));
+  if(!plans.length&&!revs.length)return '';
+  let h='<h3 class="exh3">Development &amp; performance review</h3>';
+  plans.forEach(p=>{const st=idpStats(p),moved=st.O.filter(o=>o.status==='Completed'&&o.target_date&&dd(o.target_date)>=ws&&dd(o.target_date)<=we);
+    h+=`<div class="exrev"><div class="exrevh"><b>${exL('idp_plans',p.id,esc(p.title))}</b> <span class="exmut">· ${esc(p.status)}</span></div>
+    <div class="exks4"><div class="exk"><div class="exkl">Objectives</div><div class="exkv">${st.done.length} / ${st.n}</div><div class="exks">completed</div></div><div class="exk"><div class="exkl">Progress</div><div class="exkv">${st.avg}%</div><div class="exks">average</div></div><div class="exk"><div class="exkl">Overdue</div><div class="exkv">${st.over.length}</div><div class="exks">past target date</div></div><div class="exk"><div class="exkl">Gap reduction</div><div class="exkv">${st.gapPct==null?'—':st.gapPct+'%'}</div><div class="exks">${fmtN(st.hrs,1)} learning hours · ${st.certs} certification${st.certs===1?'':'s'}</div></div></div>
+    ${st.over.length?`<table class="ext"><thead><tr><th>Overdue objective</th><th style="width:90px">Target</th><th style="width:90px">Status</th></tr></thead><tbody>${st.over.slice(0,8).map(o=>`<tr><td>${exL('idp_objectives',o.id,esc(o.objective))}</td><td>${fmtS(o.target_date)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table>`:''}</div>`});
+  revs.forEach(r=>{const st=iprStats(r);
+    h+=`<div class="exrev"><div class="exrevh"><b>${exL('ipr_reviews',r.id,esc(r.title))}</b> <span class="exmut">· ${esc(r.review_type||'')} · ${esc(r.status)}${r.overall_rating?' · overall rating '+esc(r.overall_rating)+' / 5':''}</span></div>
+    <div class="exks4"><div class="exk"><div class="exkl">KPI achievement</div><div class="exkv">${st.avg==null?'—':st.avg+'%'}</div><div class="exks">${st.met} of ${st.n} met</div></div><div class="exk"><div class="exkl">Competencies</div><div class="exkv">${st.cg.length?st.cm+' / '+st.cg.length:'—'}</div><div class="exks">at expected level</div></div><div class="exk"><div class="exkl">Open gaps</div><div class="exkv">${st.openG.length}</div><div class="exks">${st.G.length} recorded</div></div><div class="exk"><div class="exkl">Self rating</div><div class="exkv">${st.selfAvg==null?'—':st.selfAvg+' / 5'}</div><div class="exks">average of dimensions</div></div></div>
+    ${st.openG.length?`<table class="ext"><thead><tr><th>Open performance gap</th><th>Corrective action</th><th style="width:80px">Priority</th></tr></thead><tbody>${st.openG.slice(0,8).map(g=>`<tr><td>${exL('ipr_gaps',g.id,esc(g.gap_text||g.area||g.code||'Gap'))}</td><td>${esc(trunc(g.corrective_action||'',90))}</td><td>${esc(g.priority||'')}</td></tr>`).join('')}</tbody></table>`:''}</div>`});
+  return h}
+{const e0=exReport;exReport=function(d){let h=e0.apply(this,arguments);try{if(d.s.sec.dev){const x=exDev(d);if(x){const i=h.indexOf('<h3 class="exh3">Activities');h=i>=0?h.slice(0,i)+x+h.slice(i):h.replace(/<footer class="exfoot">/,x+'<footer class="exfoot">')}}}catch(e){}return h}}
+
+/* ---------- Lessons from Altair Project Management arrive as Knowledge ---------- */
+AG_T.lesson=['knowledge','tags'];
+{const a0=agApply;
+agApply=async function(src,it,rules,dry){
+  if(!(it&&it.entity==='lesson'))return a0.apply(this,arguments);
+  const ref=String(it.ref!=null?it.ref:(it.code!=null?it.code:'')).trim();if(!ref||ref.length>80)throw new Error('ref is required (max 80 characters)');
+  const ti=String(it.title||'').trim();if(!ti)throw new Error('title is required for a lesson');
+  if(it.date&&!/^\d{4}-\d{2}-\d{2}$/.test(String(it.date)))throw new Error('date must be YYYY-MM-DD');
+  const al=String(it.life_area||'').trim().toLowerCase(),ar=al?(D().portfolios||[]).find(p=>String(p.name).trim().toLowerCase()===al):null;
+  if(al&&!ar)throw new Error('life area "'+it.life_area+'" does not exist');
+  const pj=String(it.project||'').trim(),content=[['Project',pj],['Date',it.date],['Phase',it.phase],['Perspective (5 P’s)',it.perspective],['What happened',it.description],['Lesson',it.lesson],['Recommendation',it.recommendation],['Owner',it.owner]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
+  const tags=['lesson learned',src,it.perspective,agMark(src,ref)].filter(Boolean).join(', ');
+  let ex=agGet('lesson',src,ref);
+  if(!ex){
+    if(dry){await agLink(src,'lesson',ref,'dry-new',true);return {st:'created',note:'would be created'}}
+    const row=await saveRow('knowledge',{title:ti.slice(0,200),category:'Lesson Learned',portfolio_id:ar?ar.id:null,content,tags});return {st:'created',id:row.id}}
+  if(ex._dry)return {st:'same',note:'same item earlier in this file'};
+  const patch=agDiff(ex,{title:ti.slice(0,200),content});
+  if(!Object.keys(patch).length)return {st:'same',id:ex.id,note:'already there'};
+  if(!dry)await patchRow('knowledge',ex.id,patch);return {st:'updated',id:ex.id,note:'changed: '+Object.keys(patch).join(', ')}}}
+
+/* ---------- navigation, help, reverse links ---------- */
+(function(){const g=navP('growth');if(g){if(!g.subs.some(s=>s[0]==='idp'))g.subs.push(['idp','Development Plan']);if(!g.subs.some(s=>s[0]==='ipr'))g.subs.push(['ipr','Performance Review'])}})();
+PAGEHELP['growth/idp']='Your Individual Development Plan: assess yourself, find competency gaps, set objectives, link them to training, seminars, KPIs and Activities, and evaluate each year.';
+PAGEHELP['growth/ipr']='Your Individual Performance Review: KPI results, competencies in use, behavior, productivity, problems solved, contribution, rating and lessons for the next cycle.';
+const idpBtn=(tb,fld)=>row=>{if(idpMissing())return '';const n=(D().idp_objectives||[]).filter(o=>o[fld]===row.id).length;return n?`<button class="btn" data-act="go" data-p="growth" data-s="idp">${ic('cap',15)} Development objective (${n})</button>`:''};
+[['competencies','learning_id'],['seminars','seminar_id'],['knowledge','knowledge_id'],['kpis','kpi_id'],['activities','activity_id'],['improvements','improvement_id']].forEach(([t,f])=>{const old=BTNS[t],mk=idpBtn(t,f);BTNS[t]=r=>(old?old(r):'')+mk(r)});
+{const old=BTNS.kpis,mk=r=>{if(idpMissing())return '';const n=(D().ipr_results||[]).filter(x=>x.kpi_id===r.id).length;return n?`<button class="btn" data-act="go" data-p="growth" data-s="ipr">${ic('cap',15)} In performance review (${n})</button>`:''};BTNS.kpis=r=>(old?old(r):'')+mk(r)}
+
+/* ---------- no duplicates ---------- */
+{const dup=(t,pred,msg)=>{const b0=MOD[t].before;MOD[t].before=function(d,old){if(b0)b0.apply(this,arguments);if((D()[t]||[]).some(r=>(!old||r.id!==old.id)&&pred(r,d)))throw new Error(msg)}};
+ dup('idp_plans',(r,d)=>num(r.year)===num(d.year)&&r.status!=='Cancelled'&&d.status!=='Cancelled','A development plan for this year already exists. Open it from the year buttons instead of making a second one.');
+ dup('idp_gaps',(r,d)=>r.plan_id===d.plan_id&&agNorm(r.competency)===agNorm(d.competency),'This competency is already in the plan. Edit the existing row instead.');
+ dup('ipr_reviews',(r,d)=>r.review_type===d.review_type&&String(r.period_start).slice(0,10)===String(d.period_start).slice(0,10)&&String(r.period_end).slice(0,10)===String(d.period_end).slice(0,10)&&r.status!=='Cancelled'&&d.status!=='Cancelled','A review of this type for the same period already exists.');
+ dup('ipr_competencies',(r,d)=>r.review_id===d.review_id&&agNorm(r.name)===agNorm(d.name),'This competency is already in the review.');
+ dup('ipr_results',(r,d)=>r.review_id===d.review_id&&((d.kpi_id&&r.kpi_id===d.kpi_id)||(!d.kpi_id&&!r.kpi_id&&agNorm(r.name)===agNorm(d.name))),'This result is already in the review.')}
+{const g0=ACT.iprgap2idp;ACT.iprgap2idp=async el=>{const g=byId('ipr_gaps',el.dataset.id),r=g&&byId('ipr_reviews',g.review_id);if(!g||!r)return;const p=(r.plan_id&&byId('idp_plans',r.plan_id))||idpPlan(),txt='Close performance gap: '+(g.gap_text||g.area||g.code||'gap');
+  const ex=p&&(D().idp_objectives||[]).find(o=>o.plan_id===p.id&&agNorm(o.objective)===agNorm(txt));if(ex){await patchRow('ipr_gaps',g.id,{idp_objective_id:ex.id});toast('Linked to the objective that already exists');return renderView()}return g0(el)}}
+{const g0=ACT.iprgap2imp;ACT.iprgap2imp=async el=>{const g=byId('ipr_gaps',el.dataset.id);if(!g)return;const t='Improve: '+(g.gap_text||g.area||g.code||'performance gap'),ex=(D().improvements||[]).find(i=>agNorm(i.title)===agNorm(t));
+  if(ex){await patchRow('ipr_gaps',g.id,{improvement_id:ex.id});if(g.idp_objective_id)await patchRow('idp_objectives',g.idp_objective_id,{improvement_id:ex.id});toast('Linked to the improvement that already exists');return renderView()}return g0(el)}}
+PAGEHELP['growth/idp']+=' Training, certificates and seminars stay in Competencies and Seminars; the plan only links to them. Skills Matrix still shows what you have learned; the plan holds the level you rate yourself.';
+PAGEHELP['growth/ipr']+=' Weekly to quarterly reflections stay in Performance → Reviews; an annual review here can link to one. KPI figures stay in KPIs; the review copies them once.';
+
 (async function boot(){
   try{await DB.init()}catch(e){console.error(e)}
   try{S.signupMode=await DB.publicSignupMode()}catch(e){S.signupMode='open'}
