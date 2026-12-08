@@ -380,7 +380,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='144',APP_DATE='2026-12-07';
+const APP_VERSION='3.0',APP_REV='145',APP_DATE='2026-12-07';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -24553,6 +24553,46 @@ ACTIVITY item: {"entity":"activity","ref":"<Notion page id>","name":"...","life_
 ACTION item: {"entity":"action","ref":"<Notion page id>","activity_ref":"<Notion page id of its Activity>","title":"...","date":"YYYY-MM-DD","status":"...","minutes":n,"result":"..."}
 
 RULES: ref is the page id and never changes. Put KPIs first, then Activities, then Actions. Use my Domain value as life_area (Financial, Ibadah, Development, Personal Development, Trading, Investment). Status must be one of the five words; map my own words to them. Include only rows that are new or changed since I last asked. Never invent a value: leave the key out when the cell is empty. No secrets, no comments, valid JSON.`}
+/* Rev 145: one prompt for ANY AI (ChatGPT, Gemini, Copilot, Notion AI, ...). It carries the live names of this workspace, so the AI cannot invent a life area or an objective. */
+function agAnyPrompt(){
+  const L=(a,n)=>{const x=[...new Set((a||[]).map(v=>String(v||'').trim()).filter(Boolean))];return x.length?x.slice(0,n).map(v=>'- '+v).join('\n')+(x.length>n?'\n- ... ('+(x.length-n)+' more)':''):'- (none yet)'};
+  const ps=(D().portfolios||[]).map(p=>p.name),gs=(D().goals||[]).filter(g=>['Objective','Goal'].includes(g.type)).map(g=>g.title),ks=(D().kpis||[]).filter(k=>+k.year>=new Date().getFullYear()).map(k=>k.name+' ('+k.year+')'),pj=(D().projects||[]).map(p=>p.code?p.code+' · '+p.name:p.name);
+  return `You prepare an upload file for Polaris One, my personal management app. Read the material I give you (a list, a table, a document, notes) and turn it into ONE JSON block, nothing else: no explanation before or after, no comments, valid JSON. I will copy it into Polaris One. If something I need to decide is missing, ask me short questions first, then give the JSON.
+
+FILE FORMAT (polaris-agent/1)
+{"schema":"polaris-agent/1","source":"POLARIS","items":[ ... 1 to 200 items ... ]}
+- Top-level list is named "items" (not "records"). "source" is one of APM, AERO, AUTO, NOTION, POLARIS; use POLARIS unless I tell you another one.
+- Every item has "entity" (kpi, activity or action) and "ref": a short fixed ID of that item, max 80 characters, never changed later. The same ref is the same item: uploading again updates it and never adds a copy.
+- Order: KPIs first, then Activities, then Actions. An action comes after its activity.
+- Nothing is deleted through a file. To drop something use status "Cancelled".
+- Numbers are numbers (8, not "≥ 8" and not "8 hours"). Dates are YYYY-MM-DD. Leave a key out when the value is unknown; never invent a value.
+- Use my exact names below for life areas, objectives, KPIs and projects. Do not create new ones.
+
+KPI item: {"entity":"kpi","ref":"...","name":"...","life_area":"<one of my life areas>","year":2027,"goal":"<exact title of one of my objectives, without a number prefix such as OBJ-02>","objective":"<description of the KPI: what it measures and the formula>","unit":"%","direction":"HIGHER or LOWER","target":100,"weight":5,"green_from":100,"amber_from":75,"data_source":"...","notes":"..."}
+  Required: ref, name, life_area, target. Put the measuring frequency (monthly, quarterly) in "notes": the period is always Annual. Optional: actual, level (Company|Team|Personal), owner, parent_kpi (exact name of an existing KPI).
+ACTIVITY item: {"entity":"activity","ref":"...","name":"<starts with a verb>","life_area":"<one of my life areas>","status":"Not Started|In Progress|On Hold|Completed|Cancelled","progress":0-100,"planned_finish":"YYYY-MM-DD","est_hours":n,"actual_hours":n,"deliverable":"...","remarks":"...","kpi":"<exact name of one of my KPIs>","project":"<name or code of one of my projects>","goal":"<exact title of one of my objectives>"}
+  Required the first time: ref, name, life_area.
+ACTION item: {"entity":"action","ref":"...","activity_ref":"<ref of its activity>","title":"<one concrete thing>","date":"YYYY-MM-DD","status":"Not Started|In Progress|On Hold|Completed|Cancelled","minutes":n,"result":"..."}
+  Required the first time: ref, activity_ref, title.
+Status can only be one of those five words (map my own words to them). "Completed" completes the item.
+
+MY LIFE AREAS
+${L(ps,40)}
+
+MY OBJECTIVES AND GOALS (for "goal")
+${L(gs,60)}
+
+MY KPIs FROM THIS YEAR ON (do not repeat one; to update it, use the same name and year)
+${L(ks,60)}
+
+MY PROJECTS (for "project")
+${L(pj,40)}
+
+BEFORE YOU ANSWER, CHECK
+1. The JSON parses. "schema" is exactly polaris-agent/1.
+2. Every life area, objective, KPI and project is spelled exactly as in my lists.
+3. Every kpi has a numeric "target"; every action has the "ref" of an activity that appears in the same file or that I told you exists.
+4. No more than 200 items. If there are more, give the first 200 and tell me how many remain.`}
 const AG_UI=()=>S.ui.ag=S.ui.ag||{};
 function agCard(){
   if(!S.agr&&!S.agrBusy){S.agrBusy=true;agRulesLoad().then(()=>{S.agrBusy=false})}
@@ -24567,6 +24607,7 @@ function agCard(){
    ${fileRows}
    <div class="fld wide" style="margin-top:10px"><label class="sm" for="ag_paste">Or paste the JSON here (for example the answer of Notion AI)</label><textarea class="in" id="ag_paste" rows="4" placeholder='{"schema":"polaris-agent/1", ...}'></textarea></div>
    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn s p" data-act="agpaste">${ic('check',14)} Apply pasted JSON</button><button class="btn s" data-act="agpaste" data-dry="1">Check only (save nothing)</button><button class="btn s" data-act="copycmd" data-c="${esc(agNotionPrompt())}">${ic('copy',14)} Copy prompt for Notion AI</button></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><button class="btn s p" data-act="copycmd" data-c="${esc(agAnyPrompt())}">${ic('copy',14)} Copy prompt for any AI</button><span class="sm mut">For ChatGPT, Gemini, Copilot, Notion AI and others. It carries your life areas, objectives, KPIs and projects. Paste it, add your list, then paste the JSON it returns into the box above and press Check only.</span></div>
    <pre tabindex="0" style="margin:10px 0 0;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:200px;font-size:12px;line-height:1.5">${esc(AG_EX)}</pre></div>
    <details class="card mt"><summary class="b" style="cursor:pointer">Optional: a direct link for an agent that can reach the database</summary>
    <p class="sm ink2" style="margin-top:8px">Only if an agent should report by itself without a file. Run the SQL once in Supabase (one table and one function), allow the life areas below, and give that agent its prompt. ${S.agrErr?'<span style="color:var(--amber)">Rules could not be read ('+esc(S.agrErr)+'): run the SQL first.</span>':''}</p>
@@ -27851,6 +27892,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:145,date:'2026-12-08',groups:[{t:'Agent files',items:[['Copy prompt for any AI','Integrations > Connections has a new button. It copies one prompt for ChatGPT, Gemini, Copilot, Notion AI or any other AI. The prompt holds the file format and your own life areas, objectives, KPIs and projects, so the AI returns JSON that Polaris One accepts.']]}]});
 RELEASE_NOTES.unshift({rev:144,date:'2026-12-07',groups:[{t:'KPIs',items:[['KPI form wording','"Linked goal" is now "Linked objective" and "Strategic objective" is now "Description". Only the labels changed; saved data and agent files are untouched.']]}]});
 RELEASE_NOTES.unshift({rev:143,date:'2026-12-07',groups:[{t:'Notion',items:[['Full reason when Notion refuses a record','The sync result now shows Notion\'s own message (it names the property it did not accept) and lists up to 12 failed records instead of 3.']]}]});
 RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not finished" to hide Completed, Reviewed, Verified, Closed, Done and Achieved. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
