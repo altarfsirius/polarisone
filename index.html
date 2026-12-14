@@ -363,6 +363,12 @@ tr[data-act]:focus-visible{outline-offset:-2px}
 /* r75: html zoom shrinks the computed size too, and iPhone zooms into any field under 16 px. 16 / .84 = 19.05 px keeps the field at a computed 16 px. */
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea,.in{font-size:19.05px!important}}
 html[lang="id"] .vg-twin-id{display:none}
+/* r157: installed as a desktop PWA with window-controls-overlay, the native minimize/maximize/close
+   buttons sit inside the top bar itself. Reserve that space so the bell and EN/ID toggle are never
+   covered by them. Outside WCO mode (ordinary browser tab, mobile) this media query simply doesn't apply. */
+@media (display-mode: window-controls-overlay){
+.top{padding-right:calc(20px + (100vw - (env(titlebar-area-x,100vw) + env(titlebar-area-width,0px))))}
+}
 </style>
 </head>
 <body>
@@ -381,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='157',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='158',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -27902,6 +27908,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:158,date:'2026-12-14',groups:[{t:'Fix', items:[['Top bar no longer hidden by the window buttons','When installed as a desktop app, the bell and EN/ID language switch are no longer covered by the minimize, maximize and close buttons.']]}]});
 RELEASE_NOTES.unshift({rev:157,date:'2026-12-14',groups:[{t:'Language',items:[['Polaris One idea page now bilingual','Guide → The Polaris One idea (Vega · Tempus · Life): the intro, the three maps, the daily-thread check and its Today\'s thread card on Home now show in Bahasa Indonesia when ID is selected.']]}]});
 RELEASE_NOTES.unshift({rev:156,date:'2026-12-14',groups:[{t:'Language',items:[['Modules overview now bilingual','Guide → The 25 modules: the \"What it covers\" column for all 66 rows (the original list plus every extra tab added since) now shows in Bahasa Indonesia when ID is selected.']]}]});
 RELEASE_NOTES.unshift({rev:155,date:'2026-12-14',groups:[{t:'Language',items:[['High Performance guide now bilingual','Growth → High Performance: the intro, and the idea, do-list and "you know it works when" line of all 8 practices (Clarity, Focus, Energy, Deliberate practice, Feedback & reflection, Systems & habits, People & influence, Courage) now show in Bahasa Indonesia when ID is selected. The Self-check, My work and Rhythm tabs are not yet translated.']]}]});
