@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='158',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='159',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -20012,6 +20012,83 @@ function vgHomeCard(){
     if(typeof isKid==='function'&&isKid())return h;
     const i=h.indexOf('<div class="g g6 mt">');return i<0?h:h.slice(0,i)+vgHomeCard()+h.slice(i)}})();
 
+/* ---------- Plan → Strategy pyramid: the nine pillars as steps (r159) ---------- */
+const PYR_PH=[['purpose','Purpose'],['strategy','Strategy'],['execution','Execution']];
+function pyrSteps(){
+  const d=D(),gs=d.goals||[],pf=prefs().pyr||{},kp=d.kpis||[],acts=(d.activities||[]).filter(a=>a.status!=='Cancelled');
+  const txt=k=>String(pf[k]||'').trim(),cnt=t=>gs.filter(g=>g.type===t).length;
+  const nG=cnt('Goal'),nO=cnt('Objective'),nP=(d.projects||[]).length;
+  const G=gs.filter(g=>(g.type==='Goal'||g.type==='Objective')&&vgActive(g.status));
+  const openA=acts.filter(a=>!isDone(a.status)),linkedA=openA.filter(a=>vgActGoal(a)).length;
+  const withKpi=G.filter(g=>kp.some(k=>k.goal_id===g.id)).length;
+  const nAreas=(d.portfolios||[]).length,nComp=(d.competencies||[]).length;
+  let pct=0,evN=0;try{const ck=vgChecks(vgData()),ev=ck.filter(x=>x.state!=='na');evN=ev.length;pct=ev.length?Math.round(ck.filter(x=>x.state==='ok').length/ev.length*100):0}catch(e){}
+  const pb=(p,s,label,icn,cls)=>(typeof subAllowed!=='function'||subAllowed(p,s))?`<button type="button" class="btn s ${cls||''}" data-act="go" data-p="${p}" data-s="${s}">${ic(icn||'link',14)} ${label}</button>`:'';
+  const nw=(k,t,label)=>`<button type="button" class="btn s p" data-act="pyrnew" data-k="${k}"${t?` data-t="${t}"`:''}>${ic('plus',14)} ${label}</button>`;
+  const ta=(k,ph)=>`<div class="fld" style="margin-top:8px"><label class="sr" for="pyr_ta_${k}">Your answer</label><textarea class="in" id="pyr_ta_${k}" rows="3" placeholder="${esc(ph)}">${esc(txt(k))}</textarea></div><div class="row" style="margin-top:6px"><button type="button" class="btn s p" data-act="pyrsave" data-k="${k}">${ic('check',14)} Save</button></div>`;
+  const stt=(done,doing)=>done?'done':doing?'doing':'todo';
+  const chip=(n,l)=>`<span class="pyc"><b>${n}</b><span>${l}</span></span>`;
+  return [
+   {id:'mission',ph:0,name:'Mission',q:'Why we exist',how:'Write one sentence on why you exist and who you serve. Everything below it hangs from this.',
+    state:stt(cnt('Mission')>0,0),info:cnt('Mission')?`${cnt('Mission')} written`:'Not written yet',body:'',
+    btns:nw('goals','Mission','Write a mission')+pb('plan','goals','Open Goals','target')},
+   {id:'values',ph:0,name:'Values',q:'What matters to us',how:'List 3 to 5 values you will not trade away, one per line. They are the rules for every choice that follows.',
+    state:stt(!!txt('values'),0),info:txt('values')?'Written':'Not written yet',body:ta('values','For example: Integrity\nFamily first\nSafety\nContinuous learning'),btns:''},
+   {id:'vision',ph:0,name:'Vision',q:'What do we want to be',how:'Describe who you want to be in 3 to 5 years, as a picture you can see. Add it as a Vision in Goals.',
+    state:stt(cnt('Vision')>0,0),info:cnt('Vision')?`${cnt('Vision')} written`:'Not written yet',body:'',
+    btns:nw('goals','Vision','Write a vision')+pb('plan','goals','Open Goals','target')},
+   {id:'intent',ph:1,name:'Strategic Intent',q:'How we will get there',how:'Choose how you will get there: two or three big moves, in plain words.',
+    state:stt(!!txt('intent'),0),info:txt('intent')?'Written':'Not written yet',body:ta('intent','For example: Certify three PMA parts a year, build my name as a reliable design engineer, and keep weekends for family.'),
+    btns:pb('plan','planning','Open Planning','cal')},
+   {id:'drivers',ph:1,name:'Drivers',q:'What we focus on',how:'Pick the 3 to 5 life areas that carry the strategy. Your time and energy go here first.',
+    state:stt(nAreas>0,0),info:nAreas?(nAreas===1?'1 life area':`${nAreas} life areas`):'No life areas yet',body:'',
+    btns:pb('plan','areas','Open Life Areas','layers')},
+   {id:'enablers',ph:1,name:'Enablers',q:'What frameworks, skills, people we need',how:'Name the frameworks, skills and people you need, and the gaps you must close first.',
+    state:stt(!!txt('enablers'),nComp>0),info:txt('enablers')?'Written':'Not written yet',
+    body:ta('enablers','For example: Part 21 certification process; stress analysis skill; a mentor in design assurance; GD&T refresher.')+(nComp?`<p class="sm mut" style="margin-top:6px">${nComp===1?'1 competency record':nComp+' competency records'}</p>`:''),
+    btns:pb('growth','skills','Open Skills','star')+pb('growth','competency','Open Competencies','cap')+pb('thinking','library','Open Frameworks','book')},
+   {id:'targets',ph:2,name:'Targets & Initiatives',q:'What we need to achieve',how:'Turn the strategy into targets: a Goal for the outcome, an Objective for the measurable result you commit to in a period, and Activities or Projects as the initiatives that deliver it.',
+    state:stt(nG>0&&nO>0&&linkedA>0,nG+nO+nP>0),info:(nG+nO)?'':'No goals yet',
+    body:`<div class="pychain"><span class="pyc"><small>Target</small><b>${nG}</b><span>Goals</span></span><span class="pyar" aria-hidden="true">→</span><span class="pyc obj"><small>Objective sits here</small><b>${nO}</b><span>Objectives</span></span><span class="pyar" aria-hidden="true">→</span><span class="pyc"><small>Initiatives</small><b>${linkedA}</b><span>Open activities linked to a goal</span></span><span class="pyc"><small>&nbsp;</small><b>${nP}</b><span>Projects</span></span></div>`,
+    btns:nw('goals','Goal','New goal')+nw('goals','Objective','New objective')+nw('activities','','New activity')+pb('plan','projects','Open Projects','flag')},
+   {id:'kpis',ph:2,name:'KPIs',q:'What performance indicators we need to measure',how:'Give each goal and objective a KPI, so you can see it move and know when it is done.',
+    state:stt(G.length>0&&withKpi/G.length>=0.8,kp.length>0),info:G.length?(kp.length?`${withKpi} of ${G.length} goals have a KPI`:'No KPI yet'):'No goals yet',body:'',
+    btns:pb('performance','kpi','Open KPIs','chart')},
+   {id:'smap',ph:2,name:'Strategy Map',q:'How we test and communicate the strategy',how:'Check that every thread is connected from vision to daily action, and review it on a rhythm. This is how you test and communicate the plan.',
+    state:stt(evN>0&&pct>=80,evN>0),info:evN?`${pct}% of threads connected`:'Not enough data yet',body:'',
+    btns:pb('guide','vega','Open the map','info','p')+pb('performance','reviews','Open Reviews','check')}
+  ]}
+VIEWS['plan/pyramid']=()=>{
+  const st=pyrSteps(),done=st.filter(s=>s.state==='done').length,cur=st.findIndex(s=>s.state!=='done');
+  const stl={done:['Complete','green'],doing:['Started','amber'],todo:['Not started','']};
+  const bars=st.map((s,i)=>`<button type="button" class="pyb ph${s.ph} ${s.state}${i===cur?' cur':''}" style="width:${52+i*6}%" data-act="pyrgo" data-id="${s.id}" aria-label="${esc(s.name)}"><span class="pyn">${s.state==='done'?ic('check',13):i+1}</span><span class="pyt"><b>${s.name}</b><small>${s.q}</small></span></button>`).join('');
+  const legend=PYR_PH.map((p,i)=>`<span class="pyl"><i class="pyd ph${i}"></i>${p[1]}</span>`).join('');
+  const cards=st.map((s,i)=>`<section class="card pys ph${s.ph}${i===cur?' cur':''}" id="pyr_${s.id}" aria-labelledby="pyh_${s.id}"><div class="pyhd"><span class="pyno">${i+1}</span><div class="pyhm"><h3 id="pyh_${s.id}">${s.name}</h3><span class="sm mut">${s.q}</span></div>${i===cur?`<span class="badge b-blue">You are here</span>`:''}<span class="badge ${stl[s.state][1]?'b-'+stl[s.state][1]:''}">${stl[s.state][0]}</span></div><p class="sm ink2" style="margin:8px 0 0">${s.how}</p>${s.info?`<p class="sm" style="margin:6px 0 0"><b>${s.info}</b></p>`:''}${s.body}${s.btns?`<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${s.btns}</div>`:''}</section>`).join('');
+  return `<div class="card pyhero"><div class="pyhh">${ring(Math.round(done/9*100),64)}<div style="flex:1;min-width:220px"><h3 style="margin:0">The 9-Pillar Strategy Pyramid</h3><p class="sm ink2" style="margin:4px 0 0">Nine steps, each resting on the one before it: purpose first, then strategy, then execution. Each step shows where it lives in Polaris One and whether it is done.</p><p class="sm" style="margin:6px 0 0"><b>${done} of 9 steps complete</b></p></div>${cur>=0?`<button type="button" class="btn p" data-act="pyrgo" data-id="${st[cur].id}">${ic('target',15)} Next step: ${st[cur].name}</button>`:''}</div>
+   <div class="pyramid" role="group" aria-label="Pillars">${bars}</div><div class="pylg">${legend}</div></div>
+   <div class="callout mt">${ic('info')}<div><b>Where does Objective fit?</b> It is not one of the nine pillars, so it sits inside step 7, Targets &amp; Initiatives. Goal is the target, Objective is the measurable result you commit to in a period, and Activities or Projects are the initiatives that deliver it. KPIs (step 8) then measure the Objective.</div></div>
+   <div class="pylist mt">${cards}</div>
+   <p class="sm mut mt">Work from top to bottom, and come back up when something changes: a new vision or a new value means the steps below deserve a second look.</p>`};
+PAGEHELP['plan/pyramid']='The 9-Pillar Strategy Pyramid as a guide you can follow: Mission, Values and Vision give purpose; Strategic Intent, Drivers and Enablers give strategy; Targets & Initiatives, KPIs and the Strategy Map give execution. Steps 2, 4 and 6 you write here; the others are counted from your goals, life areas, KPIs and activities. Objective belongs in step 7.';
+ACT.pyrgo=el=>{const t=document.getElementById('pyr_'+el.dataset.id);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})};
+ACT.pyrsave=async el=>{const k=el.dataset.k,t=document.getElementById('pyr_ta_'+k),pyr=Object.assign({},prefs().pyr||{});pyr[k]=String((t&&t.value)||'').trim();await setPrefs({pyr});toast('Saved');renderView()};
+ACT.pyrnew=el=>openForm(el.dataset.k,null,el.dataset.t?{type:el.dataset.t}:{});
+(function(){const css=document.createElement('style');css.textContent=
+ '.pyhh{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.pyramid{display:flex;flex-direction:column;align-items:center;gap:4px;margin:16px 0 8px}'
+ +'.pyb{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:7px 12px;cursor:pointer;color:inherit;font:inherit;text-align:left;min-width:0;max-width:100%}'
+ +'.pyb.ph0,.pyd.ph0{background:rgba(52,199,89,.22)}.pyb.ph1,.pyd.ph1{background:rgba(240,98,146,.22)}.pyb.ph2,.pyd.ph2{background:rgba(0,188,212,.22)}'
+ +'.pyb.cur{outline:2px solid var(--brand)}.pyb.done .pyn{background:var(--brand);color:#fff}'
+ +'.pyn{flex:0 0 22px;height:22px;border-radius:50%;background:var(--card,#fff);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}'
+ +'.pyt{display:flex;flex-direction:column;min-width:0}.pyt b,.pyt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pyt small{opacity:.75;font-size:11px}'
+ +'.pylg{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12px}.pyl{display:inline-flex;align-items:center;gap:6px}.pyd{width:12px;height:12px;border-radius:3px;display:inline-block}'
+ +'.pylist{display:flex;flex-direction:column;gap:12px}.pys{border-left:4px solid var(--line)}.pys.ph0{border-left-color:rgb(52,199,89)}.pys.ph1{border-left-color:rgb(240,98,146)}.pys.ph2{border-left-color:rgb(0,188,212)}.pys.cur{box-shadow:0 0 0 2px var(--brand)}'
+ +'.pyhd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pyhm{flex:1;min-width:160px}.pyhm h3{margin:0}.pyno{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700}'
+ +'.pychain{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-top:10px}.pyc{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-width:96px}.pyc small{font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.7}.pyc b{font-size:20px}.pyc.obj{border-color:var(--brand);background:var(--brandsoft,transparent)}.pyar{align-self:center;opacity:.6}'
+ +'html[data-theme="dark"] .pyc.obj{background:transparent}';
+ document.head.appendChild(css)})();
+(function(){const g=navP('plan');if(g&&!g.subs.some(s=>s[0]==='pyramid'))g.subs.unshift(['pyramid','Strategy pyramid'])})();
+(function(){const p=MENU_PRESETS&&MENU_PRESETS.school;if(!p)return;const k=p.keys;p.keys=()=>k().concat(['plan/pyramid'])})();
+
 /* ---------- navigation: the idea comes first in the Guide ---------- */
 (function(){const g=navP('guide');if(g&&!g.subs.some(s=>s[0]==='vega'))g.subs.unshift(['vega',APP_NAME])})();
 (function(){const p=MENU_PRESETS&&MENU_PRESETS.school;if(!p)return;const k=p.keys;p.keys=()=>k().concat(['guide/vega'])})();
@@ -27908,6 +27985,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:159,date:'2026-12-14',groups:[{t:'New',items:[['Strategy pyramid (Plan)','The 9-pillar strategy pyramid is now a step-by-step page under Plan: Mission, Values, Vision, Strategic Intent, Drivers, Enablers, Targets & Initiatives, KPIs and the Strategy Map. Objective sits in step 7. Progress is counted from your own goals, life areas, KPIs and activities.']]}]});
 RELEASE_NOTES.unshift({rev:158,date:'2026-12-14',groups:[{t:'Fix', items:[['Top bar no longer hidden by the window buttons','When installed as a desktop app, the bell and EN/ID language switch are no longer covered by the minimize, maximize and close buttons.']]}]});
 RELEASE_NOTES.unshift({rev:157,date:'2026-12-14',groups:[{t:'Language',items:[['Polaris One idea page now bilingual','Guide → The Polaris One idea (Vega · Tempus · Life): the intro, the three maps, the daily-thread check and its Today\'s thread card on Home now show in Bahasa Indonesia when ID is selected.']]}]});
 RELEASE_NOTES.unshift({rev:156,date:'2026-12-14',groups:[{t:'Language',items:[['Modules overview now bilingual','Guide → The 25 modules: the \"What it covers\" column for all 66 rows (the original list plus every extra tab added since) now shows in Bahasa Indonesia when ID is selected.']]}]});
@@ -29685,6 +29763,18 @@ i18nAdd({
  'Self-development':'Pengembangan Diri'
 });
 /* ===VEGA_FIX2_END=== */
+
+/* ===PYR_SPLICE_START=== */
+(function(o){for(var k in o){if(!(k in I18N_ID))I18N_ID[k]=o[k]}})({"Purpose": "Tujuan", "Strategy": "Strategi", "Execution": "Eksekusi", "Strategy pyramid": "Piramida strategi", "Why we exist": "Mengapa kita ada", "What matters to us": "Apa yang penting bagi kita", "What do we want to be": "Ingin menjadi apa kita", "How we will get there": "Bagaimana kita akan sampai di sana", "What we focus on": "Apa yang kita fokuskan", "What frameworks, skills, people we need": "Framework, skill, dan orang yang kita butuhkan", "What we need to achieve": "Apa yang perlu kita capai", "What performance indicators we need to measure": "Indikator kinerja apa yang perlu kita ukur", "How we test and communicate the strategy": "Bagaimana kita menguji dan mengomunikasikan strategi", "Write one sentence on why you exist and who you serve. Everything below it hangs from this.": "Tulis satu kalimat tentang mengapa Anda ada dan siapa yang Anda layani. Semua tahap di bawahnya bergantung pada ini.", "List 3 to 5 values you will not trade away, one per line. They are the rules for every choice that follows.": "Daftarkan 3 sampai 5 nilai yang tidak akan Anda tukar, satu per baris. Ini menjadi aturan untuk setiap pilihan berikutnya.", "Describe who you want to be in 3 to 5 years, as a picture you can see. Add it as a Vision in Goals.": "Gambarkan Anda ingin menjadi siapa dalam 3 sampai 5 tahun, sebagai gambaran yang bisa dilihat. Tambahkan sebagai Vision di Goals.", "Choose how you will get there: two or three big moves, in plain words.": "Pilih bagaimana Anda akan sampai di sana: dua atau tiga langkah besar, dalam kata-kata sederhana.", "Pick the 3 to 5 life areas that carry the strategy. Your time and energy go here first.": "Pilih 3 sampai 5 life area yang membawa strategi ini. Waktu dan energi Anda mengalir ke sini lebih dulu.", "Name the frameworks, skills and people you need, and the gaps you must close first.": "Sebutkan framework, skill dan orang yang Anda butuhkan, serta celah yang harus ditutup lebih dulu.", "Turn the strategy into targets: a Goal for the outcome, an Objective for the measurable result you commit to in a period, and Activities or Projects as the initiatives that deliver it.": "Ubah strategi menjadi target: sebuah Goal untuk hasil akhir, sebuah Objective untuk hasil terukur yang Anda tetapkan dalam satu periode, dan Activity atau Project sebagai initiative yang mewujudkannya.", "Give each goal and objective a KPI, so you can see it move and know when it is done.": "Beri tiap goal dan objective sebuah KPI, supaya Anda bisa melihatnya bergerak dan tahu kapan selesai.", "Check that every thread is connected from vision to daily action, and review it on a rhythm. This is how you test and communicate the plan.": "Periksa bahwa setiap benang tersambung dari vision sampai daily action, dan tinjau secara berkala. Begini Anda menguji dan mengomunikasikan rencana.", "Written": "Sudah ditulis", "Not written yet": "Belum ditulis", "No life areas yet": "Belum ada life area", "No goals yet": "Belum ada goal", "No KPI yet": "Belum ada KPI", "Not enough data yet": "Belum cukup data", "Complete": "Selesai", "Started": "Sudah dimulai", "Not started": "Belum dimulai", "You are here": "Anda di sini", "Write a mission": "Tulis mission", "Write a vision": "Tulis vision", "Open Goals": "Buka Goals", "Open Planning": "Buka Planning", "Open Life Areas": "Buka Life Areas", "Open Skills": "Buka Skills", "Open Competencies": "Buka Competencies", "Open Frameworks": "Buka Frameworks", "New goal": "Goal baru", "New objective": "Objective baru", "New activity": "Activity baru", "Open Projects": "Buka Projects", "Open KPIs": "Buka KPIs", "Open the map": "Buka peta", "Open Reviews": "Buka Reviews", "Save": "Simpan", "Your answer": "Jawaban Anda", "For example: Integrity\nFamily first\nSafety\nContinuous learning": "Contoh: Integritas\nKeluarga yang utama\nKeselamatan\nBelajar terus-menerus", "For example: Certify three PMA parts a year, build my name as a reliable design engineer, and keep weekends for family.": "Contoh: Sertifikasi tiga part PMA per tahun, membangun nama sebagai design engineer yang andal, dan menyisakan akhir pekan untuk keluarga.", "For example: Part 21 certification process; stress analysis skill; a mentor in design assurance; GD&T refresher.": "Contoh: proses sertifikasi Part 21; skill analisis tegangan; mentor di design assurance; penyegaran GD&T.", "Target": "Target", "Objective sits here": "Objective ada di sini", "Initiatives": "Initiative", "Goals": "Goal", "Objectives": "Objective", "Projects": "Project", "Open activities linked to a goal": "Activity terbuka yang tertaut ke goal", "The 9-Pillar Strategy Pyramid": "Piramida Strategi 9 Pilar", "Nine steps, each resting on the one before it: purpose first, then strategy, then execution. Each step shows where it lives in Polaris One and whether it is done.": "Sembilan tahap, masing-masing bertumpu pada tahap sebelumnya: tujuan dulu, lalu strategi, lalu eksekusi. Tiap tahap menunjukkan di mana letaknya di Polaris One dan apakah sudah selesai.", "Where does Objective fit?": "Di mana posisi Objective?", "It is not one of the nine pillars, so it sits inside step 7, Targets & Initiatives. Goal is the target, Objective is the measurable result you commit to in a period, and Activities or Projects are the initiatives that deliver it. KPIs (step 8) then measure the Objective.": "Objective bukan salah satu dari sembilan pilar, jadi ditempatkan di dalam tahap 7, Targets & Initiatives. Goal adalah targetnya, Objective adalah hasil terukur yang Anda tetapkan dalam satu periode, dan Activity atau Project adalah initiative yang mewujudkannya. KPI (tahap 8) lalu mengukur Objective.", "Work from top to bottom, and come back up when something changes: a new vision or a new value means the steps below deserve a second look.": "Kerjakan dari atas ke bawah, dan kembali ke atas saat ada yang berubah: vision atau nilai baru berarti tahap-tahap di bawahnya perlu ditinjau lagi.", "Pillars": "Pilar", "The 9-Pillar Strategy Pyramid as a guide you can follow: Mission, Values and Vision give purpose; Strategic Intent, Drivers and Enablers give strategy; Targets & Initiatives, KPIs and the Strategy Map give execution. Steps 2, 4 and 6 you write here; the others are counted from your goals, life areas, KPIs and activities. Objective belongs in step 7.": "Piramida Strategi 9 Pilar sebagai panduan yang bisa diikuti: Mission, Values dan Vision memberi tujuan; Strategic Intent, Drivers dan Enablers memberi strategi; Targets & Initiatives, KPIs dan Strategy Map memberi eksekusi. Tahap 2, 4 dan 6 Anda tulis di sini; sisanya dihitung dari goal, life area, KPI dan activity Anda. Objective ada di tahap 7."});
+I18N_RE.push([/^(\d+) written$/,(m,n)=>n+' ditulis']);
+I18N_RE.push([/^(\d+) life areas?$/,(m,n)=>n+' life area']);
+I18N_RE.push([/^(\d+) competency records?$/,(m,n)=>n+' catatan kompetensi']);
+I18N_RE.push([/^(\d+) of (\d+) goals have a KPI$/,(m,a,b)=>a+' dari '+b+' goal punya KPI']);
+I18N_RE.push([/^(\d+)% of threads connected$/,(m,n)=>n+'% benang tersambung']);
+I18N_RE.push([/^(\d+) of 9 steps complete$/,(m,n)=>n+' dari 9 tahap selesai']);
+I18N_RE.push([/^Next step: (.+)$/,(m,s)=>'Tahap berikutnya: '+s]);
+/* ===PYR_SPLICE_END=== */
+
 
 i18nAdd({'— choose —':'— pilih —','Choose a file':'Pilih file','Search…':'Cari…','No results':'Tidak ada hasil','Required':'Wajib diisi'});document.documentElement.lang=S.lang==='id'?'id':'en';i18nStart();
 /* agent file: project items (Rev 147). Updates an existing Project (matched by code or name; a leading code like "PRJ-0004 · " is ignored) or creates one. Nothing is deleted. */
