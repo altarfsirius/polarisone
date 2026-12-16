@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='160',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='161',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -20089,6 +20089,128 @@ ACT.pyrnew=el=>openForm(el.dataset.k,null,el.dataset.t?{type:el.dataset.t}:{});
 (function(){const g=navP('plan');if(g&&!g.subs.some(s=>s[0]==='pyramid'))g.subs.unshift(['pyramid','Strategy pyramid'])})();
 (function(){const p=MENU_PRESETS&&MENU_PRESETS.school;if(!p)return;const k=p.keys;p.keys=()=>k().concat(['plan/pyramid'])})();
 
+/* ---------- Healthcare → Fasting dashboard (r161) ----------
+   Stored in health_records (section "fasting"), so it is owner-only like the rest of Healthcare and needs no new table or column.
+   kind "Fast":    title = the type, rec_date = start day, value = target hours, notes = JSON {s:start ISO, e:end ISO, t:target, n:note}
+   kind "Reading": title "Fasting reading", rec_date = day,  notes = JSON {a:time ISO, g:glucose mg/dL, k:ketone mmol/L, n:note} */
+const FS_TYPES=[['16-hour fast (16:8)',16],['18-hour fast (18:6)',18],['20-hour fast (20:4)',20],['24-hour fast',24],['36-hour fast',36],['48-hour fast',48],['72-hour fast',72],['Custom length',0]];
+const FS_MS=[[8,'The fed state is over and insulin starts to fall'],[12,'The body leans more on stored fat'],[16,'Ketones may begin to rise'],[24,'One full day: stored glycogen is low'],[36,'A long fast: keep up water and salt, and listen to your body'],[48,'Two days: talk to a doctor before fasts of this length'],[72,'Three days: the longest length offered here, with medical guidance']];
+HC_SECTIONS.push({id:'fasting',label:'Fasting',icon:'⏱️',kinds:['Fast','Reading'],unit:0,intro:'Time your fasts and note your own glucose and ketone readings.',tips:[]});
+(function(){const n=navP('health');if(n&&!n.subs.some(s=>s[0]==='fasting')){const i=n.subs.findIndex(s=>s[0]==='lifestyle');n.subs.splice(i<0?n.subs.length:i+1,0,['fasting','Fasting'])}})();
+const fsP=r=>{try{return JSON.parse(r.notes||'{}')||{}}catch(e){return {}}};
+function fsFasts(){return (D().health_records||[]).filter(r=>r.section==='fasting'&&r.kind==='Fast').map(r=>{const o=fsP(r);return {id:r.id,title:r.title,s:o.s?new Date(o.s):null,e:o.e?new Date(o.e):null,t:Number(r.value)||Number(o.t)||0,n:o.n||''}}).filter(f=>f.s&&!isNaN(f.s)).sort((a,b)=>b.s-a.s)}
+function fsReads(){return (D().health_records||[]).filter(r=>r.section==='fasting'&&r.kind==='Reading').map(r=>{const o=fsP(r);return {id:r.id,at:o.a?new Date(o.a):null,g:o.g==null||o.g===''?null:Number(o.g),k:o.k==null||o.k===''?null:Number(o.k),n:o.n||''}}).filter(x=>x.at&&!isNaN(x.at)).sort((a,b)=>b.at-a.at)}
+const fsH=f=>Math.max(0,((f.e||new Date())-f.s)/36e5);
+const fsLocal=d=>ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const fsHMS=ms=>{ms=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(ms/3600))+':'+pad(Math.floor(ms%3600/60))+':'+pad(ms%60)};
+const fsDur=h=>{const m=Math.round(Math.max(0,h)*60);return Math.floor(m/60)+'h'+(m%60?' '+pad(m%60)+'m':'')};
+const fsHm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const fsTitle=t=>{const k=FS_TYPES.find(x=>x[1]===+t&&x[1]);return k?k[0]:(+t)+'-hour fast'};
+function fsMsHtml(h,running){const nx=FS_MS.find(m=>h<m[0]);
+  return FS_MS.map(m=>{const done=running&&h>=m[0],next=running&&nx&&nx[0]===m[0];
+   return `<li class="fsm ${done?'done':''} ${next?'next':''}"><span class="fsmh">${done?ic('check',13):''}<b>${m[0]}h</b></span><span class="fsmt">${m[1]}</span>${next?`<span class="badge b-blue">Next in ${fsDur(m[0]-h)}</span>`:done?`<span class="badge b-green">Reached</span>`:''}</li>`}).join('')}
+const FS_R=70,FS_C=2*Math.PI*FS_R;
+VIEWS['health/fasting']=()=>{
+  if(S.missingTables&&S.missingTables.includes('health_records'))return missingCard('Healthcare');
+  const fasts=fsFasts(),reads=fsReads(),act=fasts.find(f=>!f.e),now=new Date(),hide=false;
+  const lastG=reads.find(x=>x.g!=null),lastK=reads.find(x=>x.k!=null);
+  const fin=fasts.filter(f=>f.e||(act&&f.id===act.id&&fsH(f)>=f.t));
+  const reached=fin.filter(f=>fsH(f)>=f.t-0.001).length,goal=fin.length?Math.round(reached/fin.length*100):null;
+  const total=fasts.reduce((s,f)=>s+fsH(f),0),longest=fasts.reduce((m,f)=>Math.max(m,fsH(f)),0);
+  const ks=reads.filter(x=>x.k!=null),avgK=ks.length?ks.reduce((s,x)=>s+x.k,0)/ks.length:null;
+  const hrs=act?fsH(act):0,pct=act&&act.t?Math.min(1,hrs/act.t):0,over=act&&hrs>=act.t;
+  /* current fast */
+  const cur=act?`<div class="fsring"><svg viewBox="0 0 170 170" width="190" height="190" aria-hidden="true"><circle cx="85" cy="85" r="${FS_R}" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="fs_arc" cx="85" cy="85" r="${FS_R}" fill="none" stroke="${over?'var(--brand)':'#E5654F'}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${FS_C.toFixed(1)}" stroke-dashoffset="${(FS_C*(1-pct)).toFixed(1)}" transform="rotate(-90 85 85)"/></svg><div class="fsc"><small>Elapsed time</small><b id="fs_time" data-s="${act.s.getTime()}" data-t="${act.t}">${fsHMS(now-act.s)}</b><small id="fs_of">of ${act.t} hours</small></div></div>
+     <p class="sm ink2 fscen" id="fs_left">${over?'Goal reached':'Time left: '+fsDur(act.t-hrs)}</p>
+     <div class="row fscen" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn p" data-act="fsend" data-id="${act.id}">${ic('check',15)} End fast</button><button type="button" class="btn" data-act="fsgo">${ic('plus',15)} Add reading</button></div>`
+   :`<p class="sm ink2" style="margin:0 0 8px">No fast is running. Choose a length and start the clock, or add a fast you already finished.</p>
+     <div class="fgrid fsform"><div class="fld"><label for="fs_type">Type</label><select class="in" id="fs_type" onchange="document.getElementById('fs_custom').hidden=this.value!=='0'">${FS_TYPES.map(t=>`<option value="${t[1]}" ${t[1]===16?'selected':''}>${t[0]}</option>`).join('')}</select></div>
+      <div class="fld" id="fs_custom" hidden><label for="fs_hours">Length (hours)</label><input class="in" id="fs_hours" type="number" min="1" max="168" step="0.5" value="16"></div>
+      <div class="fld"><label for="fs_start">Start</label><input class="in" id="fs_start" type="datetime-local" value="${fsLocal(now)}"></div></div>
+     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn p" data-act="fsstart">${ic('play',15)} Start fast</button><button type="button" class="btn" data-act="fsedit">${ic('plus',15)} Add a past fast</button></div>`;
+  const ms=`<div class="card"><div class="ch"><h3>Timeline</h3></div><ul class="fsml" id="fs_ms">${fsMsHtml(hrs,!!act)}</ul><p class="xs mut" style="margin:8px 0 0">A rough, commonly cited timeline. It differs from person to person and this app does not measure it. Your own readings below are the real data.</p></div>`;
+  /* weekly */
+  const wk=S.fsw||0,z=addD(todayS(),wk*7),a=addD(z,-6),days=[0,1,2,3,4,5,6].map(i=>addD(a,i)),by={};
+  fasts.forEach(f=>{const k=ymd(f.s);by[k]=(by[k]||0)+fsH(f)});
+  const top=Math.max(6,Math.ceil(Math.max(24,...days.map(d=>by[d]||0))/6)*6),ticks=[top,top*2/3,top/3,0];
+  const bars=days.map(d=>{const v=by[d]||0,isRun=!!act&&ymd(act.s)===d;return `<div class="fsc7"><div class="fsbw"><div class="fsbar ${isRun?'run':''}" style="height:${(v/top*100).toFixed(1)}%">${v>0?`<span>${Math.round(v)}h</span>`:''}</div></div><small>${pd(d).toLocaleDateString('en-US',{weekday:'short'})}</small><small>${pd(d).getDate()}</small></div>`}).join('');
+  const week=`<div class="card"><div class="ch"><h3>Weekly progress</h3><span class="sp"></span><span class="sm mut">${fmtS(a)} – ${fmtS(z)}</span><button type="button" class="btn s" data-act="fsweek" data-d="-1" aria-label="Previous week">‹</button><button type="button" class="btn s" data-act="fsweek" data-d="1" aria-label="Next week" ${wk>=0?'disabled':''}>›</button></div>
+    <p class="xs mut" style="margin:0 0 6px">Hours of the fasts that started on each day.</p>
+    <div class="fschart"><div class="fsy">${ticks.map(t=>`<small>${Math.round(t)}h</small>`).join('')}</div><div class="fsbars">${bars}</div></div></div>`;
+  const stat=(l,v,s)=>`<div class="stat"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const info=`<div class="g g4 mt">${stat('Started',act?esc(fmtD(ymd(act.s))):'—',act?fsHm(act.s):'No fast running')}${stat('Fast type',act?esc(act.title):'—',act?'':'—')}${stat('Glucose',lastG?lastG.g+' mg/dL':'—',lastG?esc(fmtD(ymd(lastG.at)))+' · '+fsHm(lastG.at):'No reading yet')}${stat('Ketone',lastK?lastK.k+' mmol/L':'—',lastK?esc(fmtD(ymd(lastK.at)))+' · '+fsHm(lastK.at):'No reading yet')}</div>`;
+  const tot=`<div class="g g4 mt">${stat('Total fast time',Math.round(total)+'h','All fasts')}${stat('Average ketone',avgK==null?'—':avgK.toFixed(1)+' mmol/L',ks.length?ks.length+(ks.length===1?' reading':' readings'):'No reading yet')}${stat('Goal achievement',goal==null?'—':goal+'%','Fasts that reached their target')}${stat('Longest fast',longest?Math.round(longest)+'h':'—',longest?(longest/24).toFixed(1)+' days':'—')}</div>`;
+  /* readings */
+  const rd=`<div class="card mt" id="fs_reading"><div class="ch"><h3>Add a reading</h3></div><div class="fgrid fsform"><div class="fld"><label for="fs_rd_at">Time</label><input class="in" id="fs_rd_at" type="datetime-local" value="${fsLocal(now)}"></div><div class="fld"><label for="fs_rd_g">Glucose (mg/dL)</label><input class="in" id="fs_rd_g" type="number" min="20" max="600" step="1" inputmode="numeric"></div><div class="fld"><label for="fs_rd_k">Ketone (mmol/L)</label><input class="in" id="fs_rd_k" type="number" min="0" max="10" step="0.1" inputmode="decimal"></div><div class="fld wide"><label for="fs_rd_n">Note (optional)</label><input class="in" id="fs_rd_n" maxlength="200"></div></div><div class="row" style="margin-top:10px"><button type="button" class="btn p" data-act="fsrsave">${ic('check',15)} Save reading</button></div><p class="xs mut" style="margin:8px 0 0">Enter what your meter shows. The app does not say whether a number is normal; ask your doctor what is right for you.</p></div>`;
+  /* history */
+  const fl=fasts.length?fasts.slice(0,30).map(f=>{const h=fsH(f),run=!f.e;return `<div class="fshr"><div class="fshm"><b>${esc(f.title)}</b><span class="sm mut">${esc(fmtD(ymd(f.s)))} · ${fsHm(f.s)}${f.e?' → '+esc(fmtD(ymd(f.e)))+' · '+fsHm(f.e):''}</span></div><span class="sm">${fsDur(h)} / ${f.t}h</span>${run?`<span class="badge b-amber">Running</span>`:h>=f.t-0.001?`<span class="badge b-green">Target reached</span>`:`<span class="badge">Ended early</span>`}<button type="button" class="btn s" data-act="fsedit" data-id="${f.id}">${ic('edit',13)} Edit</button></div>`}).join(''):'<p class="sm mut">No fasts yet.</p>';
+  const rl=reads.length?reads.slice(0,30).map(x=>`<div class="fshr"><div class="fshm"><b>${esc(fmtD(ymd(x.at)))} · ${fsHm(x.at)}</b><span class="sm mut">${x.n?esc(x.n):''}</span></div><span class="sm">${x.g!=null?x.g+' mg/dL':'—'}</span><span class="sm">${x.k!=null?x.k+' mmol/L':'—'}</span><button type="button" class="btn s" data-act="fsredit" data-id="${x.id}">${ic('edit',13)} Edit</button></div>`).join(''):'<p class="sm mut">No readings yet.</p>';
+  const hist=`<div class="g g2 mt"><div class="card"><div class="ch"><h3>Fasts</h3></div>${fl}</div><div class="card"><div class="ch"><h3>Readings</h3></div>${rl}</div></div>`;
+  const warn=`<div class="callout" role="note">${ic('alert')}<div><b>Fasting is not right for everyone.</b> Be careful or ask your doctor first if you are pregnant or breastfeeding, have diabetes or another condition, take medicines, are under 18, or have had an eating disorder. Talk to a doctor before any fast longer than 24 hours. Stop and get medical help if you feel faint, confused or very unwell. This page records your own times and readings; it does not diagnose or advise.</div></div>`;
+  setTimeout(()=>{if(document.getElementById('fs_time')&&!window._fsT)window._fsT=setInterval(fsTick,1000)},0);
+  return `${hcBanner()}${warn}
+   <div class="fsgrid mt"><div class="card fscur"><div class="ch"><h3>Current fast</h3><span class="sp"></span>${act?`<span class="badge b-amber">You are fasting</span>`:''}</div>${cur}</div>${ms}</div>
+   ${info}${week.replace('<div class="card">','<div class="card mt">')}${tot}${rd}${hist}${hcPrivacy()}`};
+let _fsLastMin=-1;
+function fsTick(){const el=document.getElementById('fs_time');if(!el){clearInterval(window._fsT);window._fsT=null;_fsLastMin=-1;return}
+  const s=+el.dataset.s,t=+el.dataset.t,ms=Date.now()-s,h=ms/36e5;el.textContent=fsHMS(ms);
+  const arc=document.getElementById('fs_arc');if(arc){arc.setAttribute('stroke-dashoffset',(FS_C*(1-Math.min(1,t?h/t:0))).toFixed(1));arc.setAttribute('stroke',h>=t?'var(--brand)':'#E5654F')}
+  const m=Math.floor(ms/6e4);if(m!==_fsLastMin){_fsLastMin=m;const l=document.getElementById('fs_left');if(l)l.textContent=h>=t?'Goal reached':'Time left: '+fsDur(t-h);const u=document.getElementById('fs_ms');if(u)u.innerHTML=fsMsHtml(h,true)}}
+const fsVal=id=>{const e=document.getElementById(id);return e?e.value:''};
+async function fsSaveFast(id,s,e,t,n){const o={s:s.toISOString(),t,n:n||''};if(e)o.e=e.toISOString();
+  return saveRow('health_records',{section:'fasting',kind:'Fast',title:fsTitle(t),rec_date:ymd(s),value:t,unit:'hours',provenance:HC_PROV[0],notes:JSON.stringify(o)},id||undefined)}
+ACT.fsgo=()=>{const e=document.getElementById('fs_reading');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})};
+ACT.fsweek=el=>{S.fsw=Math.min(0,(S.fsw||0)+(+el.dataset.d));renderView()};
+ACT.fsstart=async el=>{
+  const t=+fsVal('fs_type')||+fsVal('fs_hours'),s=new Date(fsVal('fs_start'));
+  if(!(t>=1&&t<=168)){toast('Enter a length between 1 and 168 hours.',1);return}
+  if(isNaN(s)){toast('Choose the start time.',1);return}
+  if(s-new Date()>5*6e4){toast('The start time cannot be in the future.',1);return}
+  el.disabled=true;try{const r=await fsSaveFast(null,s,null,t,'');if(!r)throw new Error('Your account is not allowed to save this, or it is waiting for approval.');toast('Fast started');renderView()}catch(x){el.disabled=false;toast('Not saved: '+((x&&x.message)||x),1)}};
+ACT.fsend=el=>{const f=fsFasts().find(x=>x.id===el.dataset.id);if(!f)return;
+  openModal('End fast',`<div class="fld"><label for="fs_e_at">End time</label><input class="in" id="fs_e_at" type="datetime-local" value="${fsLocal(new Date())}" style="width:100%"></div><div class="fld" style="margin-top:10px"><label for="fs_e_n">Note (optional)</label><input class="in" id="fs_e_n" maxlength="200" style="width:100%" value="${esc(f.n)}"></div><p class="xs mut" style="margin-top:8px">${esc(HC_NOTE)}</p>`,`<span class="sp"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="fsendok" data-id="${f.id}">End fast</button>`)};
+ACT.fsendok=async el=>{const f=fsFasts().find(x=>x.id===el.dataset.id),e=new Date(fsVal('fs_e_at'));
+  if(!f||isNaN(e)){toast('Choose the end time.',1);return}
+  if(e<=f.s){toast('The end must be after the start.',1);return}
+  if(e-new Date()>5*6e4){toast('The end time cannot be in the future.',1);return}
+  el.disabled=true;try{const r=await fsSaveFast(f.id,f.s,e,f.t,fsVal('fs_e_n').trim());if(!r)throw new Error('Your account is not allowed to save this, or it is waiting for approval.');finishModal();toast('Fast saved');renderView()}catch(x){el.disabled=false;toast('Not saved: '+((x&&x.message)||x),1)}};
+ACT.fsedit=el=>{const id=el.dataset.id||'',f=id?fsFasts().find(x=>x.id===id):null,now=new Date();
+  openModal(f?'Edit fast':'Add a past fast',`<div class="fgrid fsform"><div class="fld"><label for="fs_f_s">Start</label><input class="in" id="fs_f_s" type="datetime-local" value="${fsLocal(f?f.s:new Date(now-16*36e5))}" style="width:100%"></div><div class="fld"><label for="fs_f_e">End (leave empty if it is still running)</label><input class="in" id="fs_f_e" type="datetime-local" value="${f&&f.e?fsLocal(f.e):(f?'':fsLocal(now))}" style="width:100%"></div><div class="fld"><label for="fs_f_t">Target length (hours)</label><input class="in" id="fs_f_t" type="number" min="1" max="168" step="0.5" value="${f?f.t:16}" style="width:100%"></div><div class="fld wide"><label for="fs_f_n">Note (optional)</label><input class="in" id="fs_f_n" maxlength="200" value="${f?esc(f.n):''}" style="width:100%"></div></div>`,`${f?`<button class="btn d" data-act="fsdel" data-id="${f.id}">Delete</button>`:''}<span class="sp"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="fssave" data-id="${id}">Save</button>`)};
+ACT.fssave=async el=>{const s=new Date(fsVal('fs_f_s')),eV=fsVal('fs_f_e'),e=eV?new Date(eV):null,t=+fsVal('fs_f_t');
+  if(isNaN(s)){toast('Choose the start time.',1);return}
+  if(e&&(isNaN(e)||e<=s)){toast('The end must be after the start.',1);return}
+  if(!(t>=1&&t<=168)){toast('Enter a length between 1 and 168 hours.',1);return}
+  if(!e&&fsFasts().some(x=>!x.e&&x.id!==el.dataset.id)){toast('Another fast is still running. End it first.',1);return}
+  el.disabled=true;try{const r=await fsSaveFast(el.dataset.id||null,s,e,t,fsVal('fs_f_n').trim());if(!r)throw new Error('Your account is not allowed to save this, or it is waiting for approval.');finishModal();toast('Fast saved');renderView()}catch(x){el.disabled=false;toast('Not saved: '+((x&&x.message)||x),1)}};
+ACT.fsdel=async el=>{if(!confirm('Delete this record? This cannot be undone.'))return;try{await removeRow('health_records',el.dataset.id);finishModal();toast('Record deleted');renderView()}catch(x){toast('Not deleted yet: '+((x&&x.message)||x),1)}};
+async function fsSaveRead(id,at,g,k,n){const o={a:at.toISOString(),g,k,n:n||''};
+  return saveRow('health_records',{section:'fasting',kind:'Reading',title:'Fasting reading',rec_date:ymd(at),value:null,unit:null,provenance:HC_PROV[0],notes:JSON.stringify(o)},id||undefined)}
+function fsReadCheck(){const at=new Date(fsVal('fs_rd_at')),gs=fsVal('fs_rd_g'),ks=fsVal('fs_rd_k'),g=gs===''?null:+gs,k=ks===''?null:+ks;
+  if(isNaN(at)){toast('Choose the time of the reading.',1);return null}
+  if(g==null&&k==null){toast('Enter a glucose or a ketone value.',1);return null}
+  if(g!=null&&!(g>=20&&g<=600)){toast('Glucose must be between 20 and 600 mg/dL.',1);return null}
+  if(k!=null&&!(k>=0&&k<=10)){toast('Ketone must be between 0 and 10 mmol/L.',1);return null}
+  if(at-new Date()>5*6e4){toast('The time cannot be in the future.',1);return null}
+  return {at,g,k,n:fsVal('fs_rd_n').trim()}}
+ACT.fsrsave=async el=>{const v=fsReadCheck();if(!v)return;el.disabled=true;
+  try{const r=await fsSaveRead(null,v.at,v.g,v.k,v.n);if(!r)throw new Error('Your account is not allowed to save this, or it is waiting for approval.');toast('Reading saved');renderView()}catch(x){el.disabled=false;toast('Not saved: '+((x&&x.message)||x),1)}};
+ACT.fsredit=el=>{const x=fsReads().find(r=>r.id===el.dataset.id);if(!x)return;
+  openModal('Edit reading',`<div class="fgrid fsform"><div class="fld"><label for="fs_rd_at">Time</label><input class="in" id="fs_rd_at" type="datetime-local" value="${fsLocal(x.at)}" style="width:100%"></div><div class="fld"><label for="fs_rd_g">Glucose (mg/dL)</label><input class="in" id="fs_rd_g" type="number" min="20" max="600" step="1" value="${x.g==null?'':x.g}" style="width:100%"></div><div class="fld"><label for="fs_rd_k">Ketone (mmol/L)</label><input class="in" id="fs_rd_k" type="number" min="0" max="10" step="0.1" value="${x.k==null?'':x.k}" style="width:100%"></div><div class="fld wide"><label for="fs_rd_n">Note (optional)</label><input class="in" id="fs_rd_n" maxlength="200" value="${esc(x.n)}" style="width:100%"></div></div>`,`<button class="btn d" data-act="fsdel" data-id="${x.id}">Delete</button><span class="sp"></span><button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="fsrupd" data-id="${x.id}">Save</button>`)};
+ACT.fsrupd=async el=>{const v=fsReadCheck();if(!v)return;el.disabled=true;
+  try{const r=await fsSaveRead(el.dataset.id,v.at,v.g,v.k,v.n);if(!r)throw new Error('Your account is not allowed to save this, or it is waiting for approval.');finishModal();toast('Reading saved');renderView()}catch(x){el.disabled=false;toast('Not saved: '+((x&&x.message)||x),1)}};
+PAGEHELP['health/fasting']='Start the clock when you begin a fast and end it when you stop. The ring shows the time against your target, the timeline lists rough, commonly cited milestones, and you can note your own glucose and ketone readings. Everything stays private to your account. This is a record, not medical advice.';
+(function(){const css=document.createElement('style');css.textContent=
+ '.fsgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}@media(max-width:820px){.fsgrid{grid-template-columns:minmax(0,1fr)}}'
+ +'.fsring{position:relative;width:190px;height:190px;margin:6px auto 0}.fsc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.fsc small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}.fsc b{font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:.01em}'
+ +'.fscen{text-align:center;margin:8px 0;justify-content:center}.fsform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.fsform .wide{grid-column:1/-1}'
+ +'.fsml{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.fsm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:13px}.fsm.done{background:var(--brandsoft)}.fsm.next{border-color:var(--brand)}'
+ +'.fsmh{display:inline-flex;align-items:center;gap:4px;min-width:42px;color:var(--brand)}.fsmt{flex:1;min-width:140px}'
+ +'.fschart{display:flex;gap:8px;align-items:stretch;height:200px}.fsy{display:flex;flex-direction:column;justify-content:space-between;padding-bottom:36px;font-size:10px;opacity:.65;text-align:right;min-width:30px}'
+ +'.fsbars{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.fsc7{display:flex;flex-direction:column;align-items:center;min-width:0}.fsc7 small{font-size:10px;opacity:.75}.fsbw{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}'
+ +'.fsbar{width:70%;max-width:44px;min-height:0;background:var(--brand);opacity:.8;border-radius:5px 5px 0 0;position:relative}.fsbar.run{background:#E5654F;opacity:1}.fsbar span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap}'
+ +'.fshr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.fshr:first-of-type{border-top:0}.fshm{flex:1;min-width:150px;display:flex;flex-direction:column}';
+ document.head.appendChild(css)})();
+
 /* ---------- navigation: the idea comes first in the Guide ---------- */
 (function(){const g=navP('guide');if(g&&!g.subs.some(s=>s[0]==='vega'))g.subs.unshift(['vega',APP_NAME])})();
 (function(){const p=MENU_PRESETS&&MENU_PRESETS.school;if(!p)return;const k=p.keys;p.keys=()=>k().concat(['guide/vega'])})();
@@ -27985,6 +28107,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:161,date:'2026-12-16',groups:[{t:'New',items:[['Fasting dashboard (Healthcare)','A new Fasting tab: a live timer ring for the fast you are on, a rough timeline, your latest glucose and ketone, weekly progress, totals and the longest fast. Add or end a fast, add past fasts and note your own readings. It stays private to your account, like the rest of Healthcare, and needs no database change.']]}]});
 RELEASE_NOTES.unshift({rev:160,date:'2026-12-15',groups:[{t:'Fix',items:[['Window buttons match the top bar','In the desktop app the minimize, maximize and close box is now white like the top bar, and its three buttons show in black.']]}]});
 RELEASE_NOTES.unshift({rev:159,date:'2026-12-14',groups:[{t:'New',items:[['Strategy pyramid (Plan)','The 9-pillar strategy pyramid is now a step-by-step page under Plan: Mission, Values, Vision, Strategic Intent, Drivers, Enablers, Targets & Initiatives, KPIs and the Strategy Map. Objective sits in step 7. Progress is counted from your own goals, life areas, KPIs and activities.']]}]});
 RELEASE_NOTES.unshift({rev:158,date:'2026-12-14',groups:[{t:'Fix', items:[['Top bar no longer hidden by the window buttons','When installed as a desktop app, the bell and EN/ID language switch are no longer covered by the minimize, maximize and close buttons.']]}]});
@@ -29780,6 +29903,17 @@ I18N_RE.push([/^(\d+)% of threads connected$/,(m,n)=>n+'% benang tersambung']);
 I18N_RE.push([/^(\d+) of 9 steps complete$/,(m,n)=>n+' dari 9 tahap selesai']);
 I18N_RE.push([/^Next step: (.+)$/,(m,s)=>'Tahap berikutnya: '+s]);
 /* ===PYR_SPLICE_END=== */
+
+/* ===FS_SPLICE_START=== */
+(function(o){for(var k in o){if(!(k in I18N_ID))I18N_ID[k]=o[k]}})({"Current fast": "Puasa saat ini", "You are fasting": "Anda sedang berpuasa", "Elapsed time": "Waktu berjalan", "End fast": "Akhiri puasa", "Add reading": "Tambah bacaan", "Start fast": "Mulai puasa", "Add a past fast": "Tambah puasa yang sudah lewat", "Goal reached": "Target tercapai", "No fast is running. Choose a length and start the clock, or add a fast you already finished.": "Tidak ada puasa yang berjalan. Pilih lamanya lalu mulai jam, atau tambahkan puasa yang sudah Anda selesaikan.", "Type": "Jenis", "Length (hours)": "Lama (jam)", "Start": "Mulai", "Custom length": "Lama sendiri", "Timeline": "Lini masa", "The fed state is over and insulin starts to fall": "Masa setelah makan sudah lewat dan insulin mulai turun", "The body leans more on stored fat": "Tubuh lebih banyak memakai cadangan lemak", "Ketones may begin to rise": "Keton mungkin mulai naik", "One full day: stored glycogen is low": "Satu hari penuh: cadangan glikogen menipis", "A long fast: keep up water and salt, and listen to your body": "Puasa panjang: cukupi air dan garam, dan dengarkan tubuh Anda", "Two days: talk to a doctor before fasts of this length": "Dua hari: bicarakan dengan dokter sebelum puasa selama ini", "Three days: the longest length offered here, with medical guidance": "Tiga hari: lama maksimal yang ditawarkan di sini, dengan arahan medis", "Reached": "Tercapai", "A rough, commonly cited timeline. It differs from person to person and this app does not measure it. Your own readings below are the real data.": "Garis waktu kasar yang umum dikutip. Berbeda pada tiap orang dan tidak diukur oleh aplikasi ini. Bacaan Anda sendiri di bawah adalah data yang sebenarnya.", "Started": "Dimulai", "No fast running": "Tidak ada puasa berjalan", "Fast type": "Jenis puasa", "Glucose": "Glukosa", "Ketone": "Keton", "No reading yet": "Belum ada bacaan", "Weekly progress": "Progres mingguan", "Hours of the fasts that started on each day.": "Jam dari puasa yang dimulai pada tiap hari.", "Mon": "Sen", "Tue": "Sel", "Wed": "Rab", "Thu": "Kam", "Fri": "Jum", "Sat": "Sab", "Sun": "Min", "Previous week": "Minggu sebelumnya", "Next week": "Minggu berikutnya", "Total fast time": "Total waktu puasa", "All fasts": "Semua puasa", "Average ketone": "Rata-rata keton", "Goal achievement": "Pencapaian target", "Fasts that reached their target": "Puasa yang mencapai targetnya", "Longest fast": "Puasa terlama", "Add a reading": "Tambah bacaan", "Time": "Waktu", "Glucose (mg/dL)": "Glukosa (mg/dL)", "Ketone (mmol/L)": "Keton (mmol/L)", "Note (optional)": "Catatan (opsional)", "Save reading": "Simpan bacaan", "Enter what your meter shows. The app does not say whether a number is normal; ask your doctor what is right for you.": "Masukkan apa yang ditunjukkan alat ukur Anda. Aplikasi tidak menilai apakah angkanya normal; tanyakan ke dokter apa yang tepat untuk Anda.", "Fasts": "Puasa", "Readings": "Bacaan", "No fasts yet.": "Belum ada puasa.", "No readings yet.": "Belum ada bacaan.", "Running": "Berjalan", "Target reached": "Target tercapai", "Ended early": "Berhenti lebih awal", "Fasting is not right for everyone.": "Puasa tidak cocok untuk semua orang.", "Be careful or ask your doctor first if you are pregnant or breastfeeding, have diabetes or another condition, take medicines, are under 18, or have had an eating disorder. Talk to a doctor before any fast longer than 24 hours. Stop and get medical help if you feel faint, confused or very unwell. This page records your own times and readings; it does not diagnose or advise.": "Berhati-hatilah atau tanyakan dokter lebih dulu jika Anda hamil atau menyusui, punya diabetes atau kondisi lain, minum obat, berusia di bawah 18 tahun, atau pernah mengalami gangguan makan. Bicarakan dengan dokter sebelum puasa lebih dari 24 jam. Berhenti dan cari bantuan medis jika Anda merasa lemas, bingung, atau sangat tidak enak badan. Halaman ini hanya mencatat waktu dan bacaan Anda sendiri; tidak mendiagnosis dan tidak memberi saran.", "Edit fast": "Ubah puasa", "Edit reading": "Ubah bacaan", "End time": "Waktu berakhir", "End (leave empty if it is still running)": "Berakhir (kosongkan jika masih berjalan)", "Target length (hours)": "Lama target (jam)", "Fast started": "Puasa dimulai", "Fast saved": "Puasa disimpan", "Reading saved": "Bacaan disimpan", "Record deleted": "Catatan dihapus", "Enter a length between 1 and 168 hours.": "Masukkan lama antara 1 dan 168 jam.", "Choose the start time.": "Pilih waktu mulai.", "The start time cannot be in the future.": "Waktu mulai tidak boleh di masa depan.", "Choose the end time.": "Pilih waktu berakhir.", "The end must be after the start.": "Akhir harus setelah awal.", "The end time cannot be in the future.": "Waktu berakhir tidak boleh di masa depan.", "Another fast is still running. End it first.": "Masih ada puasa lain yang berjalan. Akhiri dulu.", "Choose the time of the reading.": "Pilih waktu bacaan.", "Enter a glucose or a ketone value.": "Masukkan nilai glukosa atau keton.", "Glucose must be between 20 and 600 mg/dL.": "Glukosa harus antara 20 dan 600 mg/dL.", "Ketone must be between 0 and 10 mmol/L.": "Keton harus antara 0 dan 10 mmol/L.", "The time cannot be in the future.": "Waktu tidak boleh di masa depan.", "Start the clock when you begin a fast and end it when you stop. The ring shows the time against your target, the timeline lists rough, commonly cited milestones, and you can note your own glucose and ketone readings. Everything stays private to your account. This is a record, not medical advice.": "Mulai jam saat Anda memulai puasa dan akhiri saat berhenti. Cincin menunjukkan waktu terhadap target Anda, lini waktu memuat tonggak kasar yang umum dikutip, dan Anda bisa mencatat bacaan glukosa dan keton Anda sendiri. Semuanya privat di akun Anda. Ini adalah catatan, bukan saran medis.", "Time your fasts and note your own glucose and ketone readings.": "Catat waktu puasa dan bacaan glukosa serta keton Anda sendiri.", "Fasting reading": "Bacaan puasa"});
+I18N_RE.push([/^of ([\d.]+) hours$/,(m,n)=>'dari '+n+' jam']);
+I18N_RE.push([/^Time left: (.+)$/,(m,x)=>'Sisa waktu: '+x]);
+I18N_RE.push([/^Next in (.+)$/,(m,x)=>'Berikutnya dalam '+x]);
+I18N_RE.push([/^([\d.]+)-hour fast(?: \((\d+:\d+)\))?$/,(m,h,r)=>'Puasa '+h+' jam'+(r?' ('+r+')':'')]);
+I18N_RE.push([/^(\d+) readings?$/,(m,n)=>n+' bacaan']);
+I18N_RE.push([/^([\d.]+) days$/,(m,n)=>n+' hari']);
+/* ===FS_SPLICE_END=== */
+
 
 
 i18nAdd({'— choose —':'— pilih —','Choose a file':'Pilih file','Search…':'Cari…','No results':'Tidak ada hasil','Required':'Wajib diisi'});document.documentElement.lang=S.lang==='id'?'id':'en';i18nStart();
