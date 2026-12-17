@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='161',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='162',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -894,12 +894,14 @@ MOD.meetings={t:'meetings',one:'Meeting',many:'Meetings',main:'title',sort:['mee
   F('status','Status','select','Planned, Held or Cancelled.',{opts:'meetStatus',def:'Planned'}),
   F('location','Location / link','text','Room name or video-call link.',{wide:1}),
   F('project_id','Project','ref','Optional project this meeting is about.',{ref:'projects'}),
+  F('portfolio_id','Life area','ref','Which life area this meeting belongs to (Work, Family, Ibadah…). Left empty, it follows the project.',{ref:'portfolios'}),
   F('attendees','Attendees','textarea','Names of participants, one per line or separated by commas.',{wide:1,rows:2}),
   F('agenda','Agenda','textarea','Topics to cover. Prepare it before the meeting.',{wide:1}),
   F('minutes','Minutes','textarea','What was discussed. Key facts, numbers and positions.',{wide:1,rows:5}),
   F('decisions','Decisions','textarea','What was decided and by whom.',{wide:1}),
   F('next_meeting_date','Next meeting','date','Date of the follow-up meeting, if any.')
- ],cols:['meeting_date','title','type','start_time','location','status'],filters:['status','type']};
+ ],cols:['meeting_date','title','portfolio_id','type','start_time','location','status'],filters:['status','type','portfolio_id'],
+ before:(d,old)=>{if(!d.portfolio_id&&d.project_id){const pr=byId('projects',d.project_id);if(pr&&pr.portfolio_id)d.portfolio_id=pr.portfolio_id}}};
 
 MOD.meeting_actions={t:'meeting_actions',one:'Action Item',many:'Action Items',main:'action',sort:['due_date','asc'],
  lab:r=>r.action,
@@ -23323,6 +23325,11 @@ AUTO_TASKS.push({id:'hcm',need:'health_records',on:()=>!!S.profile&&(D().health_
     const patch={};['kind','status','provenance','relation','unit'].forEach(k=>{if(HC_OLD[r[k]])patch[k]=HC_OLD[r[k]]});
     try{const row=await DB.update('health_records',r.id,patch);const i=D().health_records.findIndex(x=>x.id===r.id);if(i>=0)D().health_records[i]=row;n++}catch(e){warn('health record update',e)}}return n},
   txt:n=>n+' health record'+(n>1?'s':'')+' translated to English'});
+/* r162: meetings that already have a Project but no Life area take the project's life area (only when the column exists in the database) */
+(function(){const need=()=>(D().meetings||[]).filter(r=>!r.portfolio_id&&r.project_id&&(byId('projects',r.project_id)||{}).portfolio_id);
+AUTO_TASKS.push({id:'mtarea',need:'meetings',on:()=>!!S.profile&&(D().meetings||[]).some(r=>'portfolio_id' in r)&&need().length>0,
+  run:async()=>{let n=0;for(const r of need().slice(0,120)){try{const row=await DB.update('meetings',r.id,{portfolio_id:byId('projects',r.project_id).portfolio_id});const i=D().meetings.findIndex(x=>x.id===r.id);if(i>=0)D().meetings[i]=row;n++}catch(e){warn('meeting life area',e)}}return n},
+  txt:n=>n+' meeting'+(n>1?'s':'')+' got the life area of their project'})})();
 
 /* ---- r14: 99_zzzzzzzzzzzzzzzzz_backup.js ---- */
 /* Cloud backup: your data as one JSON file in your own private Storage folder, weekly when you switch it on.
@@ -23441,6 +23448,7 @@ MOD.daily_actions.fields.push(
   F('ai_email_subject','Email subject (Notion AI)','text','',{ro:1,sql:'text',wide:1}),
   F('ai_email_body','Email draft (Notion AI)','textarea','',{ro:1,rows:8,sql:'text',wide:1}));
 COL_NEWER.daily_actions=(COL_NEWER.daily_actions||[]).concat(['email_to','ai_email_subject','ai_email_body']);
+COL_NEWER.meetings=(COL_NEWER.meetings||[]).concat(['portfolio_id']);  /* r162: Life area on a meeting; schema.sql adds the column, the app keeps working until it is run */
 /* r59: the Notion AI columns of Meeting Notes come back into the meeting, read only (Summary, Next Action, Recommendation Action) */
 MOD.meetings.fields.push(
   F('_mt','Written by Notion AI','heading','These three texts are written in Notion by Notion AI after the meeting. They appear here after the next sync and cannot be edited here.'),
@@ -23692,7 +23700,7 @@ NG_T.forEach(t=>{const have=k=>MOD[t].fields.some(f=>f.k===k);
   if(!have('notion_page_id'))MOD[t].fields.push(F('notion_page_id','Notion page','hidden','',{sql:'text'}));
   if(!have('notion_synced_at'))MOD[t].fields.push(F('notion_synced_at','Notion synced at','hidden','',{sql:'text'}))});
 /* names that differ from the Polaris label (your Notion Meeting Notes). An entry here is the only name tried for that field. */
-const NG_NAME={meetings:{title:'Meeting name',meeting_date:'Meeting Date',type:'Category',project_id:'Project Detail',attendees:'Attendees (text)',next_meeting_date:'Next meeting date',mt_summary:'Summary',mt_next_action:'Next Action',mt_recommendation:'Recommendation Action',__id:'Meeting ID'}};
+const NG_NAME={meetings:{portfolio_id:'Domain',title:'Meeting name',meeting_date:'Meeting Date',type:'Category',project_id:'Project Detail',attendees:'Attendees (text)',next_meeting_date:'Next meeting date',mt_summary:'Summary',mt_next_action:'Next Action',mt_recommendation:'Recommendation Action',__id:'Meeting ID'}};
 const NG_SKIP=new Set(['heading','secret','file','dynref','hidden']);
 const NG_OK={text:['title','rich_text'],textarea:['rich_text','title'],time:['rich_text'],color:['rich_text'],number:['number'],range:['number'],select:['select','status','multi_select','rich_text'],nsel:['select','status','multi_select','rich_text'],date:['date'],check:['checkbox'],url:['url','rich_text'],ref:['relation']};
 const ngN=x=>String(x||'').toLowerCase().replace(/[\s_\-()]/g,'');
@@ -28107,6 +28115,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:162,date:'2026-12-17',groups:[{t:'New',items:[['Life area on a meeting','The meeting form has a new Life area field that lists all your life areas. It follows the project when you leave it empty, shows as a column and a filter in the Meetings list, and goes to the Notion Meetings database as Domain (relation to Life Areas). The Life Areas page is where you see it. schema.sql adds the column; until it is run, the app keeps working without it.'],['Meeting form in Indonesian','Labels and help texts of the New meeting form follow the chosen language.']]}]});
 RELEASE_NOTES.unshift({rev:161,date:'2026-12-16',groups:[{t:'New',items:[['Fasting dashboard (Healthcare)','A new Fasting tab: a live timer ring for the fast you are on, a rough timeline, your latest glucose and ketone, weekly progress, totals and the longest fast. Add or end a fast, add past fasts and note your own readings. It stays private to your account, like the rest of Healthcare, and needs no database change.']]}]});
 RELEASE_NOTES.unshift({rev:160,date:'2026-12-15',groups:[{t:'Fix',items:[['Window buttons match the top bar','In the desktop app the minimize, maximize and close box is now white like the top bar, and its three buttons show in black.']]}]});
 RELEASE_NOTES.unshift({rev:159,date:'2026-12-14',groups:[{t:'New',items:[['Strategy pyramid (Plan)','The 9-pillar strategy pyramid is now a step-by-step page under Plan: Mission, Values, Vision, Strategic Intent, Drivers, Enablers, Targets & Initiatives, KPIs and the Strategy Map. Objective sits in step 7. Progress is counted from your own goals, life areas, KPIs and activities.']]}]});
@@ -29913,6 +29922,10 @@ I18N_RE.push([/^([\d.]+)-hour fast(?: \((\d+:\d+)\))?$/,(m,h,r)=>'Puasa '+h+' ja
 I18N_RE.push([/^(\d+) readings?$/,(m,n)=>n+' bacaan']);
 I18N_RE.push([/^([\d.]+) days$/,(m,n)=>n+' hari']);
 /* ===FS_SPLICE_END=== */
+/* ===MT_SPLICE_START=== */
+i18nAdd({"New meeting": "Rapat baru", "Start time": "Jam mulai", "End time": "Jam selesai", "Location / link": "Lokasi / tautan", "Held": "Sudah berlangsung", "Coordination": "Koordinasi", "Next meeting": "Rapat berikutnya", "Note": "Catatan", "Next meeting: newest first": "Rapat berikutnya: terbaru dulu", "Next meeting: oldest first": "Rapat berikutnya: terlama dulu", "— none —": "— tidak ada —", "＋ Add a new item…": "＋ Tambah pilihan baru…", "e.g. \"PMA design review\" or \"Weekly team sync\".": "mis. \"Review desain PMA\" atau \"Sinkronisasi tim mingguan\".", "Day of the meeting.": "Hari pelaksanaan rapat.", "When it starts.": "Kapan rapat dimulai.", "When it ends.": "Kapan rapat selesai.", "Kind of meeting.": "Jenis rapat.", "Planned, Held or Cancelled.": "Direncanakan, Sudah berlangsung, atau Dibatalkan.", "Room name or video-call link.": "Nama ruangan atau tautan video call.", "Optional project this meeting is about.": "Project terkait rapat ini (opsional).", "Which life area this meeting belongs to (Work, Family, Ibadah…). Left empty, it follows the project.": "Life area tempat rapat ini berada (Work, Family, Ibadah…). Jika dikosongkan, mengikuti life area dari project.", "Names of participants, one per line or separated by commas.": "Nama peserta, satu per baris atau dipisah koma.", "Topics to cover. Prepare it before the meeting.": "Topik yang dibahas. Siapkan sebelum rapat.", "What was discussed. Key facts, numbers and positions.": "Yang dibahas: fakta, angka, dan sikap utama.", "What was decided and by whom.": "Yang diputuskan dan oleh siapa.", "Date of the follow-up meeting, if any.": "Tanggal rapat lanjutan, jika ada.", "Written by Notion AI": "Ditulis oleh Notion AI", "These three texts are written in Notion by Notion AI after the meeting. They appear here after the next sync and cannot be edited here.": "Tiga teks ini ditulis di Notion oleh Notion AI setelah rapat. Muncul di sini setelah sinkronisasi berikutnya dan tidak bisa diubah di sini.", "Summary (Notion AI)": "Ringkasan (Notion AI)", "Next action (Notion AI)": "Next action (Notion AI)", "Tick to send this record to your Notion database. What you change in Notion comes back.": "Centang untuk mengirim catatan ini ke database Notion Anda. Perubahan Anda di Notion akan kembali ke sini.", "Your note. When this record is linked to Notion, the note is also written on its Notion page, in a toggle called “Polaris One note”, and the rest of the Notion page is shown below. Without Notion it is an ordinary note.": "Catatan Anda. Jika record ini terhubung ke Notion, catatan juga ditulis di halaman Notion-nya, dalam toggle bernama “Polaris One note”, dan isi halaman Notion lainnya ditampilkan di bawah. Tanpa Notion, ini hanya catatan biasa.", "Paste a screenshot here with Ctrl+V": "Tempel screenshot di sini dengan Ctrl+V"});
+/* ===MT_SPLICE_END=== */
+
 
 
 
