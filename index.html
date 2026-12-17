@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='162',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='163',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -23735,6 +23735,9 @@ const ngStatMap=t=>Object.assign({},NG_STAT,ngCfg(t).statusMap||{});
 const ngPrioMap=t=>Object.assign({},NG_PRIO,ngCfg(t).prioMap||{});
 const ngDomProp=t=>{const m=(ngCfg(t).maps||{}).portfolio_id;return m&&m.prop||''};
 const ngDomOpts=t=>(((ngCfg(t).opts||{})[ngDomProp(t)])||[]).map(o=>o.name);
+/* r163: in Notion, Domain can be a relation to the Life Areas database. Then each Life area is linked through its own Notion page, no pairing list is needed. */
+const ngDomRel=t=>{const p=ngDomProp(t),sc=ngCfg(t).schema||{};return !!p&&sc[p]==='relation'};
+const ngPgN=x=>String(x||'').replace(/-/g,'').toLowerCase();
 function ngAreaRows(t){const opts=ngDomOpts(t),am=ngCfg(t).areaMap||{},pf=(D().portfolios||[]),dup={};
   pf.forEach(p=>{dup[ngN(p.name)]=(dup[ngN(p.name)]||0)+1});
   return pf.map(p=>{const cur=am[p.id];let st='Unmapped',domain='',why='No counterpart in Notion: choose one or leave it out.';
@@ -23756,6 +23759,7 @@ function ngAreaCheck(t,row){
     ac=p;if(++hops>50)return {ok:false,code:'cycle',why:'parent chain too deep'}}
   if(!ac)return {ok:false,code:'nolifearea',why:'no Life Area'};
   const pf=byId('portfolios',ac.portfolio_id);if(!pf)return {ok:false,code:'noarea',why:'the Life Area no longer exists'};
+  if(ngDomRel(t)){if(!pf.notion_page_id)return {ok:false,code:'needsarea',why:'the Life Area “'+pf.name+'” is not in Notion yet: sync Life areas first (Connections → Notion → Life areas)'};return {ok:true,area:pf,rel:true}}
   const x=(ngCfg(t).areaMap||{})[pf.id];
   if(!x||!x.domain)return {ok:false,code:'needsmap',why:'needs mapping: Life Area “'+pf.name+'” has no Notion Domain pairing'};
   if(!x.approved)return {ok:false,code:'needsmap',why:'needs mapping: the pairing “'+pf.name+'” → “'+x.domain+'” is not approved yet'};
@@ -23777,21 +23781,23 @@ const ngTitleOf=(t,r)=>r[MOD[t].main]||r.id;
 function ngMapX(t,c,sc){const m=[],list=ngFields(t).slice();
   if(t==='daily_actions'&&!list.some(f=>f.k==='portfolio_id'))list.push({k:'portfolio_id',l:'Life area',t:'ref'});
   list.forEach(f=>{const x=(c.maps||{})[f.k];if(!x||!x.prop||!sc[x.prop])return;const ty=sc[x.prop],isArea=f.k==='portfolio_id',isAi=/^ai_/.test(f.k),der=f.k==='progress'&&ngDerT(ty);
-    const ok=isArea?['select','status','rich_text']:isAi?['rich_text','title','select','multi_select','status','number','url','formula']:f.k==='progress'?['number','formula','rollup']:(NG_OK[f.t]||[]);
+    const ok=isArea?['select','status','rich_text','relation']:isAi?['rich_text','title','select','multi_select','status','number','url','formula']:f.k==='progress'?['number','formula','rollup']:(NG_OK[f.t]||[]);
     if(!ok.includes(ty)&&!(f.k===MOD[t].main&&ty==='title'))return;
     if(ngProt(x.prop)&&!der)return;
     let dir=x.dir==='in'||x.dir==='out'?x.dir:'both';if(isAi||der)dir='in';if(isArea&&t==='daily_actions')dir='out';
     m.push({f:isArea?Object.assign({},f,{t:'area'}):f,p:x.prop,ty,dir,der})});
   return m}
 /* the first suggestion of a mapping from the names of the Notion columns (only when none is saved yet) */
-function ngSuggestX(t,sc){const maps={},taken=new Set(),ok=k=>k==='area'?['select','status','rich_text']:NKIND_OK[k]||[];
+function ngSuggestX(t,sc){const maps={},taken=new Set(),ok=k=>k==='area'?['select','status','rich_text','relation']:NKIND_OK[k]||[];
   NFIELDS[t].forEach(([f,l,k,only])=>{const cands=Object.keys(sc).filter(n=>(f==='progress'?['number','formula','rollup']:ok(k)).includes(sc[n])&&(!ngProt(n)||(f==='progress'&&ngDerT(sc[n]))));
     let pick=cands.find(n=>NHINT[f]&&NHINT[f].test(n)&&!taken.has(n));
     if(!pick&&(f==='name'||f==='title'))pick=Object.keys(sc).find(n=>sc[n]==='title');
     if(!pick)return;if(sc[pick]!=='date')taken.add(pick);
     maps[f]={prop:pick,dir:ngDerT(sc[pick])&&f==='progress'?'in':(only||NDEF_DIR[f]||'out')}});
   return maps}
-function ngAreaOut(t,m,row,why){const nm=ngAreaToDomain(t,row);
+function ngAreaOut(t,m,row,why){
+  if(m.ty==='relation'){const ck=ngAreaCheck(t,row);if(!ck.ok||!ck.area.notion_page_id){why.push('Life area of “'+ngTitleOf(t,row)+'” is not linked in Notion: the Domain is left as it is');return null}return {relation:[{id:ck.area.notion_page_id}]}}
+  const nm=ngAreaToDomain(t,row);
   if(!nm){why.push('Life area of “'+ngTitleOf(t,row)+'” is not paired with a Domain: the Domain is left empty');return null}
   if(m.ty==='rich_text')return {rich_text:[{type:'text',text:{content:nm}}]};
   const hit=((ngCfg(t).opts||{})[m.p]||[]).find(x=>ngN(x.name)===ngN(nm));return hit?{[m.ty]:{name:hit.name}}:null}   /* never creates an option */
@@ -23819,6 +23825,10 @@ function ngRead(pr,m,ctx){const v=pr[m.p];if(!v)return undefined;const ty=v.type
   return undefined}
 const NOX={};
 function ngReadX(t,m,v,ctx){const ty=v.type,f=m.f,k=f.k,rev=ctx.rev,ttl=ctx.title;
+  if(f.t==='area'&&ty==='relation'){const ids=(v.relation||[]).map(x=>ngPgN(x.id));if(!ids.length)return undefined;
+    const hits=(D().portfolios||[]).filter(p=>p.notion_page_id&&ids.includes(ngPgN(p.notion_page_id)));
+    if(!hits.length){if(rev)rev.push('“'+ttl+'”: the Domain in Notion is not a Life area that Polaris One knows yet (sync Life areas first), so it is left as it is');return undefined}
+    const cur=ctx.row&&ctx.row.portfolio_id;return hits.some(p=>p.id===cur)?cur:hits[0].id}
   if(f.t==='area'){const nm=ty==='rich_text'?ngTxt(v.rich_text):((v[ty]||{}).name||'');if(!nm)return undefined;
     const r=ngDomainToArea(t,nm,ctx.row&&ctx.row.portfolio_id);if(r.id)return r.id;if(rev)rev.push('“'+ttl+'”: '+r.why);return undefined}
   if(k==='progress'&&(ty==='formula'||ty==='rollup')){const o=v[ty]||{};return ngProgIn(t,o.type==='number'?o.number:null,rev,ttl)}
@@ -23964,7 +23974,7 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
   catch(e){N.err=e.message||String(e)}
   N.busy='';cdRefresh()}
 /* ===== r57 · screens of Activities and Daily Actions on this engine ===== */
-const NG_KINDS=(t,f,k)=>k==='area'?['select','status','rich_text']:f==='progress'?['number','formula','rollup']:(NKIND_OK[k]||[]);
+const NG_KINDS=(t,f,k)=>k==='area'?['select','status','rich_text','relation']:f==='progress'?['number','formula','rollup']:(NKIND_OK[k]||[]);
 function ngMapBodyX(t){const c=ngCfg(t),sc=c.schema,maps=c.maps||{};
   if(!sc)return '<p class="sm mut">Check the database first. The mapping appears after it.</p>';
   const props=Object.keys(sc);
@@ -23990,7 +24000,11 @@ function ngValuesBody(t){const c=ngCfg(t),sc=c.schema,mp=c.maps||{};
   if(!sc)return warn('Check the database first (Connect &amp; check).');
   const dp=ngDomProp(t),dom=ngDomOpts(t),sp=t==='daily_actions'?'':(mp.status||{}).prop,pp=t==='daily_actions'?'':(mp.priority||{}).prop,opt=prop=>(((c.opts||{})[prop])||[]).map(o=>o.name);
   const rows=ngAreaRows(t),tone={Exact:'blue',Proposed:'amber',Approved:'green',Unmapped:'slate',Ambiguous:'red'};
-  const area=dp?`<div class="cd-box" style="overflow-x:auto"><b>Life area = Domain</b><p class="sm ink2" style="margin:4px 0 8px">Each Life area is paired with one option of the Notion column “${esc(dp)}”. Only <b>approved</b> pairings are used. Nothing is guessed: an unpaired Life area is not sent, and a Domain from Notion that cannot be traced to one Life area is listed for review, not applied. Polaris One never creates or renames a Life area or a Notion option.</p>
+  const relBox=()=>{const pf=(D().portfolios||[]);const n=pf.filter(p=>p.notion_page_id).length;
+    return `<div class="cd-box" style="overflow-x:auto"><b>Life area = Domain (relation)</b><p class="sm ink2" style="margin:4px 0 8px">“${esc(dp)}” is a relation to your Life Areas database in Notion, so each Life area is linked through its own Notion page. No pairing is needed. An Activity or Daily Action takes the Life area of its Activity (or its parent); a Domain you set in Notion comes back to Polaris One. ${n} of ${pf.length} Life areas are in Notion.</p>
+   <table class="tbl" style="min-width:420px"><thead><tr><th scope="col">Life area</th><th scope="col">State</th></tr></thead><tbody>${pf.map(p=>`<tr><th scope="row" style="text-align:left;font-weight:600">${esc(p.icon||'')} ${esc(p.name)}</th><td>${p.notion_page_id?badge('Linked','green'):badge('Not in Notion yet','amber')}</td></tr>`).join('')}</tbody></table>
+   ${n<pf.length?`<p class="sm mut" style="margin-top:8px">Life areas that are not in Notion yet are sent when you run the sync for Life areas. Until then, items in them are listed as not sent.</p>`:''}</div>`};
+  const area=dp&&ngDomRel(t)?relBox():dp?`<div class="cd-box" style="overflow-x:auto"><b>Life area = Domain</b><p class="sm ink2" style="margin:4px 0 8px">Each Life area is paired with one option of the Notion column “${esc(dp)}”. Only <b>approved</b> pairings are used. Nothing is guessed: an unpaired Life area is not sent, and a Domain from Notion that cannot be traced to one Life area is listed for review, not applied. Polaris One never creates or renames a Life area or a Notion option.</p>
    <table class="tbl" style="min-width:560px"><thead><tr><th scope="col">Life area</th><th scope="col">Domain in Notion</th><th scope="col">State</th><th scope="col"><span class="sr">Action</span></th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${esc(r.p.icon||'')} ${esc(r.p.name)}<div class="xs mut" style="font-weight:400">${esc(r.why)}</div></th>
      <td><label class="sr" for="nga_${t}_${r.p.id}">Domain for ${esc(r.p.name)}</label><select class="in" id="nga_${t}_${r.p.id}" data-change="ngarea" data-t="${t}" data-id="${r.p.id}"><option value="">— none —</option>${dom.map(d=>`<option ${r.domain===d?'selected':''}>${esc(d)}</option>`).join('')}</select></td>
      <td>${badge(r.st,tone[r.st])}</td>
@@ -28115,6 +28129,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:163,date:'2026-12-17',groups:[{t:'Fixed',items:[['Notion: Domain as a relation to Life Areas','When the Domain column of your Activity Plan or Daily Actions database is a relation to the Life Areas database, Activities and Daily Actions now link to the right Life area page, and a Domain you set in Notion comes back. No pairing list is needed. Life areas must be in Notion first (sync Life areas). Run Connect & check again once so the app sees that Domain is a relation.']]}]});
 RELEASE_NOTES.unshift({rev:162,date:'2026-12-17',groups:[{t:'New',items:[['Life area on a meeting','The meeting form has a new Life area field that lists all your life areas. It follows the project when you leave it empty, shows as a column and a filter in the Meetings list, and goes to the Notion Meetings database as Domain (relation to Life Areas). The Life Areas page is where you see it. schema.sql adds the column; until it is run, the app keeps working without it.'],['Meeting form in Indonesian','Labels and help texts of the New meeting form follow the chosen language.']]}]});
 RELEASE_NOTES.unshift({rev:161,date:'2026-12-16',groups:[{t:'New',items:[['Fasting dashboard (Healthcare)','A new Fasting tab: a live timer ring for the fast you are on, a rough timeline, your latest glucose and ketone, weekly progress, totals and the longest fast. Add or end a fast, add past fasts and note your own readings. It stays private to your account, like the rest of Healthcare, and needs no database change.']]}]});
 RELEASE_NOTES.unshift({rev:160,date:'2026-12-15',groups:[{t:'Fix',items:[['Window buttons match the top bar','In the desktop app the minimize, maximize and close box is now white like the top bar, and its three buttons show in black.']]}]});
@@ -29925,6 +29940,12 @@ I18N_RE.push([/^([\d.]+) days$/,(m,n)=>n+' hari']);
 /* ===MT_SPLICE_START=== */
 i18nAdd({"New meeting": "Rapat baru", "Start time": "Jam mulai", "End time": "Jam selesai", "Location / link": "Lokasi / tautan", "Held": "Sudah berlangsung", "Coordination": "Koordinasi", "Next meeting": "Rapat berikutnya", "Note": "Catatan", "Next meeting: newest first": "Rapat berikutnya: terbaru dulu", "Next meeting: oldest first": "Rapat berikutnya: terlama dulu", "— none —": "— tidak ada —", "＋ Add a new item…": "＋ Tambah pilihan baru…", "e.g. \"PMA design review\" or \"Weekly team sync\".": "mis. \"Review desain PMA\" atau \"Sinkronisasi tim mingguan\".", "Day of the meeting.": "Hari pelaksanaan rapat.", "When it starts.": "Kapan rapat dimulai.", "When it ends.": "Kapan rapat selesai.", "Kind of meeting.": "Jenis rapat.", "Planned, Held or Cancelled.": "Direncanakan, Sudah berlangsung, atau Dibatalkan.", "Room name or video-call link.": "Nama ruangan atau tautan video call.", "Optional project this meeting is about.": "Project terkait rapat ini (opsional).", "Which life area this meeting belongs to (Work, Family, Ibadah…). Left empty, it follows the project.": "Life area tempat rapat ini berada (Work, Family, Ibadah…). Jika dikosongkan, mengikuti life area dari project.", "Names of participants, one per line or separated by commas.": "Nama peserta, satu per baris atau dipisah koma.", "Topics to cover. Prepare it before the meeting.": "Topik yang dibahas. Siapkan sebelum rapat.", "What was discussed. Key facts, numbers and positions.": "Yang dibahas: fakta, angka, dan sikap utama.", "What was decided and by whom.": "Yang diputuskan dan oleh siapa.", "Date of the follow-up meeting, if any.": "Tanggal rapat lanjutan, jika ada.", "Written by Notion AI": "Ditulis oleh Notion AI", "These three texts are written in Notion by Notion AI after the meeting. They appear here after the next sync and cannot be edited here.": "Tiga teks ini ditulis di Notion oleh Notion AI setelah rapat. Muncul di sini setelah sinkronisasi berikutnya dan tidak bisa diubah di sini.", "Summary (Notion AI)": "Ringkasan (Notion AI)", "Next action (Notion AI)": "Next action (Notion AI)", "Tick to send this record to your Notion database. What you change in Notion comes back.": "Centang untuk mengirim catatan ini ke database Notion Anda. Perubahan Anda di Notion akan kembali ke sini.", "Your note. When this record is linked to Notion, the note is also written on its Notion page, in a toggle called “Polaris One note”, and the rest of the Notion page is shown below. Without Notion it is an ordinary note.": "Catatan Anda. Jika record ini terhubung ke Notion, catatan juga ditulis di halaman Notion-nya, dalam toggle bernama “Polaris One note”, dan isi halaman Notion lainnya ditampilkan di bawah. Tanpa Notion, ini hanya catatan biasa.", "Paste a screenshot here with Ctrl+V": "Tempel screenshot di sini dengan Ctrl+V"});
 /* ===MT_SPLICE_END=== */
+/* ===NGREL_SPLICE_START=== */
+i18nAdd({'Life area = Domain (relation)':'Life area = Domain (relation)','Linked':'Terhubung','Not in Notion yet':'Belum ada di Notion','Life area':'Life area','State':'Status',
+'Life areas that are not in Notion yet are sent when you run the sync for Life areas. Until then, items in them are listed as not sent.':'Life area yang belum ada di Notion dikirim saat Anda menjalankan sinkronisasi Life areas. Sampai saat itu, item di dalamnya tercatat sebagai belum terkirim.'});
+I18N_RE.push([/^“(.+)” is a relation to your Life Areas database in Notion, so each Life area is linked through its own Notion page\. No pairing is needed\. An Activity or Daily Action takes the Life area of its Activity \(or its parent\); a Domain you set in Notion comes back to Polaris One\. (\d+) of (\d+) Life areas are in Notion\.$/,(m,a,b,c)=>'“'+a+'” adalah relasi ke database Life Areas di Notion, jadi setiap Life area ditautkan lewat halaman Notion-nya sendiri. Tidak perlu daftar pasangan. Activity atau Daily Action memakai Life area dari Activity-nya (atau induknya); Domain yang Anda isi di Notion akan kembali ke Polaris One. '+b+' dari '+c+' Life area sudah ada di Notion.']);
+/* ===NGREL_SPLICE_END=== */
+
 
 
 
