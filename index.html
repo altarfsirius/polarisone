@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='168',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='169',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -23936,6 +23936,7 @@ async function ngPlan(ts){const N=S.ng;N.busy='plan';N.err='';N.res='';N.plan=nu
       const byPg={};pages.forEach(g=>{byPg[String(g.id).replace(/-/g,'')]=g});
       for(const r of rows){const pg=byId[String(r.id).toLowerCase()]||(r.notion_page_id?byPg[String(r.notion_page_id).replace(/-/g,'')]:null),why=[];
         if(X){const ck=ngAreaCheck(t,r);if(!ck.ok){pl.skip.push({t,r,why:ck.why,code:ck.code});continue}}
+        if(X&&r.status==='Cancelled'&&!ngStatMap(t).Cancelled&&!r.notion_page_id&&!pg)continue;   /* r169: Notion has no Cancelled status; an item never sent stays out of Notion, no note needed */
         const props=ngProps(t,r,why);if(X)why.forEach(w=>pl.review.push(w));
         const seedParent=t==='activities'&&!!r.parent_id&&!!ngParentKey()&&!ngCfg('activities').parentSeeded;   /* first run: send the existing parents once */
         const changedHere=!r.notion_synced_at||String(r.updated_at||'')>String(r.notion_synced_at)||seedParent;
@@ -24080,11 +24081,15 @@ ACT.ngconf=async el=>{const N=S.ng,pl=N.plan;if(!pl||N.busy)return;const x=(pl.c
     else{const patch={};(x.diffs||[x.d]).forEach(d=>{const v=ngCoerce(d.m,d.to);if(v!==undefined)patch[d.m.f.k]=v});patch.notion_synced_at=ngStamp();const row=await DB.update(x.t,x.r.id,patch);replaceRow(x.t,row);toast('Polaris One now has the Notion values')}
   }catch(e){N.err=e.message||String(e);warn('conflict choice',e)}
   N.busy='';await ngPlan(pl.scope!=='all'?[pl.scope]:null)};
+CHG.ngpick=async t=>{const N=S.ng,v=t.value;if(!v)return;
+  try{N.busy='run';cdRefresh();const row=await DB.update('daily_actions',t.dataset.id,{activity_id:v});replaceRow('daily_actions',row);toast('Linked. Checking again…')}
+  catch(e){N.err=e.message||String(e)}
+  N.busy='';const pl=N.plan;await ngPlan(pl&&pl.scope!=='all'?[pl.scope]:null)};
 ACT.nglinkdec=async el=>{const N=S.ng;N.decisions=Object.assign({},N.decisions||{},{[el.dataset.id]:el.dataset.v});await ngPlan(N.plan&&N.plan.scope!=='all'?[N.plan.scope]:null)};
 function ngExtraPlan(pl){
   const nm=x=>esc(ngTitleOf(x.t,x.r));
   const link=(pl.link||[]).length?`<h5>Pages that already exist in Notion (${pl.link.length})</h5><p class="sm mut">A page with the same title was found. Join it, or create a new page.</p>${pl.link.map(x=>`<div style="border-top:1px solid var(--line);padding:3px 0"><b>${nm(x)}</b> ${x.approved?badge('will join','green'):`<span class="mut xs">${x.cands.length} page${x.cands.length>1?'s':''} with this title</span> <button class="btn s p" data-act="nglinkdec" data-id="${x.r.id}" data-v="${x.cands[0]}">Join it</button> <button class="btn s" data-act="nglinkdec" data-id="${x.r.id}" data-v="new">Create new</button>`}</div>`).join('')}`:'';
-  const skip=(pl.skip||[]).length?`<h5>Not sent (${pl.skip.length})</h5>${pl.skip.slice(0,30).map(x=>`<div style="border-top:1px solid var(--line);padding:3px 0"><b>${nm(x)}</b> <span class="xs mut">${esc(x.why)}</span></div>`).join('')}`:'';
+  const skip=(pl.skip||[]).length?`<h5>Not sent (${pl.skip.length})</h5>${pl.skip.slice(0,30).map(x=>`<div style="border-top:1px solid var(--line);padding:3px 0"><b>${nm(x)}</b> <span class="xs mut">${esc(x.why)}</span>${x.code==='unresolved'&&x.t==='daily_actions'?` <select class="in" style="max-width:260px" data-change="ngpick" data-id="${x.r.id}" aria-label="Link to an activity"><option value="">Link to an activity…</option>${(D().activities||[]).filter(a=>!/^(Completed|Cancelled)$/.test(a.status||'')).sort((p,q)=>String(p.title||'').localeCompare(String(q.title||''))).map(a=>`<option value="${esc(a.id)}">${esc(trunc(a.title||'',60))}</option>`).join('')}</select>`:''}</div>`).join('')}`:'';
   const rev=(pl.review||[]).length?`<h5>For your review (${pl.review.length})</h5>${pl.review.slice(0,30).map(w=>`<div class="xs" style="border-top:1px solid var(--line);padding:3px 0">${esc(w)}</div>`).join('')}`:'';
   return link+skip+rev}
 /* ---- screens ---- */
@@ -28186,6 +28191,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:169,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion preview: actions without an Activity can be linked on the spot','Under “Not sent”, each Daily Action that has no Activity now has a “Link to an activity…” list. Pick one and the preview runs again, so the action gets its Life Area from the Activity.'],['Notion preview: no more notes about Cancelled items that were never in Notion','Notion has no Cancelled status. An item that was never sent now simply stays out of Notion, without a line under “For your review”. Items already in Notion keep the note.']]}]});
 RELEASE_NOTES.unshift({rev:168,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion: the database layout is read again before every send','When the layout Polaris One remembered was more than 5 minutes old, it is read again from Notion first. A column that was renamed, removed or changed type (for example End time or Attendees on Meetings) no longer makes the whole send fail.']]}]});
 RELEASE_NOTES.unshift({rev:167,date:'2026-12-17',groups:[{t:'Changed',items:[['Mandala tabs renamed','In Plan the tab is now Mandala Goal, in Thinking Frameworks it is Mandala Thinking. The method itself is still the Mandala 64 chart.','plan','mandala','Open Mandala Goal']]},{t:'Fixed',items:[['What is new shows the latest revision','The page and the header chip showed an old revision (141). They now show the newest one, with the previous ones below.']]}]});
 RELEASE_NOTES.unshift({rev:166,date:'2026-12-17',groups:[{t:'Fixed',items:[['Notion: a clear hint when the database layout changed','If Notion refuses a send because a column no longer exists or has another type, the message now says that Polaris One remembers an older layout and where to press Check.']]}]});
@@ -28752,6 +28758,7 @@ S.lang=(()=>{try{return localStorage.getItem('po_lang')==='id'?'id':'en'}catch(e
 const L=(en,id)=>S.lang==='id'&&id?id:en;
 const I18N_ID={};
 const i18nAdd=o=>{for(const k in o)I18N_ID[k]=o[k]};
+i18nAdd({'Link to an activity…':'Hubungkan ke Activity…','Linked. Checking again…':'Terhubung. Memeriksa ulang…','Link to an activity':'Hubungkan ke Activity'});
 const I18N_SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','SELECT','CODE','PRE','SVG','TITLE']);
 function i18nTxt(t){const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(t);if(!m||!m[2])return null;const v=I18N_ID[m[2]]||(typeof i18nRe==='function'?i18nRe(m[2]):null);return v?m[1]+v+m[3]:null}
 function i18nNode(root){
