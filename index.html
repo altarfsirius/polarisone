@@ -388,7 +388,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='171',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='173',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -21574,7 +21574,7 @@ function nFriendly(e,what){
   if(code==='validation_error')return 'Notion did not accept the id: '+((j&&j.message)||'invalid request');
   return raw.length>300?raw.slice(0,300)+'…':raw}
 const nSleep=ms=>new Promise(r=>setTimeout(r,ms));
-const NHINT={portfolio_id:/(domain|area|bidang|life)/i,life_area:/(domain|area|bidang|life)/i,name:/^(name|title|nama|activity|aktivitas|judul)/i,title:/^(name|title|nama|action|aksi|judul|task)/i,code:/(^id$|code|kode|polaris)/i,description:/(desc|detail|keterangan|uraian)/i,notes:/(note|catatan|desc|detail)/i,priority:/(prio)/i,status:/(status)/i,planned_start:/(start|mulai|begin|plan)/i,planned_finish:/(end|finish|due|selesai|deadline|target)/i,action_date:/(date|tanggal|when|due|plan)/i,completed_on:/(complet|done|selesai)/i,progress:/(progress|persen|percent|%)/i,result:/(result|hasil|output)/i,remarks:/(remark|catatan|note)/i,deliverable:/(deliver|output|hasil)/i,blocker:/(block|hambatan|kendala)/i,next_action:/(next|lanjut)/i,lesson_learned:/(lesson|pelajaran)/i,est_hours:/(estimat|est)/i,actual_hours:/(actual|aktual)/i,planned_min:/(planned|rencana)/i,actual_min:/(actual|aktual)/i,link:/(url|link|dokumen|document)/i};
+const NHINT={portfolio_id:/(domain|area|bidang|life)/i,life_area:/(domain|area|bidang|life)/i,name:/^(name|title|nama|activity|aktivitas|judul)/i,title:/^(name|title|nama|action|aksi|judul|task)/i,code:/(^id$|code|kode|polaris)/i,description:/(desc|desk|detail|keterangan|uraian|penjelasan)/i,notes:/(note|catatan|desc|detail)/i,priority:/(prio)/i,status:/(status)/i,planned_start:/(start|mulai|begin|plan)/i,planned_finish:/(end|finish|due|selesai|deadline|target)/i,action_date:/(date|tanggal|when|due|plan)/i,completed_on:/(complet|done|selesai)/i,progress:/(progress|persen|percent|%)/i,result:/(result|hasil|output)/i,remarks:/(remark|catatan|note)/i,deliverable:/(deliver|output|hasil)/i,blocker:/(block|hambatan|kendala)/i,next_action:/(next|lanjut)/i,lesson_learned:/(lesson|pelajaran)/i,est_hours:/(estimat|est)/i,actual_hours:/(actual|aktual)/i,planned_min:/(planned|rencana)/i,actual_min:/(actual|aktual)/i,link:/(url|link|dokumen|document)/i};
 Object.assign(NHINT,{calc_progress:/terhitung|calculated|computed/i,units_required:/unit.*(wajib|required)|(required|wajib).*unit/i,units_done:/unit.*(selesai|done|completed)/i,accept_verified:/accept|verif/i,blocker:/block|hambat/i,next_action:/next/i,lesson_learned:/lesson|pelajaran/i,start_time:/start|mulai/i,end_time:/^(?!.*unit)(.*)(end|finish|selesai)/i,planned_min:/plan.*min/i,actual_min:/actual/i,energy:/energy|energi/i,pomodoros:/pomodoro/i});
 const NDEF_DIR={portfolio_id:'both',status:'both',progress:'both',result:'in',remarks:'in',next_action:'in',lesson_learned:'in',blocker:'in'};
 /* when Notion computes the progress of a linked Activity, the Polaris One slider is read-only (the formula is never overwritten) */
@@ -23938,6 +23938,7 @@ async function ngPlan(ts){const N=S.ng;N.busy='plan';N.err='';N.res='';N.plan=nu
       for(const r of rows){const pg=byId[String(r.id).toLowerCase()]||(r.notion_page_id?byPg[String(r.notion_page_id).replace(/-/g,'')]:null),why=[];
         if(X){const ck=ngAreaCheck(t,r);if(!ck.ok){pl.skip.push({t,r,why:ck.why,code:ck.code});continue}}
         if(X&&r.status==='Cancelled'&&!ngStatMap(t).Cancelled&&!r.notion_page_id&&!pg)continue;   /* r169: Notion has no Cancelled status; an item never sent stays out of Notion, no note needed */
+        if(N.fill&&!pg)continue;   /* fill-empty mode only reads pages that exist */
         const props=ngProps(t,r,why);if(X)why.forEach(w=>pl.review.push(w));
         const seedParent=t==='activities'&&!!r.parent_id&&!!ngParentKey()&&!ngCfg('activities').parentSeeded;   /* first run: send the existing parents once */
         const changedHere=!r.notion_synced_at||String(r.updated_at||'')>String(r.notion_synced_at)||seedParent;
@@ -23947,14 +23948,17 @@ async function ngPlan(ts){const N=S.ng;N.busy='plan';N.err='';N.res='';N.plan=nu
             if(cands.length&&!dec){pl.link.push({t,r,cands:cands.map(x=>x.id),props,why});continue}
             if(dec&&dec!=='new'){pl.link.push({t,r,cands:[dec],props,why,approved:true});continue}}
           pl.push.push({t,r,op:hit?'update':'create',page:hit?hit.id:null,props,why});continue}
-        if(pg&&String(pg.last_edited_time||'')>String(r.notion_synced_at||'')){
+        if(pg&&(N.full||String(pg.last_edited_time||'')>String(r.notion_synced_at||''))){   /* r172: “Compare everything” also reads pages that did not change in Notion since the last sync (a newly mapped column) */
           const diff=[];const ctx={t,row:r,title:ngTitleOf(t,r),rev:pl.review};
-          mp.filter(m=>m.dir!=='out').forEach(m=>{const nv=ngRead(pg.properties,m,ctx);if(nv===undefined)return;const pv=r[m.f.k];
+          const fillOk=m=>N.fill&&m.f.t!=='area'&&m.f.k!==MOD[t].main&&m.f.k!=='code';
+          mp.filter(m=>N.fill?fillOk(m):m.dir!=='out').forEach(m=>{const nv=ngRead(pg.properties,m,ctx);if(nv===undefined)return;const pv=r[m.f.k];
+            if(N.fill){if((pv==null||pv==='')&&nv!=null&&nv!==''&&!(typeof nv==='number'&&nv===0))diff.push({m,to:nv,from:pv});return}   /* r173: fill-empty mode: only empty Polaris One fields, never overwrite */
             if(X&&t==='activities'&&m.f.k==='status'&&nv==='Completed'&&pv!=='Completed'){pl.review.push('“'+ctx.title+'”: Notion says “'+(ngStatMap(t).Completed||'Done')+'”. Polaris One does not close an item from Notion by itself (evidence and sub-items must be checked): set Completed here if it is really done');return}
             if(m.f.t==='number'||m.f.t==='range'){if(!(nv==null&&(pv==null||pv===''))&&+nv!==+pv)diff.push({m,to:nv,from:pv})}
             else if(m.f.t==='select'||m.f.t==='nsel'){const o=(typeof opts_of==='function'?null:null);if(!ngEqual(nv,pv)&&!(nv&&pv&&ngN(nv)===ngN(pv)))diff.push({m,to:nv,from:pv})}
             else if(m.f.t==='time'){const a=ngHM(nv),b=ngHM(pv);if(a!==b)diff.push({m,to:nv,from:pv})}
             else if(!ngEqual(nv,pv))diff.push({m,to:nv,from:pv})});
+          if(N.fill){if(diff.length)pl.pull.push({t,r,diff,page:pg.id,fill:true});continue}   /* fill-empty mode: bring back only, send nothing */
           if(diff.length&&changedHere&&mp.some(m=>m.dir==='both'&&!m.der&&diff.some(d=>d.m===m))){const dd=diff.filter(d=>d.m.dir==='both'&&!d.m.der);pl.conflicts.push({t,r,d:dd[0],diffs:dd,page:pg.id,props});continue}
           if(diff.length){pl.pull.push({t,r,diff,page:pg.id});}
           if(changedHere){pl.push.push({t,r,op:'update',page:r.notion_page_id,props,why})}
@@ -23979,7 +23983,7 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
       catch(e){let m=String(e.message||e);if(/Invalid (status|select) option/i.test(m))m=m.replace(/\. (Status|Select) option .*$/i,'')+' (the options Polaris One remembers are out of date: open this database in Connections › Notion and press Check)';
       else if(/is not a property that exists|is expected to be (a |an )?\w+/i.test(m)&&/validation_error/i.test(m))m=m+' (Polaris One remembers an older layout of this Notion database: a column was renamed, removed or changed type. Open the database in Connections › Notion and press Check again, then Preview)';fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${m}`)}}
     if(!limit)for(const x of pl.pull){try{const patch={};x.diff.forEach(d=>{const v=ngCoerce(d.m,d.to);if(v!==undefined)patch[d.m.f.k]=v});
-        if(Object.keys(patch).length){patch.notion_synced_at=ngStamp();const row=await DB.update(x.t,x.r.id,patch);replaceRow(x.t,row);got++}}
+        if(Object.keys(patch).length){if(!x.fill)patch.notion_synced_at=ngStamp();const row=await DB.update(x.t,x.r.id,patch);replaceRow(x.t,row);got++}}
       catch(e){fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${e.message||e}`)}}
     if(!limit){const pend=prefs().notion_archive_pending||[];if(pend.length){const keep=[];for(const x of pend){try{await ngArchive(x.page,true);sent++}catch(e){keep.push(x)}}try{await setPrefs({notion_archive_pending:keep})}catch(e){}}}
     if(!limit)for(const t of (pl.tables||NG_T)){if(ngReady(t))await ngSave(t,{lastPull:new Date(Date.now()-120000).toISOString()})}
@@ -24027,6 +24031,7 @@ function daReviewAll(pl){if(!daCalcCols()||!(ngCfg('daily_actions').maps||{}).ca
   try{if(ngLive()&&!S.ng.fake_nofresh){for(const t of (ts||NG_T)){const c=ngCfg(t);if(!c.db||!ngReady(t)&&!c.schema)continue;if(!ngRows(t).length)continue;
       const age=c.checkedAt?Date.now()-Date.parse(c.checkedAt):1e12;if(age>300000){await ngCheck(t)}}}}catch(e){console.warn('schema refresh',e)}
   return o.apply(this,arguments)}})();
+ACT.ngfill=el=>{S.ng.full=true;S.ng.fill=true;return ngPlan(el&&el.dataset&&el.dataset.t?[el.dataset.t]:null).finally(()=>{S.ng.full=false;S.ng.fill=false})};
 ACT.ngplanfull=el=>{S.ng.full=true;return ngPlan(el&&el.dataset&&el.dataset.t?[el.dataset.t]:null).finally(()=>{S.ng.full=false})};
 (function(){const o=openForm;openForm=function(){const r=o.apply(this,arguments);
   try{const form=$('#form');if(form&&S.form&&S.form.key==='daily_actions'&&S.form.id){const row=byId('daily_actions',S.form.id),el=form.elements.progress,v=row&&daCalcView(row);
@@ -24140,7 +24145,7 @@ function ngSyncBody(T){const N=S.ng,a=ngAuto(),pl=N.plan&&(!T||N.plan.scope===T)
   <p class="xs mut">${T?'The mode applies to all databases. ':''}Automatic runs only while Polaris One is open and visible, only for records marked “Send to Notion”, and never decides a conflict for you. After 3 failures in a row it stops.</p>
   ${a.on&&N.autoPaused?`<p class="sm" style="color:var(--red)" role="alert">${esc(N.autoMsg||'Stopped.')} <button class="btn" data-act="ngresume">Resume</button></p>`:(N.autoMsg?`<p class="sm" role="status">${esc(N.autoMsg)}</p>`:'')}</div>
   <div class="cd-box"><p class="sm mut">${n} record${n===1?'':'s'} marked “Send to Notion”${T?'':' across '+NG_T.filter(t=>ngRows(t).length).length+' databases'}.</p>
-  <div class="cd-row"><button class="btn p" data-act="ngplan" ${T?`data-t="${T}"`:''} ${N.busy||!ngLive()?'disabled':''}>Preview</button>${pl&&pl.push.length?`<button class="btn" data-act="ngrun1" ${N.busy?'disabled':''}>Test with one record</button>`:''}${pl&&(pl.push.length||pl.pull.length)?`<button class="btn p" data-act="ngrun" ${N.busy?'disabled':''}>Run (${pl.push.length} out, ${pl.pull.length} back)</button>`:''}</div>
+  <div class="cd-row"><button class="btn p" data-act="ngplan" ${T?`data-t="${T}"`:''} ${N.busy||!ngLive()?'disabled':''}>Preview</button><button class="btn" data-act="ngplanfull" ${T?`data-t="${T}"`:''} ${N.busy||!ngLive()?'disabled':''} title="Also reads pages that have not changed in Notion since the last sync. Use it after mapping a new column.">Compare everything</button><button class="btn" data-act="ngfill" ${T?`data-t="${T}"`:''} ${N.busy||!ngLive()?'disabled':''} title="Brings text and numbers from Notion into fields that are still empty in Polaris One. It never overwrites a value you already have. Check the list, then press Run.">Fill empty fields from Notion</button>${pl&&pl.push.length?`<button class="btn" data-act="ngrun1" ${N.busy?'disabled':''}>Test with one record</button>`:''}${pl&&(pl.push.length||pl.pull.length)?`<button class="btn p" data-act="ngrun" ${N.busy?'disabled':''}>Run (${pl.push.length} out, ${pl.pull.length} back)</button>`:''}</div>
   ${N.busy==='plan'||N.busy==='run'?'<p class="sm" role="status">Working…</p>':''}
   ${pl?`${pl.blocked.map(b=>`<p class="sm" style="color:var(--red)" role="alert">${esc(b)}</p>`).join('')}
    ${ngExtraPlan(pl)}
@@ -28199,6 +28204,8 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:173,date:'2026-12-18',groups:[{t:'New',items:[['Notion: “Fill empty fields from Notion”','A new button next to Preview brings text and numbers from Notion into fields that are still empty in Polaris One (Description, Result, Blocker, Lesson learned, Remarks …), even when the column is mapped “to Notion” only. It never overwrites a value you already have, and you see the list before pressing Run.']]}]});
+RELEASE_NOTES.unshift({rev:172,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion: Description is found under the Indonesian name, and “Compare everything” reads every page','A Notion column called “Deskripsi” (or “Penjelasan”) is now suggested for Description. “Compare everything” now also brings back text from pages that were not edited since the last sync, which is what a newly mapped column needs.']]}]});
 RELEASE_NOTES.unshift({rev:171,date:'2026-12-18',groups:[{t:'Changed',items:[['Phone: fields, lists and boxes now use the same size as the text around them','Before, every field was forced to a larger size (16 px) so the iPhone would not zoom in on it, which made fields look bigger than their labels. Now they use the normal 14 px, and the page itself stops the iPhone from zooming in. Pinch zoom still works.']]}]});
 RELEASE_NOTES.unshift({rev:170,date:'2026-12-18',groups:[{t:'New',items:[['Notion: “Sync now” button and automatic sync every 1 or 2 minutes','Next to the schedule there is now a “Sync now” button: one press does Preview and Run for the records marked “Send to Notion”. Conflicts still wait for your choice. The automatic schedule also offers 1 and 2 minutes.']]}]});
 RELEASE_NOTES.unshift({rev:169,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion preview: actions without an Activity can be linked on the spot','Under “Not sent”, each Daily Action that has no Activity now has a “Link to an activity…” list. Pick one and the preview runs again, so the action gets its Life Area from the Activity.'],['Notion preview: no more notes about Cancelled items that were never in Notion','Notion has no Cancelled status. An item that was never sent now simply stays out of Notion, without a line under “For your review”. Items already in Notion keep the note.']]}]});
@@ -28768,7 +28775,7 @@ S.lang=(()=>{try{return localStorage.getItem('po_lang')==='id'?'id':'en'}catch(e
 const L=(en,id)=>S.lang==='id'&&id?id:en;
 const I18N_ID={};
 const i18nAdd=o=>{for(const k in o)I18N_ID[k]=o[k]};
-i18nAdd({'Sync now':'Sinkronkan sekarang','1 minute':'1 menit','2 minutes':'2 menit'});
+i18nAdd({'Fill empty fields from Notion':'Isi kolom kosong dari Notion','Brings text and numbers from Notion into fields that are still empty in Polaris One. It never overwrites a value you already have. Check the list, then press Run.':'Membawa teks dan angka dari Notion ke kolom yang masih kosong di Polaris One. Tidak pernah menimpa nilai yang sudah ada. Periksa daftarnya, lalu tekan Run.','Compare everything':'Bandingkan semuanya','Also reads pages that have not changed in Notion since the last sync. Use it after mapping a new column.':'Juga membaca halaman yang tidak berubah di Notion sejak sinkronisasi terakhir. Pakai setelah memetakan kolom baru.','Sync now':'Sinkronkan sekarang','1 minute':'1 menit','2 minutes':'2 menit'});
 i18nAdd({'Link to an activity…':'Hubungkan ke Activity…','Linked. Checking again…':'Terhubung. Memeriksa ulang…','Link to an activity':'Hubungkan ke Activity'});
 const I18N_SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','SELECT','CODE','PRE','SVG','TITLE']);
 function i18nTxt(t){const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(t);if(!m||!m[2])return null;const v=I18N_ID[m[2]]||(typeof i18nRe==='function'?i18nRe(m[2]):null);return v?m[1]+v+m[3]:null}
