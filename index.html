@@ -135,7 +135,8 @@ input[type=color]{padding:2px;height:40px}
 .pcell{display:flex;align-items:center;gap:8px;min-width:100px}.pcell span{font-size:12px;font-weight:600;min-width:34px;text-align:right}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .toolbar .in{width:auto;min-width:130px}
-.toolbar .search{flex:1;min-width:180px;max-width:360px}
+.toolbar .search{flex:1 1 150px;min-width:130px;max-width:230px}
+.toolbar select.in{max-width:160px;min-width:100px;text-overflow:ellipsis}   /* r174: toolbars stay narrow even with more filters */
 .pills{display:flex;gap:6px;flex-wrap:wrap}
 .pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-weight:600;color:var(--ink2)}
 .pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -388,7 +389,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='173',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='174',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -843,7 +844,7 @@ MOD.activities={t:'activities',one:'Activity',many:'Activities',main:'name',sort
   F('important','Important','check','Tick when it has a big impact on your goals (Eisenhower: important).',{label:'Mark as important'}),
   F('recurrence','Repeats','select','Choose how often this activity repeats. When you complete it, Polaris One offers to create the next occurrence.',{opts:'recur',def:'None'}),
   F('completed_on','Completed on','date','The day it was finished. Leave empty for today. Pick an earlier day to back-date the completion.',{when:{k:'status',in:['Completed']}})
- ],cols:['code','name','portfolio_id','status','priority','_flags','planned_finish','progress'],filters:['status','priority','portfolio_id','type'],
+ ],cols:['code','name','portfolio_id','status','priority','_flags','planned_finish','progress'],filters:['status','priority','portfolio_id','project_id','type'],
  before(d,o){if(!d.code)d.code=o&&o.code||nextCode('ACT','activities');
    if(isDone(d.status)){d.progress=100;d.completed_on=d.completed_on||(o&&o.completed_on)||todayS();if(d.completed_on>todayS())d.completed_on=todayS()}else{d.completed_on=null}},
  after(r,o){if(o&&r.recurrence&&r.recurrence!=='None'&&!isDone(o.status)&&isDone(r.status))setTimeout(()=>offerNext(r),300)}};
@@ -1730,11 +1731,11 @@ const cmp=(a,b)=>a==null&&b==null?0:a==null?1:b==null?-1:typeof a==='number'&&ty
 /* Rev 142 · "Not completed / closed / verified": a status filter option that hides the finished statuses of that list */
 const FIN_ST=['Completed','Verified','Closed','Done','Achieved'];
 function finSt(m,k){const f=m.fields.find(x=>x.k===k);if(!f||f.t!=='select'||!/status/i.test(k))return null;const l=optList(f).map(x=>Array.isArray(x)?x[0]:x),fin=l.filter(x=>FIN_ST.includes(x));if(!fin.length)return null;if(l.includes('Reviewed')&&l.some(x=>['Completed','Done','Achieved'].includes(x)))fin.push('Reviewed');fin.sort((x,y)=>l.indexOf(x)-l.indexOf(y));return fin}
-function fltMatch(m,k,r,sel){const v=m.fval&&m.fval[k]?m.fval[k](r):r[k];if(sel==='__open'){const fin=finSt(m,k)||[];return !(fin.includes(v)||(v==='Closed'&&fin.includes('Completed')))}return String(v==null?'':v)===sel}
+function fltMatch(m,k,r,sel){const v=m.fval&&m.fval[k]?m.fval[k](r):r[k];if(sel==='__none')return v==null||v==='';if(sel==='__open'){const fin=finSt(m,k)||[];return !(fin.includes(v)||(v==='Closed'&&fin.includes('Completed')))}return String(v==null?'':v)===sel}
 function finLabel(m,k){return 'Not finished'}
 function filterOpts(m,k,rows){const f=m.fields.find(x=>x.k===k);if(!f)return [];
   if(f.t==='select'||f.t==='nsel')return optList(f);
-  if(f.t==='ref')return (D()[f.ref]||[]).map(r=>[r.id,labelOf(f.ref,r)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
+  if(f.t==='ref'){const o=(D()[f.ref]||[]).map(r=>[r.id,labelOf(f.ref,r)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1])));return k==='project_id'&&!f.req?[['__none','Non-Project'],...o]:o}   /* r174: items with no project */
   return [...new Set((D()[m.t]||[]).map(r=>r[k]).filter(v=>v!=null))].sort().reverse().map(v=>[v,v])}
 function addBtn(key,m,add,o){const lv=typeof canDo==='function'?canDo(m.t,'create'):'allow';if(lv==='deny')return '';return `<button class="btn p" data-act="new" data-k="${key}" data-add='${esc(JSON.stringify(add))}'>${ic('plus')} ${esc(o.addLabel||'New '+m.one.toLowerCase())}${lv==='ask'?' (needs approval)':''}</button>`}
 function crud(key,o={}){
@@ -2063,10 +2064,10 @@ VIEWS['execute/activities']=()=>{
   if(v==='list')return crud('activities',{tree:typeof actTree==='function'?actTree:null,tools:(typeof actTreeTools==='function'?actTreeTools():'')+tog+backBtn('activities'),pre:r=>window.actPeriodPre?window.actPeriodPre(r):true,sortFn:(a,b)=>(isClosed(a)-isClosed(b))||String(a.planned_finish||'9999').localeCompare(String(b.planned_finish||'9999'))});
   const rows=filteredRows('activities'),cols=['Not Started','In Progress','On Hold','Completed'];
   const fs=S.f.activities;
-  const filt=['status','priority'].filter(k=>k!=='status').map(k=>{const f=MOD.activities.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="activities" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(MOD.activities,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],36))}</option>`).join('')}</select>`}).join('');
+  const filt=['priority','project_id'].map(k=>{const f=MOD.activities.fields.find(x=>x.k===k);return `<select class="in" data-change="flt" data-k="activities" data-f="${k}" aria-label="Filter ${esc(f.l)}"><option value="">All ${esc(f.l.toLowerCase())}</option>${filterOpts(MOD.activities,k).map(x=>`<option value="${esc(x[0])}" ${String(fs[k]||'')===String(x[0])?'selected':''}>${esc(trunc(x[1],36))}</option>`).join('')}</select>`}).join('');
   return `<div class="toolbar noprint"><input class="in search" id="q-activities" data-input="q" data-k="activities" placeholder="Search activities…" value="${esc(fs.q||'')}">${filt}${ordSel('activities',MOD.activities,{})}<span class="sp"></span>${tog}${backBtn('activities')}<button class="btn p" data-act="new" data-k="activities">${ic('plus')} New activity</button></div>
   <div class="board">${cols.map(c=>{const items=rows.filter(a=>stCol(a.status)===c).sort(ordCmp('activities')||((a,b)=>flagRank(b)-flagRank(a)||String(a.planned_finish).localeCompare(String(b.planned_finish)))),fold=c==='Completed'&&!S.ui.boardDone;
-   return `<div class="col"><h3 class="row" style="gap:6px;font-size:1em"><i class="sw" style="background:${STATUS_COLOR[c]}"></i>${c} <span class="badge">${items.length}</span>${c==='Completed'&&items.length?`<span class="sp"></span><button class="btn s noprint" data-act="togboard" aria-pressed="${!fold}">${fold?'Show':'Hide'}</button>`:''}</h3>${fold&&items.length?`<p class="sm mut">${items.length} completed, hidden so the open work stands out.</p>`:''}${(fold?[]:items).slice(0,40).map(a=>`<div class="kc" data-act="open" data-k="activities" data-id="${a.id}"><div class="b" style="margin-bottom:4px">${esc(a.name)}</div>${a.description?`<div class="xs mut" style="margin-bottom:4px">${esc(trunc(a.description,80))}</div>`:''}<div class="row sm" style="gap:4px">${flagHtml(a)}<span class="mut">${a.planned_finish?'due '+fmtS(a.planned_finish):''}</span></div><div style="margin-top:6px">${pbar(pOf(a))}</div></div>`).join('')||(fold&&items.length?'':'<p class="sm mut">Empty</p>')}${items.length>40?`<p class="sm mut">+${items.length-40} more. Use the filters or the list view.</p>`:''}</div>`}).join('')}</div>`;
+   return `<div class="col"><h3 class="row" style="gap:6px;font-size:1em"><i class="sw" style="background:${STATUS_COLOR[c]}"></i>${c} <span class="badge">${items.length}</span>${c==='Completed'&&items.length?`<span class="sp"></span><button class="btn s noprint" data-act="togboard" aria-pressed="${!fold}">${fold?'Show':'Hide'}</button>`:''}</h3>${fold&&items.length?`<p class="sm mut">${items.length} completed, hidden so the open work stands out.</p>`:''}${(fold?[]:items).slice(0,40).map(a=>`<div class="kc" data-act="open" data-k="activities" data-id="${a.id}"><div class="b" style="margin-bottom:4px">${esc(a.name)}</div>${a.description?`<div class="xs mut" style="margin-bottom:4px">${esc(trunc(a.description,80))}</div>`:''}<div class="row sm" style="gap:4px">${flagHtml(a)}<span class="mut">${a.planned_finish?'due '+fmtS(a.planned_finish):''}</span></div>${(pj=>`<div class="xs mut" style="margin-top:3px">${pj?esc(trunc(pj.name||'',34)):'Non-Project'}</div>`)(a.project_id?byId('projects',a.project_id):null)}<div style="margin-top:6px">${pbar(pOf(a))}</div></div>`).join('')||(fold&&items.length?'':'<p class="sm mut">Empty</p>')}${items.length>40?`<p class="sm mut">+${items.length-40} more. Use the filters or the list view.</p>`:''}</div>`}).join('')}</div>`;
 };
 EXTRA.activities_top=a=>{const proj=a.project_id?byId('projects',a.project_id):null,g=a.goal_id?byId('goals',a.goal_id):null;
   return `<div style="margin-bottom:14px">${pbar(pOf(a))}<div class="row sm mut" style="margin-top:6px"><span>${fmtN(a.actual_hours||0,1)} h actual of ${fmtN(a.est_hours||0,1)} h estimated</span>${a.completed_on?`<span>· completed ${fmtD(a.completed_on)}</span>`:''}</div>
@@ -28204,6 +28205,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:174,date:'2026-12-18',groups:[{t:'New',items:[['Activities: filter by Project, including “Non-Project”','Both the board and the list have a Project filter. Choose “Non-Project” to see every activity that belongs to no project, whatever its status. Board cards show their project, or “Non-Project”. The filter row is also narrower.']]}]});
 RELEASE_NOTES.unshift({rev:173,date:'2026-12-18',groups:[{t:'New',items:[['Notion: “Fill empty fields from Notion”','A new button next to Preview brings text and numbers from Notion into fields that are still empty in Polaris One (Description, Result, Blocker, Lesson learned, Remarks …), even when the column is mapped “to Notion” only. It never overwrites a value you already have, and you see the list before pressing Run.']]}]});
 RELEASE_NOTES.unshift({rev:172,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion: Description is found under the Indonesian name, and “Compare everything” reads every page','A Notion column called “Deskripsi” (or “Penjelasan”) is now suggested for Description. “Compare everything” now also brings back text from pages that were not edited since the last sync, which is what a newly mapped column needs.']]}]});
 RELEASE_NOTES.unshift({rev:171,date:'2026-12-18',groups:[{t:'Changed',items:[['Phone: fields, lists and boxes now use the same size as the text around them','Before, every field was forced to a larger size (16 px) so the iPhone would not zoom in on it, which made fields look bigger than their labels. Now they use the normal 14 px, and the page itself stops the iPhone from zooming in. Pinch zoom still works.']]}]});
