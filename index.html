@@ -387,7 +387,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='163',APP_DATE='2026-12-14';
+const APP_VERSION='3.0',APP_REV='168',APP_DATE='2026-12-14';
 /* Built-in Polaris One database. Only the PUBLISHABLE key belongs here: it is public by design and protected by row-level security.
    NEVER put a secret / service_role key in this file. (Users can still override it in Connections → Database.) */
 const BUILTIN={url:'https://bgpfulyzihoddgirkjim.supabase.co',key:'sb_publishable_wFy-BzZRALPkAiuDhk6nKQ_VtcYflLb'};
@@ -617,7 +617,9 @@ const DB={
       const res=await run(rows);if(!res.error)return res;
       const m=/Could not find the '([^']+)' column/i.exec(String(res.error.message||'')),c=m&&m[1];
       if(!c||!(COL_NEWER[t]||[]).includes(c)||!rows.some(r=>c in r))return res;
+      const lost=rows.some(r=>r[c]!=null&&r[c]!=='');   /* r165: a value the person typed is being dropped: say so every time, naming the column */
       rows.forEach(r=>{delete r[c]});S.colsMissing=(S.colsMissing||[]).concat(c);
+      if(lost)setTimeout(()=>{try{toast('Not saved: “'+c+'”. The database has no such column yet. Run the latest schema.sql in Supabase, then save again.',1)}catch(e){}},80);
       if(!S.colWarn){S.colWarn=1;setTimeout(()=>{try{toast('Saved. The database lacks a newer column: run the latest schema.sql in Supabase to keep every detail.',1)}catch(e){}},50)}}
     return {error:{message:'Too many unknown columns'}}
   },
@@ -21558,9 +21560,10 @@ async function nCall(method,path,body){
 const nText=a=>(a||[]).map(x=>x.plain_text||'').join('');
 const NFIELDS={
   activities:[['name','Activity name','text'],['portfolio_id','Life area = Domain','area'],['code','Activity ID','text','out'],['description','Description','long'],['priority','Priority','select'],['status','Status','select'],['planned_start','Planned start','date'],['planned_finish','Planned finish','date'],['progress','Progress (%)','number'],['completed_on','Completed on','date'],['deliverable','Deliverable','text'],['result','Result','long'],['remarks','Remarks','long'],['est_hours','Estimated hours','number'],['actual_hours','Actual hours','number'],['link','Document URL','url']]
-  ,daily_actions:[['title','Action title','text'],['portfolio_id','Life area = Domain','area','out'],['action_date','Action date','date'],['description','Description','long'],['priority','Priority','text'],['status','Status','text'],['progress','Progress (%)','number'],['result','Result','long'],['blocker','Blocker','long'],['next_action','Next action','long'],['lesson_learned','Lesson learned','long'],['notes','Notes','long'],['start_time','Start time','text'],['end_time','End time','text'],['planned_min','Planned minutes','number'],['actual_min','Actual minutes','number'],['energy','Energy','number'],['pomodoros','Pomodoros','number'],['code','Action ID','text','out'],['ai_summary','AI summary','long','in'],['ai_key_info','AI key info','long','in'],['ai_custom','AI custom','long','in']]
+  ,daily_actions:[['title','Action title','text'],['portfolio_id','Life area = Domain','area','out'],['action_date','Action date','date'],['description','Description','long'],['priority','Priority','text'],['status','Status','text'],['progress','Progress (%)','number'],['result','Result','long'],['blocker','Blocker','long'],['next_action','Next action','long'],['lesson_learned','Lesson learned','long'],['notes','Notes','long'],['start_time','Start time','text'],['end_time','End time','text'],['planned_min','Planned minutes','number'],['actual_min','Actual minutes','number'],['energy','Energy','number'],['pomodoros','Pomodoros','number'],['code','Action ID','text','out'],['ai_summary','AI summary','long','in'],['ai_key_info','AI key info','long','in'],['ai_custom','AI custom','long','in'],
+   ['calc_progress','Calculated progress (Notion formula)','calc','in'],['units_required','Required units','number','in'],['units_done','Completed units','rt','in'],['accept_verified','Acceptance verified','check','in']]
 };
-const NKIND_OK={area:['select','status','rich_text'],text:['title','rich_text'],long:['rich_text','title'],select:['select','status'],date:['date'],number:['number'],url:['url','rich_text'],ai:['rich_text','title','select','multi_select','status','number','url','formula']};
+const NKIND_OK={calc:['formula'],rt:['rich_text'],check:['checkbox'],area:['select','status','rich_text'],text:['title','rich_text'],long:['rich_text','title'],select:['select','status'],date:['date'],number:['number'],url:['url','rich_text'],ai:['rich_text','title','select','multi_select','status','number','url','formula']};
 function nFriendly(e,what){
   const raw=(e&&e.message)||String(e||''),m=raw.match(/\{[\s\S]*\}/);let j=null;try{j=m?JSON.parse(m[0]):null}catch(_){}
   const st=(j&&j.status)||(raw.match(/HTTP (\d{3})/)||[])[1]*1||0,code=j&&j.code;
@@ -21571,7 +21574,7 @@ function nFriendly(e,what){
   return raw.length>300?raw.slice(0,300)+'…':raw}
 const nSleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NHINT={portfolio_id:/(domain|area|bidang|life)/i,life_area:/(domain|area|bidang|life)/i,name:/^(name|title|nama|activity|aktivitas|judul)/i,title:/^(name|title|nama|action|aksi|judul|task)/i,code:/(^id$|code|kode|polaris)/i,description:/(desc|detail|keterangan|uraian)/i,notes:/(note|catatan|desc|detail)/i,priority:/(prio)/i,status:/(status)/i,planned_start:/(start|mulai|begin|plan)/i,planned_finish:/(end|finish|due|selesai|deadline|target)/i,action_date:/(date|tanggal|when|due|plan)/i,completed_on:/(complet|done|selesai)/i,progress:/(progress|persen|percent|%)/i,result:/(result|hasil|output)/i,remarks:/(remark|catatan|note)/i,deliverable:/(deliver|output|hasil)/i,blocker:/(block|hambatan|kendala)/i,next_action:/(next|lanjut)/i,lesson_learned:/(lesson|pelajaran)/i,est_hours:/(estimat|est)/i,actual_hours:/(actual|aktual)/i,planned_min:/(planned|rencana)/i,actual_min:/(actual|aktual)/i,link:/(url|link|dokumen|document)/i};
-Object.assign(NHINT,{blocker:/block|hambat/i,next_action:/next/i,lesson_learned:/lesson|pelajaran/i,start_time:/start|mulai/i,end_time:/(end|finish|selesai)/i,planned_min:/plan.*min/i,actual_min:/actual/i,energy:/energy|energi/i,pomodoros:/pomodoro/i});
+Object.assign(NHINT,{calc_progress:/terhitung|calculated|computed/i,units_required:/unit.*(wajib|required)|(required|wajib).*unit/i,units_done:/unit.*(selesai|done|completed)/i,accept_verified:/accept|verif/i,blocker:/block|hambat/i,next_action:/next/i,lesson_learned:/lesson|pelajaran/i,start_time:/start|mulai/i,end_time:/^(?!.*unit)(.*)(end|finish|selesai)/i,planned_min:/plan.*min/i,actual_min:/actual/i,energy:/energy|energi/i,pomodoros:/pomodoro/i});
 const NDEF_DIR={portfolio_id:'both',status:'both',progress:'both',result:'in',remarks:'in',next_action:'in',lesson_learned:'in',blocker:'in'};
 /* when Notion computes the progress of a linked Activity, the Polaris One slider is read-only (the formula is never overwritten) */
 function nProgDerived(row){if(!row||!row.notion_page_id)return false;const c=ngCfg('activities'),m=(c.maps||{}).progress;return !!(m&&m.prop&&m.dir!=='out'&&ngDerT((c.schema||{})[m.prop]))}
@@ -23780,16 +23783,17 @@ function ngProgIn(t,v,rev,title){
 const ngTitleOf=(t,r)=>r[MOD[t].main]||r.id;
 function ngMapX(t,c,sc){const m=[],list=ngFields(t).slice();
   if(t==='daily_actions'&&!list.some(f=>f.k==='portfolio_id'))list.push({k:'portfolio_id',l:'Life area',t:'ref'});
+  if(t==='daily_actions'&&daCalcCols())DA_CALC.forEach(f=>{if(!list.some(x=>x.k===f.k))list.push(f)});
   list.forEach(f=>{const x=(c.maps||{})[f.k];if(!x||!x.prop||!sc[x.prop])return;const ty=sc[x.prop],isArea=f.k==='portfolio_id',isAi=/^ai_/.test(f.k),der=f.k==='progress'&&ngDerT(ty);
-    const ok=isArea?['select','status','rich_text','relation']:isAi?['rich_text','title','select','multi_select','status','number','url','formula']:f.k==='progress'?['number','formula','rollup']:(NG_OK[f.t]||[]);
+    const isCalc=DA_CALC_KEYS.includes(f.k);const ok=isCalc?(f.k==='calc_progress'?['formula']:(NG_OK[f.t]||[])):isArea?['select','status','rich_text','relation']:isAi?['rich_text','title','select','multi_select','status','number','url','formula']:f.k==='progress'?['number','formula','rollup']:(NG_OK[f.t]||[]);
     if(!ok.includes(ty)&&!(f.k===MOD[t].main&&ty==='title'))return;
     if(ngProt(x.prop)&&!der)return;
-    let dir=x.dir==='in'||x.dir==='out'?x.dir:'both';if(isAi||der)dir='in';if(isArea&&t==='daily_actions')dir='out';
+    let dir=x.dir==='in'||x.dir==='out'?x.dir:'both';if(isAi||der||isCalc)dir='in';if(isArea&&t==='daily_actions')dir='out';
     m.push({f:isArea?Object.assign({},f,{t:'area'}):f,p:x.prop,ty,dir,der})});
   return m}
 /* the first suggestion of a mapping from the names of the Notion columns (only when none is saved yet) */
 function ngSuggestX(t,sc){const maps={},taken=new Set(),ok=k=>k==='area'?['select','status','rich_text','relation']:NKIND_OK[k]||[];
-  NFIELDS[t].forEach(([f,l,k,only])=>{const cands=Object.keys(sc).filter(n=>(f==='progress'?['number','formula','rollup']:ok(k)).includes(sc[n])&&(!ngProt(n)||(f==='progress'&&ngDerT(sc[n]))));
+  NFIELDS[t].forEach(([f,l,k,only])=>{const cands=Object.keys(sc).filter(n=>(f==='progress'?['number','formula','rollup']:ok(k)).includes(sc[n])&&(!ngProt(n)||(f==='progress'&&ngDerT(sc[n])))&&!(f==='progress'&&t==='daily_actions'&&daCalcName(n))&&(t==='daily_actions'||!DA_CALC_KEYS.includes(f))&&(!DA_CALC_KEYS.includes(f)||daCalcCols()));
     let pick=cands.find(n=>NHINT[f]&&NHINT[f].test(n)&&!taken.has(n));
     if(!pick&&(f==='name'||f==='title'))pick=Object.keys(sc).find(n=>sc[n]==='title');
     if(!pick)return;if(sc[pick]!=='date')taken.add(pick);
@@ -23825,6 +23829,12 @@ function ngRead(pr,m,ctx){const v=pr[m.p];if(!v)return undefined;const ty=v.type
   return undefined}
 const NOX={};
 function ngReadX(t,m,v,ctx){const ty=v.type,f=m.f,k=f.k,rev=ctx.rev,ttl=ctx.title;
+  if(k==='calc_progress'){const fo=v.formula||{};   /* an empty result is kept as empty (null), never turned into 0 or 100; anything that is not a whole number 0–100 is not applied */
+    if(ty!=='formula'||fo.type!=='number'){if(rev)rev.push('“'+ttl+'”: the calculated progress is not a number formula result, so it is not read');return undefined}
+    if(fo.number==null)return null;
+    if(!Number.isFinite(fo.number)||fo.number<0||fo.number>100){if(rev)rev.push('“'+ttl+'”: the calculated progress '+fo.number+' is outside 0–100, so it is not applied');return undefined}
+    return fo.number}
+  if(k==='units_done'&&ty==='rich_text'){const s=ngTxt(v.rich_text).trim();return s===''?null:s}
   if(f.t==='area'&&ty==='relation'){const ids=(v.relation||[]).map(x=>ngPgN(x.id));if(!ids.length)return undefined;
     const hits=(D().portfolios||[]).filter(p=>p.notion_page_id&&ids.includes(ngPgN(p.notion_page_id)));
     if(!hits.length){if(rev)rev.push('“'+ttl+'”: the Domain in Notion is not a Life area that Polaris One knows yet (sync Life areas first), so it is left as it is');return undefined}
@@ -23920,7 +23930,7 @@ async function ngPlan(ts){const N=S.ng;N.busy='plan';N.err='';N.res='';N.plan=nu
       const c=ngCfg(t),mp=ngMap(t),ip=ngIdProp(t,c.schema),X=NGX_T.includes(t);
       if(X&&!mp.some(m=>m.f.k===MOD[t].main&&m.dir!=='in')){pl.blocked.push(`${MOD[t].many}: map the title to the Notion title property so pages can be created.`);continue}
       const needAll=X&&rows.some(r=>!r.notion_page_id);
-      const since=!needAll&&c.lastPull?{timestamp:'last_edited_time',last_edited_time:{on_or_after:c.lastPull}}:null;
+      const since=!needAll&&!N.full&&c.lastPull?{timestamp:'last_edited_time',last_edited_time:{on_or_after:c.lastPull}}:null;   /* N.full: compare every page (a changed formula does not move a page’s edit time) */
       const pages=await ngQuery(t,since,6),byId={},linked=X?ngLinkedPages():null,tp=X?(mp.find(m=>m.f.k===MOD[t].main)||{}).p:'';
       for(const pg of pages){const v=ip?(pg.properties||{})[ip]:null;const id=ngTxt(v&&v.rich_text).trim().toLowerCase();if(id)byId[id]=pg}
       const byPg={};pages.forEach(g=>{byPg[String(g.id).replace(/-/g,'')]=g});
@@ -23948,6 +23958,7 @@ async function ngPlan(ts){const N=S.ng;N.busy='plan';N.err='';N.res='';N.plan=nu
           if(changedHere){pl.push.push({t,r,op:'update',page:r.notion_page_id,props,why})}
           continue}
         if(changedHere)pl.push.push({t,r,op:'update',page:r.notion_page_id,props,why})}}
+    daReviewAll(pl);
     pl.review=[...new Set(pl.review)];N.plan=pl}
   catch(e){N.err=nFriendly?nFriendly(e,'Notion'):(e.message||String(e))}
   N.busy='';cdRefresh()}
@@ -23963,7 +23974,8 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
         if(x.op==='create'&&!page){const r=await ngCall('POST','/v1/pages',{parent:{type:'data_source_id',data_source_id:nId(c.ds)},properties:x.props});page=r.id}
         else{try{await ngCall('PATCH','/v1/pages/'+page,{properties:x.props})}catch(e){if(!/archiv|trash|deleted/i.test(e.message||''))throw e;await ngArchive(page,false);await ngCall('PATCH','/v1/pages/'+page,{properties:x.props})}}   /* shared again: the page comes back out of the trash, no second page */
         const row=await DB.update(x.t,x.r.id,{notion_page_id:page,notion_synced_at:ngStamp()});replaceRow(x.t,row);sent++;if(!S.ng.fake&&NGX_T.includes(x.t))await nSleep(350)}
-      catch(e){let m=String(e.message||e);if(/Invalid (status|select) option/i.test(m))m=m.replace(/\. (Status|Select) option .*$/i,'')+' (the options Polaris One remembers are out of date: open this database in Connections › Notion and press Check)';fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${m}`)}}
+      catch(e){let m=String(e.message||e);if(/Invalid (status|select) option/i.test(m))m=m.replace(/\. (Status|Select) option .*$/i,'')+' (the options Polaris One remembers are out of date: open this database in Connections › Notion and press Check)';
+      else if(/is not a property that exists|is expected to be (a |an )?\w+/i.test(m)&&/validation_error/i.test(m))m=m+' (Polaris One remembers an older layout of this Notion database: a column was renamed, removed or changed type. Open the database in Connections › Notion and press Check again, then Preview)';fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${m}`)}}
     if(!limit)for(const x of pl.pull){try{const patch={};x.diff.forEach(d=>{const v=ngCoerce(d.m,d.to);if(v!==undefined)patch[d.m.f.k]=v});
         if(Object.keys(patch).length){patch.notion_synced_at=ngStamp();const row=await DB.update(x.t,x.r.id,patch);replaceRow(x.t,row);got++}}
       catch(e){fail.push(`${MOD[x.t].many} “${x.r[MOD[x.t].main]||x.r.id}”: ${e.message||e}`)}}
@@ -23973,13 +23985,58 @@ async function ngRun(limit){const N=S.ng,pl=N.plan;if(!pl||N.busy)return;N.busy=
     N.res=`${sent} sent to Notion, ${got} brought back${linkedN?`, ${linkedN} linked`:''}${fail.length?`, ${fail.length} failed: `+fail.slice(0,12).join(' · '):''}.`;N.plan=null}
   catch(e){N.err=e.message||String(e)}
   N.busy='';cdRefresh()}
+
+/* ===== r164 · Daily Actions: “Calculated progress” from a Notion formula (units ÷ required units, accepted) =====
+   Notion holds the inputs (Required units, Completed units as text, Acceptance verified) and the formula. Polaris One only READS them.
+   It never writes a formula, never ticks Acceptance, never changes the source Progress (%) or the slider, and never closes an Action because of it. */
+const DA_CALC=[{k:'calc_progress',l:'Calculated progress',t:'number'},{k:'units_required',l:'Required units',t:'number'},{k:'units_done',l:'Completed units',t:'text'},{k:'accept_verified',l:'Acceptance verified',t:'check'}];
+const DA_CALC_KEYS=DA_CALC.map(f=>f.k);
+const daCalcName=n=>/terhitung|calculated|computed/i.test(String(n||''));
+/* these columns exist only after schema.sql is run; until then nothing is mapped (no guessing, no silent drops) */
+const daCalcCols=()=>{const a=D().daily_actions||[];return a.length>0&&a.some(r=>'calc_progress' in r)};
+MOD.daily_actions.fields.push(F('calc_progress','Calculated progress','hidden','',{sql:'numeric'}),F('units_required','Required units','hidden','',{sql:'numeric'}),F('units_done','Completed units','hidden','',{sql:'text'}),F('accept_verified','Acceptance verified','hidden','',{sql:'boolean'}));
+COL_NEWER.daily_actions=(COL_NEWER.daily_actions||[]).concat(DA_CALC_KEYS);
+/* a copy of the Notion rule, used ONLY to explain and to cross-check the number Notion returns (it is never written anywhere) */
+function daCalcInfo(r){
+  const req=r.units_required,dn=r.units_done,acc=r.accept_verified===true;
+  if(req==null&&(dn==null||dn==='')&&!acc)return {state:'noinput',text:'No units entered in Notion'};
+  if(typeof req!=='number'||!Number.isInteger(req)||req<=0)return {state:'invalid',text:'Required units must be a whole number above 0'};
+  if(dn==null||!/^\d+$/.test(String(dn).trim()))return {state:'invalid',text:'Completed units must be a whole number (0 is allowed)'};
+  const d=parseInt(String(dn).trim(),10);if(d>req)return {state:'invalid',text:'Completed units are more than Required units'};
+  if(d===req&&!acc)return {state:'pending',text:'All '+req+' units done, acceptance not verified yet'};
+  return {state:'value',pct:d===req?100:Math.floor(d/req*100),text:d+' of '+req+' units'+(d===req?', accepted':'')}}
+function daCalcView(r){   /* what the screens show; the three “no number” states are kept apart from 0 */
+  if(!daCalcCols()||!ngCfg('daily_actions').maps||!(ngCfg('daily_actions').maps.calc_progress))return {state:'notconnected',text:'Not connected'};
+  const i=daCalcInfo(r),n=r.calc_progress;
+  if(n!=null){if(i.state==='value'&&i.pct===n)return Object.assign({},i,{pct:n});return {state:'mismatch',text:'Notion shows '+n+'% but its inputs give '+(i.state==='value'?i.pct+'%':i.state)+': check the formula'}}
+  return i.state==='value'?{state:'unread',text:'Not read from Notion yet'}:i}
+function daReview(r){const out=[],ttl=r[MOD.daily_actions.main]||r.id,i=daCalcInfo(r);if(i.state==='noinput')return out;
+  const v=daCalcView(r);
+  if(isDone(r.status)&&!(i.state==='value'&&i.pct===100))out.push('“'+ttl+'”: marked '+r.status+' here, but its units say: '+i.text+'. Nothing was closed or changed: review it');
+  if(!isDone(r.status)&&r.accept_verified===true)out.push('“'+ttl+'”: not '+'Completed here, but Acceptance is still ticked in Notion. Check it in Notion if the Action was reopened');
+  if(v.state==='mismatch')out.push('“'+ttl+'”: '+v.text);
+  return out}
+function daReviewAll(pl){if(!daCalcCols()||!(ngCfg('daily_actions').maps||{}).calc_progress||!(pl.tables||[]).includes('daily_actions'))return;
+  ngRows('daily_actions').forEach(r=>{const x=(pl.pull||[]).find(y=>y.t==='daily_actions'&&y.r.id===r.id),c=Object.assign({},r);   /* judge the values as they would be after the bring-back */
+    if(x)x.diff.forEach(d=>{if(DA_CALC_KEYS.includes(d.m.f.k)){const v=ngCoerce(d.m,d.to);if(v!==undefined)c[d.m.f.k]=v}});
+    daReview(c).forEach(w=>pl.review.push(w))})}
+/* r168: the layout Polaris One remembers is read again before every plan when it is older than 5 minutes, so a column that was renamed, removed or changed type in Notion never reaches the send step with the old layout */
+(function(){const o=ngPlan;ngPlan=async function(ts){
+  try{if(ngLive()&&!S.ng.fake_nofresh){for(const t of (ts||NG_T)){const c=ngCfg(t);if(!c.db||!ngReady(t)&&!c.schema)continue;if(!ngRows(t).length)continue;
+      const age=c.checkedAt?Date.now()-Date.parse(c.checkedAt):1e12;if(age>300000){await ngCheck(t)}}}}catch(e){console.warn('schema refresh',e)}
+  return o.apply(this,arguments)}})();
+ACT.ngplanfull=el=>{S.ng.full=true;return ngPlan(el&&el.dataset&&el.dataset.t?[el.dataset.t]:null).finally(()=>{S.ng.full=false})};
+(function(){const o=openForm;openForm=function(){const r=o.apply(this,arguments);
+  try{const form=$('#form');if(form&&S.form&&S.form.key==='daily_actions'&&S.form.id){const row=byId('daily_actions',S.form.id),el=form.elements.progress,v=row&&daCalcView(row);
+    if(el&&v&&v.state!=='notconnected'){const f=el.closest('.fld'),h=f&&f.querySelector('.help');if(h)h.textContent='Your own progress. It is never changed by Notion. Calculated in Notion: '+(v.pct!=null?v.pct+'% ('+v.text+')':v.text)+'.'}}}catch(e){}
+  return r}})();
 /* ===== r57 · screens of Activities and Daily Actions on this engine ===== */
 const NG_KINDS=(t,f,k)=>k==='area'?['select','status','rich_text','relation']:f==='progress'?['number','formula','rollup']:(NKIND_OK[k]||[]);
 function ngMapBodyX(t){const c=ngCfg(t),sc=c.schema,maps=c.maps||{};
   if(!sc)return '<p class="sm mut">Check the database first. The mapping appears after it.</p>';
   const props=Object.keys(sc);
   return `<div class="cd-box"><b>Mapping</b><p class="sm mut" style="margin:4px 0 8px">Which Polaris One field goes to which Notion column, and in which direction. Columns that Notion computes are read only.</p>
-  ${NFIELDS[t].map(([f,l,k,only])=>{const cur=maps[f]||{},ok=NG_KINDS(t,f,k),opts=props.filter(n=>ok.includes(sc[n])&&(!ngProt(n)||(f==='progress'&&ngDerT(sc[n])))||n===cur.prop);
+  ${NFIELDS[t].map(([f,l,k,only])=>{const cur=maps[f]||{},ok=NG_KINDS(t,f,k),opts=props.filter(n=>ok.includes(sc[n])&&(!ngProt(n)||(f==='progress'&&ngDerT(sc[n])))&&!(f==='progress'&&t==='daily_actions'&&daCalcName(n))||n===cur.prop);
     const fixed=only||(f==='progress'&&cur.prop&&ngDerT(sc[cur.prop])?'in':'')||(t==='daily_actions'&&f==='portfolio_id'?'out':'');
     return `<div class="cd-row" style="gap:8px;align-items:center;border-top:1px solid var(--line);padding:3px 0"><span style="flex:1 1 38%">${esc(l)}</span>
      <select class="in" style="flex:1 1 38%" aria-label="Notion column for ${esc(l)}" data-change="ngmx" data-t="${t}" data-f="${f}"><option value="">— do not sync —</option>${opts.map(n=>`<option ${cur.prop===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
@@ -28129,6 +28186,11 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:168,date:'2026-12-18',groups:[{t:'Fixed',items:[['Notion: the database layout is read again before every send','When the layout Polaris One remembered was more than 5 minutes old, it is read again from Notion first. A column that was renamed, removed or changed type (for example End time or Attendees on Meetings) no longer makes the whole send fail.']]}]});
+RELEASE_NOTES.unshift({rev:167,date:'2026-12-17',groups:[{t:'Changed',items:[['Mandala tabs renamed','In Plan the tab is now Mandala Goal, in Thinking Frameworks it is Mandala Thinking. The method itself is still the Mandala 64 chart.','plan','mandala','Open Mandala Goal']]},{t:'Fixed',items:[['What is new shows the latest revision','The page and the header chip showed an old revision (141). They now show the newest one, with the previous ones below.']]}]});
+RELEASE_NOTES.unshift({rev:166,date:'2026-12-17',groups:[{t:'Fixed',items:[['Notion: a clear hint when the database layout changed','If Notion refuses a send because a column no longer exists or has another type, the message now says that Polaris One remembers an older layout and where to press Check.']]}]});
+RELEASE_NOTES.unshift({rev:165,date:'2026-12-17',groups:[{t:'Fixed',items:[['A value is no longer dropped silently','When the database lacks a newer column and you had typed a value for it (for example Life area on a meeting), a message now names the column every time, instead of one short notice per session.']]}]});
+RELEASE_NOTES.unshift({rev:164,date:'2026-12-17',groups:[{t:'New',items:[['Daily Actions: calculated progress from Notion (read only)','If your Daily Actions database has a formula that divides Completed units by Required units (100 only when Acceptance is verified), Polaris One can read the result, the three inputs and show them next to the Action. It never writes to the formula, never ticks Acceptance, never changes Progress (%) or the slider, and never closes an Action. Empty stays empty (not 0), invalid inputs and “all units done, not accepted yet” are told apart, and a Completed Action that disagrees with its units is listed for review. Needs four small additive columns (schema.sql) and the mapping under Connections → Notion → Daily Actions. Nothing is mapped until you choose it.'],['Compare everything','A full comparison that ignores the last-edit filter, for when a Notion formula itself was changed.']]},{t:'Fixed',items:[['Suggest from the column names','A Notion column called “Unit Selesai” is no longer suggested for End time.']]}]});
 RELEASE_NOTES.unshift({rev:163,date:'2026-12-17',groups:[{t:'Fixed',items:[['Notion: Domain as a relation to Life Areas','When the Domain column of your Activity Plan or Daily Actions database is a relation to the Life Areas database, Activities and Daily Actions now link to the right Life area page, and a Domain you set in Notion comes back. No pairing list is needed. Life areas must be in Notion first (sync Life areas). Run Connect & check again once so the app sees that Domain is a relation.']]}]});
 RELEASE_NOTES.unshift({rev:162,date:'2026-12-17',groups:[{t:'New',items:[['Life area on a meeting','The meeting form has a new Life area field that lists all your life areas. It follows the project when you leave it empty, shows as a column and a filter in the Meetings list, and goes to the Notion Meetings database as Domain (relation to Life Areas). The Life Areas page is where you see it. schema.sql adds the column; until it is run, the app keeps working without it.'],['Meeting form in Indonesian','Labels and help texts of the New meeting form follow the chosen language.']]}]});
 RELEASE_NOTES.unshift({rev:161,date:'2026-12-16',groups:[{t:'New',items:[['Fasting dashboard (Healthcare)','A new Fasting tab: a live timer ring for the fast you are on, a rough timeline, your latest glucose and ketone, weekly progress, totals and the longest fast. Add or end a fast, add past fasts and note your own readings. It stays private to your account, like the rest of Healthcare, and needs no database change.']]}]});
@@ -28152,6 +28214,8 @@ RELEASE_NOTES.unshift({rev:144,date:'2026-12-07',groups:[{t:'KPIs',items:[['KPI 
 RELEASE_NOTES.unshift({rev:143,date:'2026-12-07',groups:[{t:'Notion',items:[['Full reason when Notion refuses a record','The sync result now shows Notion\'s own message (it names the property it did not accept) and lists up to 12 failed records instead of 3.']]}]});
 RELEASE_NOTES.unshift({rev:142,date:'2026-12-07',groups:[{t:'Status',items:[['New filter option in every status filter','Choose "Not finished" to hide Completed, Reviewed, Verified, Closed, Done and Achieved. Cancelled items stay visible.'],['One word for finished work','Closed is removed from the shared status list (Activities, Goals, Projects, Plans, Daily Action). Completed stays. Old records that already say Closed still show and still count as finished.'],['Statuses in order','Not Started, In Progress, On Hold, Deferred, Completed, Reviewed, Verified, Cancelled.'],['Reviewed added','Also in Milestones, Problems, Risks, Improvements and Action Items. Not in Daily Action.']]}]});
 RELEASE_NOTES.unshift({rev:141,date:'2026-12-07',groups:[{t:'Life area',items:[['One Life area for the whole app','Choose the Life area once on Home. Goals, Projects, Milestones, Planning, Activities, Daily actions, Meetings, Action items, Evidence, KPIs, Reports, Monitor, Reviews, Problems, Risks, Processes and Improvements now follow it, and each of those pages shows a small "Showing … only" bar with Show all. Their own Life area filter is removed. Forms are not filtered. Ibadah pages are unchanged.','dashboard','overview','Open Home'],['Mobile + menu and Time & Priority link','On a phone the + menu opens upward and fits the screen; the Eisenhower session window has an "Open Time & Priority" button.','toolkit','methods','Open Time & Priority'],['Settings tabs','Inbound links, Data checks and Release readiness are now tabs inside Settings.','settings','profile','Open Settings']]}]});
+/* r167: the notes were added in the order the code runs, so the oldest ended up first and “What is new” showed Rev 141. Newest first, always. */
+RELEASE_NOTES.sort((a,b)=>b.rev-a.rev);
 /* =====================================================================
    REV 146 · INDIVIDUAL DEVELOPMENT PLAN (IDP) and INDIVIDUAL PERFORMANCE REVIEW (IPR)   (Skills & Knowledge)
    Seven tables, all owned by one person (same rules as every other module):
@@ -28785,8 +28849,8 @@ ACT.mdmake=async el=>{const m=mdCur();if(!m)return;const k=+el.dataset.a,a=m.are
       if(r){mk[key]=r.id;n++}}
     mdUpd(m,x=>{x.made=mk});toast(n?L(n+' created','Dibuat: '+n):L('Nothing new to create','Tidak ada yang baru untuk dibuat'))
   }catch(e){toast((e&&e.message)||'Error',1)}renderView()};
-navP('thinking').subs.splice(1,0,['mandala','Mandala 64']);
-navP('plan').subs.push(['mandala','Mandala 64']);
+navP('thinking').subs.splice(1,0,['mandala','Mandala Thinking']);
+navP('plan').subs.push(['mandala','Mandala Goal']);
 VIEWS['plan/mandala']=VIEWS['thinking/mandala'];
 PAGEHELP['thinking/mandala']=PAGEHELP['plan/mandala']='A 9×9 chart: one main target in the middle, 8 areas around it, 8 simple actions per area. It becomes your Vision, Missions, Goals, Habits, Activities, development objectives and KPIs.';
 {const st=document.createElement('style');st.textContent='.mdmap{border-collapse:collapse;table-layout:fixed;width:100%;min-width:720px;font-size:.78rem}.mdmap td{border:1px solid var(--line,#d8dde3);padding:4px;height:58px;vertical-align:middle;text-align:center;word-break:break-word}.mdmap td.c0{background:var(--brand,#0f766e);color:#fff;font-weight:700}.mdmap td.c1{background:rgba(15,118,110,.12);font-weight:600}.mdmap td.br{border-right:2px solid var(--ink,#1d2733)}.mdmap td.bb{border-bottom:2px solid var(--ink,#1d2733)}@media (max-width:900px){.mdwide{display:none!important}}@media print{.mdwide{display:block!important}}';document.head.appendChild(st)}
@@ -29945,6 +30009,10 @@ i18nAdd({'Life area = Domain (relation)':'Life area = Domain (relation)','Linked
 'Life areas that are not in Notion yet are sent when you run the sync for Life areas. Until then, items in them are listed as not sent.':'Life area yang belum ada di Notion dikirim saat Anda menjalankan sinkronisasi Life areas. Sampai saat itu, item di dalamnya tercatat sebagai belum terkirim.'});
 I18N_RE.push([/^“(.+)” is a relation to your Life Areas database in Notion, so each Life area is linked through its own Notion page\. No pairing is needed\. An Activity or Daily Action takes the Life area of its Activity \(or its parent\); a Domain you set in Notion comes back to Polaris One\. (\d+) of (\d+) Life areas are in Notion\.$/,(m,a,b,c)=>'“'+a+'” adalah relasi ke database Life Areas di Notion, jadi setiap Life area ditautkan lewat halaman Notion-nya sendiri. Tidak perlu daftar pasangan. Activity atau Daily Action memakai Life area dari Activity-nya (atau induknya); Domain yang Anda isi di Notion akan kembali ke Polaris One. '+b+' dari '+c+' Life area sudah ada di Notion.']);
 /* ===NGREL_SPLICE_END=== */
+/* ===DACALC_SPLICE_START=== */
+i18nAdd({'Calculated progress (Notion formula)':'Progress terhitung (formula Notion)','Required units':'Unit wajib','Completed units':'Unit selesai','Acceptance verified':'Acceptance terverifikasi','Calculated progress':'Progress terhitung'});
+/* ===DACALC_SPLICE_END=== */
+
 
 
 
