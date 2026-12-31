@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199s',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199t',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -24798,8 +24798,9 @@ async function agApply(src,it,rules,dry){
   const prog=st==='Completed'?100:Math.min(100,Math.max(0,Math.round(num(it.progress))));
   const done=async(how,ex,patch,table,okey)=>{
     if(!ex)return null;
-    if(!Object.keys(patch).length){if(how==='content')await agLink(src,ent,ref,ex.id,dry,true);return {st:'same',id:ex.id,note:how==='content'?'already there, matched by name':'already there'}}
-    if(!dry){await patchRow(table,ex.id,patch);if(how==='content')await agLink(src,ent,ref,ex.id,dry,true)}else if(how==='content')await agLink(src,ent,ref,ex.id,true,true);
+    const lk=how==='content'||how==='code';
+    if(!Object.keys(patch).length){if(lk)await agLink(src,ent,ref,ex.id,dry,true);return {st:'same',id:ex.id,note:how==='content'?'already there, matched by name':how==='code'?'already there, matched by code':'already there'}}
+    if(!dry){await patchRow(table,ex.id,patch);if(lk)await agLink(src,ent,ref,ex.id,dry,true)}else if(lk)await agLink(src,ent,ref,ex.id,true,true);
     return {st:'updated',id:ex.id,note:'changed: '+Object.keys(patch).join(', ')}};
   if(ent==='kpi'){
     const yr=num(it.year)||v3Year(),nm=String(it.name||'').trim();
@@ -24825,18 +24826,24 @@ async function agApply(src,it,rules,dry){
     if(pjn&&!pjs.length)throw new Error('project "'+pjn+'" does not exist; create it in Projects first');
     if(pjs.length>1)throw new Error('project "'+pjn+'" matches '+pjs.length+' projects; use the exact code');
     const pj=pjs[0]||null;
+    /* Rev 199t: optional "code" (for example ACT-2026-00125) matches an existing Activity exactly, before ref and name. A code that matches nothing is refused, never turned into a new activity. */
+    const cd=String(it.code||'').trim();
+    if(cd){const cs=(D().activities||[]).filter(a=>a.code&&String(a.code).trim().toLowerCase()===cd.toLowerCase());
+      if(cs.length>1)throw new Error('code "'+cd+'" matches '+cs.length+' activities');
+      if(!cs.length&&!(ex&&ex._dry))throw new Error('code "'+cd+'" does not exist; an activity is never created from a code');
+      if(cs.length){ex=cs[0];how='code'}}
     if(!ex&&nm){ex=(D().activities||[]).find(a=>agNorm(a.name)===agNorm(nm)&&(!ar||a.portfolio_id===ar.id))||null;how=ex?'content':null}
     if(!ex){
       if(!ar)throw new Error('life area "'+(it.life_area||'')+'" does not exist');
       if(!nm)throw new Error('name is required for a new activity');
       const k=it.kpi&&(D().kpis||[]).filter(x=>v3Is(x.name,String(it.kpi))).sort((a,b)=>b.year-a.year)[0];
       if(dry){await agLink(src,ent,ref,'dry-new',true);return {st:'created',note:'would be created'}}
-      const row=await saveRow('activities',{name:nm.slice(0,200),portfolio_id:ar.id,project_id:pj?pj.id:null,kpi_id:k?k.id:null,type:'Project',priority:it.priority||'Medium',status:st||'Not Started',progress:prog,planned_start:it.planned_start||null,planned_finish:it.planned_finish||null,est_hours:it.est_hours||null,deliverable:it.deliverable||null,remarks:((it.remarks||'')+' '+agMark(src,ref)).trim()});
+      const row=await saveRow('activities',{name:nm.slice(0,200),portfolio_id:ar.id,project_id:pj?pj.id:null,kpi_id:k?k.id:null,type:'Project',priority:it.priority||'Medium',status:st||'Not Started',progress:prog,planned_start:it.planned_start||null,planned_finish:it.planned_finish||null,est_hours:it.est_hours||null,deliverable:it.deliverable||null,result:it.result?String(it.result).slice(0,500):null,remarks:((it.remarks||'')+' '+agMark(src,ref)).trim()});
       return {st:'created',id:row.id}}
     if(ex._dry)return {st:'same',note:'same item earlier in this file'};
-    const want={};if(st)want.status=st;if(st||it.progress!=null)want.progress=prog;if(it.planned_finish)want.planned_finish=it.planned_finish;if(it.actual_hours!=null)want.actual_hours=num(it.actual_hours);
+    const want={};if(it.result!=null)want.result=String(it.result).slice(0,500);if(st)want.status=st;if(st||it.progress!=null)want.progress=prog;if(it.planned_finish)want.planned_finish=it.planned_finish;if(it.actual_hours!=null)want.actual_hours=num(it.actual_hours);
     if(pj)want.project_id=pj.id;
-    if(how==='ref'){if(nm)want.name=nm.slice(0,200);if(it.remarks!=null){const cur=agStrip(ex.remarks,src,ref);if(cur!==String(it.remarks).trim())want.remarks=(String(it.remarks)+' '+agMark(src,ref)).trim()}}
+    if(how==='ref'||how==='code'){if(nm&&how==='ref')want.name=nm.slice(0,200);if(it.remarks!=null){const cur=agStrip(ex.remarks,src,ref);if(cur!==String(it.remarks).trim())want.remarks=(String(it.remarks)+' '+agMark(src,ref)).trim()}}
     if(!it.kpi||ex.kpi_id){}else{const k=(D().kpis||[]).filter(x=>v3Is(x.name,String(it.kpi))).sort((a,b)=>b.year-a.year)[0];if(k)want.kpi_id=k.id}
     return done(how,ex,agDiff(ex,want),'activities')}
   /* action */
@@ -27294,7 +27301,8 @@ const agAreaNames=src=>{const all=(D().portfolios||[]).map(p=>p.name).filter(Boo
 agApply=async function(src,it,rules,dry){
   it=Object.assign({},it);
   const cd=String(it.code!=null?it.code:(it.apm_code!=null?it.apm_code:'')).trim(),rf=String(it.ref!=null?it.ref:'').trim();
-  if(rf&&cd&&rf!==cd)throw new Error('ref ("'+rf+'") and code ("'+cd+'") must be the same ID Code of the item');
+  /* Rev 199t: a Supernova activity may carry a session ref and the Activity ID in code (the code is the match key) */
+  if(rf&&cd&&rf!==cd&&!(it.entity==='activity'&&String(src).toUpperCase()==='SUPERNOVA'&&it.code!=null))throw new Error('ref ("'+rf+'") and code ("'+cd+'") must be the same ID Code of the item');
   if(!rf&&cd)it.ref=cd;
   if(it.life_area!=null&&String(it.life_area).trim()!==''&&['activity','kpi','problem','goal'].includes(it.entity)){
     const al=String(it.life_area).trim().toLowerCase(),ps=D().portfolios||[],ar=ps.find(p=>String(p.name).trim().toLowerCase()===al||(al==='finance'&&String(p.name).toLowerCase()==='financial')||(al==='ibadah islam'&&String(p.name).toLowerCase()==='ibadah'));
@@ -28270,6 +28278,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199t',date:'2026-12-31',groups:[{t:'Supernova',items:[['Activity files can match by code and carry a result','An activity in a Supernova file can now be matched by its Activity ID (code), checked before ref and name. A code that matches nothing is refused, never made into a new activity. The result of an improvement method can be written to the Result field.']]}]});
 RELEASE_NOTES.unshift({rev:'199s',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity fields in a logical order','An activity now reads from top to bottom: identity and description, where it belongs (life area, goal, project, parent, plan, KPI), type and priority, schedule, effort, status and progress, output, notes, then AI and sharing. The detail view no longer repeats the ID and name that are already in the title. No field was removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199r',date:'2026-12-31',groups:[{t:'Strategy',items:[['Strategy Map fits a phone screen','The map now scales to the screen width, so it no longer scrolls sideways on a phone.']]}]});
 RELEASE_NOTES.unshift({rev:'199q',date:'2026-12-31',groups:[{t:'Plan',items:[['Goals cascade: title beside the level badge at every level','Mission, Goal and Objective titles now sit beside their level badge on a phone, the same as Vision, instead of dropping below it.']]}]});
