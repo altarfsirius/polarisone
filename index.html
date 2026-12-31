@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199r',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199s',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -1875,7 +1875,7 @@ function evidenceBlock(key,id){
 }
 function openDetail(key,id){
   const m=MOD[key],r=byId(m.t,id);if(!r)return;
-  const shown=m.fields.filter(f=>!['hidden','file','heading','secret'].includes(f.t));
+  const shown=m.fields.filter(f=>!['hidden','file','heading','secret'].includes(f.t)&&!(key==='activities'&&(f.k==='code'||(f.k==='name'&&String(labelOf(m.t,r)).length<=60))));
   const head=key==='activities'?`<div class="row" style="margin-bottom:12px">${flagHtml(r)}${badge(r.status)}${badge(r.priority,ptone(r.priority))}</div>`:'';
   const body=`${head}${EXTRA[key+'_top']?EXTRA[key+'_top'](r):''}<dl class="kv">${shown.map(f=>{let v=r[f.k];if(f.k==='link_id')return `<dt>${esc(f.l)}</dt><dd>${fmtField(f,v,r)}</dd>`;return `<dt>${esc(f.l)}</dt><dd>${fmtField(f,v,r)}</dd>`}).join('')}</dl>${EXTRA[key]?EXTRA[key](r):''}${LINKS.some(x=>x[0]===key)?evidenceBlock(key,id):''}`;
   const lvD=typeof canDo==='function'?canDo(m.t,'delete'):'allow',lvE=typeof canDo==='function'?canDo(m.t,'edit'):'allow';
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199s',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity fields in a logical order','An activity now reads from top to bottom: identity and description, where it belongs (life area, goal, project, parent, plan, KPI), type and priority, schedule, effort, status and progress, output, notes, then AI and sharing. The detail view no longer repeats the ID and name that are already in the title. No field was removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199r',date:'2026-12-31',groups:[{t:'Strategy',items:[['Strategy Map fits a phone screen','The map now scales to the screen width, so it no longer scrolls sideways on a phone.']]}]});
 RELEASE_NOTES.unshift({rev:'199q',date:'2026-12-31',groups:[{t:'Plan',items:[['Goals cascade: title beside the level badge at every level','Mission, Goal and Objective titles now sit beside their level badge on a phone, the same as Vision, instead of dropping below it.']]}]});
 RELEASE_NOTES.unshift({rev:'199p',date:'2026-12-31',groups:[{t:'Execute',items:[['Dashboard only shows Execute items','The Execute Dashboard now keeps only activities, daily actions, habits and routine, plus the calendar and public holidays. Meeting follow-ups, upcoming meetings, leave balance and prayer times were removed.']]}]});
@@ -31103,6 +31104,10 @@ MENU_FREE.add('execute/dashboard');
 if(typeof ROUTES!=='undefined'&&!ROUTES.includes('execute/dashboard'))ROUTES.unshift('execute/dashboard');
 const _g199=go;go=function(p,s){if(p==='execute'&&!s)s='dashboard';return _g199.call(this,p,s)};
 })();
+/* Rev 199s · Activity fields in a logical order (form and detail). Nothing removed. */
+(function(){const ORD=['code','name','description','portfolio_id','goal_id','project_id','parent_id','plan_id','kpi_id','type','priority','urgent','important','planned_start','planned_finish','recurrence','est_hours','actual_hours','status','progress','completed_on','deliverable','result','link','remarks','note_md','_ai','ai_summary','ai_key_info','ai_custom','share_with_altair','share_with_engineering','share_with_cura','share_with_notion'];
+const f=MOD.activities.fields,rk=k=>{const i=ORD.indexOf(k);return i<0?999:i};
+const idx=new Map(f.map((x,i)=>[x,i]));f.sort((a,b)=>rk(a.k)-rk(b.k)||idx.get(a)-idx.get(b))})();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
 const day=d=>Math.round(new Date(String(d).slice(0,10)+'T12:00:00').getTime()/864e5);
