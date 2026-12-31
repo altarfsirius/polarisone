@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199i',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199j',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199j',date:'2026-12-31',groups:[{t:'Execute',items:[['Execute Dashboard','A new first tab in Execute, and the page that opens first. It summarises everything in Execute: activities (open, overdue, finished), today\'s daily actions, hours logged this week and month, habits this week, notes and leave. It also lists what needs attention and shows activities by status and by life area. Tap a tile or row to open it.']]}]});
 RELEASE_NOTES.unshift({rev:'199i',date:'2026-12-31',groups:[{t:'Goals',items:[['Title beside the level','In the Cascade the title now sits beside the Vision, Mission, Goal or Objective badge, and wraps inside its own space instead of dropping below.']]}]});
 RELEASE_NOTES.unshift({rev:'199h',date:'2026-12-31',groups:[{t:'Goals',items:[['Life areas separated by a line','The hide/show toggle is removed. Each life area is a heading with a line between areas.']]}]});
 RELEASE_NOTES.unshift({rev:'199g',date:'2026-12-31',groups:[{t:'Goals',items:[['Cascade by life area','The Cascade now starts with the life area, then Vision, Mission, Goal and Objective under it. A line separates the life areas. Items no longer repeat the life area.']]}]});
@@ -31013,6 +31014,44 @@ setTimeout(()=>{try{if(QF&&QF.goals)QF.goals.level=['Where does this item sit in
     return {st:'created',id:row&&row.id}}
   return a2.apply(this,arguments)}}
 {const e=EXTRA.goals;EXTRA.goals=g=>{const h=e?e(g):'';return g.level&&goalLevelOn()?`<p class="sm ink2" style="margin-top:8px">${L('Pyramid level','Level piramida')}: <b>${esc(g.level)}</b></p>`+h:h}}
+})();
+
+/* Rev 199j · Execute Dashboard: a summary of everything in Execute, the first tab and the page Execute opens on */
+(function(){
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const weekStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+const dn=st=>['Completed','Reviewed','Verified','Cancelled'].includes(st);
+const ok=st=>['Completed','Reviewed','Verified'].includes(st);
+VIEWS['execute/dashboard']=()=>{
+  const t=todayS(),ws=weekStart(),we=iso(new Date(new Date(ws+'T12:00:00').getTime()+6*864e5)),ms=t.slice(0,7);
+  const A=FD('activities').filter(a=>a.status!=='Cancelled'),DA=FD('daily_actions'),TL=FD('time_logs'),NT=FD('notes'),HB=(D().habits||[]).filter(h=>h.active!==false),HL=D().habit_logs||[],LV=FD('leaves');
+  const open=A.filter(a=>!ok(a.status)),late=open.filter(a=>a.planned_finish&&a.planned_finish<t),dueWk=open.filter(a=>a.planned_finish&&a.planned_finish>=t&&a.planned_finish<=we);
+  const doneN=A.length-open.length,avg=A.length?Math.round(A.reduce((x,a)=>x+(+a.progress||0),0)/A.length):0;
+  const dToday=DA.filter(x=>String(x.action_date).slice(0,10)===t),dDone=dToday.filter(x=>ok(x.status)),dOld=DA.filter(x=>x.action_date&&String(x.action_date).slice(0,10)<t&&!dn(x.status));
+  const hWk=TL.filter(x=>x.log_date&&String(x.log_date).slice(0,10)>=ws&&String(x.log_date).slice(0,10)<=we).reduce((a,x)=>a+(+x.hours||0),0),hMo=TL.filter(x=>String(x.log_date||'').slice(0,7)===ms).reduce((a,x)=>a+(+x.hours||0),0);
+  const hbIds=new Set(HB.map(h=>h.id)),hbDone=HL.filter(l=>hbIds.has(l.habit_id)&&l.done&&String(l.log_date).slice(0,10)>=ws&&String(l.log_date).slice(0,10)<=we).length,hbTarget=HB.reduce((a,h)=>a+(+h.target_per_week||0),0);
+  const lvUp=LV.filter(x=>x.start_date&&x.start_date>=t&&!['Cancelled','Rejected'].includes(x.status)),lvDays=lvUp.reduce((a,x)=>a+(+x.days||0),0);
+  const tile=(l,v,sub,sp,tone)=>`<div data-act="go" data-p="execute" data-s="${sp}" style="cursor:pointer" role="button" tabindex="0">${stat(l,v,sub,tone)}</div>`;
+  const f1=n=>(Math.round(n*10)/10).toString();
+  const tiles=`<div class="g g3">${tile(L('Open activities','Activity terbuka'),open.length,late.length?late.length+' '+L('overdue','terlambat'):L('None overdue','Tidak ada yang terlambat'),'activities',late.length?'red':'')}${tile(L('Finished','Selesai'),doneN+' / '+A.length,L('Average progress ','Rata-rata progres ')+avg+'%','activities')}${tile(L('Daily Action today','Daily Action hari ini'),dDone.length+' / '+dToday.length,dOld.length?dOld.length+' '+L('older, not finished','lama, belum selesai'):L('Nothing left from earlier days','Tidak ada sisa hari lalu'),'daily',dOld.length?'amber':'')}${tile(L('Hours this week','Jam minggu ini'),f1(hWk),L('This month ','Bulan ini ')+f1(hMo)+' '+L('hours','jam'),'timelog')}${tile(L('Habits this week','Habit minggu ini'),HB.length?hbDone+(hbTarget?' / '+hbTarget:''):'0',HB.length?HB.length+' '+L('active habits','habit aktif'):L('No habits yet','Belum ada habit'),'habits')}${tile(L('Notes','Catatan'),NT.length,NT.filter(n=>n.pinned).length+' '+L('pinned','disematkan'),'notes')}</div>`;
+  const row=(a,why)=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}"><span class="t" style="flex:1;min-width:0"><b>${esc(trunc(a.name,60))}</b><br><span class="sm mut">${esc(why)}</span></span>${badge(a.status)}</div>`;
+  const att=late.sort((a,b)=>String(a.planned_finish).localeCompare(String(b.planned_finish))).slice(0,6).map(a=>row(a,L('Past its finish date · ','Lewat tanggal selesai · ')+fmtD(a.planned_finish))).concat(dueWk.sort((a,b)=>String(a.planned_finish).localeCompare(String(b.planned_finish))).slice(0,4).map(a=>row(a,L('Due this week · ','Jatuh tempo minggu ini · ')+fmtD(a.planned_finish))));
+  const attHtml=att.length?`<div class="list">${att.join('')}</div>`:`<p class="sm mut">${L('Nothing needs attention right now.','Tidak ada yang perlu perhatian sekarang.')}</p>`;
+  const today=dToday.slice(0,8).map(x=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${x.id}"><span class="t" style="flex:1;min-width:0">${esc(trunc(x.title,60))}</span>${badge(x.status)}</div>`).join('');
+  const sts=['Not Started','In Progress','On Hold','Deferred','Completed','Reviewed','Verified'],mx=Math.max(1,...sts.map(x=>A.filter(a=>a.status===x).length));
+  const bars=sts.map(x=>{const n=A.filter(a=>a.status===x).length;return n?`<div class="row" style="gap:8px;align-items:center;margin:4px 0"><span class="sm" style="width:100px">${esc(x)}</span><div style="flex:1;background:var(--line);border-radius:6px;height:10px"><div style="width:${Math.round(n/mx*100)}%;height:10px;border-radius:6px;background:var(--brand)"></div></div><b class="sm" style="width:28px;text-align:right">${n}</b></div>`:''}).join('')||`<p class="sm mut">${L('No activities yet.','Belum ada activity.')}</p>`;
+  const by={};open.forEach(a=>{const k=a.portfolio_id||'_';by[k]=(by[k]||0)+1});
+  const areas=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,8).map(k=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span class="sm">${k==='_'?esc(L('No life area','Tanpa life area')):esc(refLabel('portfolios',k))}</span><b class="sm">${by[k]}</b></div>`).join('')||`<p class="sm mut">—</p>`;
+  const lvH=lvUp.length?`<p class="sm">${lvUp.length} ${L('upcoming leave','cuti mendatang')} · ${f1(lvDays)} ${L('days','hari')}</p>`:`<p class="sm mut">${L('No upcoming leave.','Tidak ada cuti mendatang.')}</p>`;
+  const quick=`<div class="row" style="flex-wrap:wrap;gap:6px">${[['activities',L('Activities','Activities')],['daily',L('Daily Action','Daily Action')],['timelog',L('Time log','Time log')],['calendar',L('Calendar','Calendar')],['habits',L('Habits & Routine','Habits & Routine')],['notes',L('Notes','Notes')],['leave',L('Leave (Cuti)','Cuti')],['week',L('Week plan','Week plan')]].filter(x=>typeof subAllowed!=='function'||subAllowed('execute',x[0])).map(x=>`<button class="btn s" data-act="go" data-p="execute" data-s="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+  return tiles+`<div class="g g2 mt"><div class="card"><div class="ch"><h3>${L('Needs attention','Perlu perhatian')}</h3></div>${attHtml}</div><div class="card"><div class="ch"><h3>${L('Today','Hari ini')}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="daily">${L('Open','Buka')}</button></div>${today?`<div class="list">${today}</div>`:`<p class="sm mut">${L('No daily action for today.','Belum ada daily action hari ini.')}</p>`}${lvH}</div></div>
+   <div class="g g2 mt"><div class="card"><div class="ch"><h3>${L('Activities by status','Activity menurut status')}</h3></div>${bars}</div><div class="card"><div class="ch"><h3>${L('Open activities by life area','Activity terbuka menurut life area')}</h3></div>${areas}</div></div>
+   <div class="card mt"><div class="ch"><h3>${L('Go to','Buka')}</h3></div>${quick}</div>`};
+PAGEHELP['execute/dashboard']='A summary of everything in Execute: activities, today\'s daily actions, hours logged, habits, notes and leave, with what needs attention. Tap any tile or row to open it.';
+MENU_FREE.add('execute/dashboard');
+{const n=navP('execute');if(!n.subs.some(x=>x[0]==='dashboard'))n.subs.unshift(['dashboard','Dashboard'])}
+if(typeof ROUTES!=='undefined'&&!ROUTES.includes('execute/dashboard'))ROUTES.unshift('execute/dashboard');
+const _g199=go;go=function(p,s){if(p==='execute'&&!s)s='dashboard';return _g199.call(this,p,s)};
 })();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
