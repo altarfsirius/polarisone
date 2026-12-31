@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199v',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199w',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28280,6 +28280,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199w',date:'2026-12-31',groups:[{t:'Execute',items:[['Day pop-up in Calendar','Tap a date in Calendar and a pop-up opens with that day: the Plan · Do · Check list (tick actions done), Daily Routine and weekly routine habits to tick for that day, plus holidays, leave, meetings, due items and milestones. Add a daily action or meeting, or open the full day, from the pop-up.']]}]});
 RELEASE_NOTES.unshift({rev:'199v',date:'2026-12-31',groups:[{t:'Execute',items:[['Leave is now named by language','The menu reads Leave in English and Cuti in Indonesian.'],['Leave year starts on 10 January','Your leave reloads on 10 January each year and runs to 9 January of the next year. Leave you take from 1 to 9 January still counts against the previous year. Whatever is left when the year ends is forfeited (hangus) and is not carried over; Polaris One shows it as forfeited.']]}]});
 RELEASE_NOTES.unshift({rev:'199u',date:'2026-12-31',groups:[{t:'Execute',items:[['Daily Routine and weekly routine moved','Daily habits (every day) are now a Daily Routine card in Daily Action: tick them for the day you are looking at. Weekly habits (1 to 6 times a week) and the monthly, quarterly, half-year and annual routines are now a Routine section in Week plan. The Habits & Routine menu is gone. Habits, ticks, streaks and packs are unchanged.']]}]});
 RELEASE_NOTES.unshift({rev:'199t',date:'2026-12-31',groups:[{t:'Supernova',items:[['Activity files can match by code and carry a result','An activity in a Supernova file can now be matched by its Activity ID (code), checked before ref and name. A code that matches nothing is refused, never made into a new activity. The result of an improvement method can be written to the Result field.']]}]});
@@ -31156,6 +31157,35 @@ window.weekRoutineSection=function(days){
   const b=`<div class="callout" style="margin-bottom:14px;background:${over&&left.length?'var(--ambersoft)':'var(--soft)'}">${ic('cal')}<div><b>${L('Leave year','Tahun cuti')} ${y}:</b> ${fmtS(`${y}-01-10`)} – ${fmtS(end)}. ${L('Your leave reloads on 10 January each year.','Cuti Anda diisi ulang setiap 10 Januari.')} ${info}</div></div>`;
   const i=h.indexOf('<div class="g g3"'),j=h.indexOf('<div class="card" style="margin-bottom:14px"><div class="empty">');const k=i>=0?i:j;return k>=0?h.slice(0,k)+b+h.slice(k):b+h}})();
 i18nAdd({"Leave":"Cuti","Leave year":"Tahun cuti"});
+/* Rev 199w · Calendar day pop-up: what to do on the tapped day (actions, routine, habits, agenda) */
+(function(){
+const hab=()=>(D().habits||[]).filter(h=>h.active!==false&&habCad(h)==='Weekly').sort((a,b)=>String(a.category||'').localeCompare(String(b.category||''))||String(a.name).localeCompare(String(b.name)));
+const tpw=h=>num(h.target_per_week)||7;
+function habRows(hs,d){const set=new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date));
+  return hs.map(h=>{const on=set.has(h.id+'|'+d);return `<div class="item" style="gap:12px"><button class="cell ${on?'on':''}" style="width:28px;height:28px;border-radius:8px;border:1.5px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'#fff'};color:#fff;display:grid;place-items:center;flex:none" data-act="habtoggle" data-h="${h.id}" data-d="${d}" aria-label="${esc(h.name)} ${d}" aria-pressed="${on}">${on?ic('check',16):''}</button><div style="flex:1;min-width:0" data-act="open" data-k="habits" data-id="${h.id}"><div class="t" style="${on?'text-decoration:line-through;color:var(--mut)':''}">${esc(h.icon||'')} ${esc(h.name)}</div><div class="xs mut">${esc(h.category||'')}${tpw(h)<7?' · '+tpw(h)+L('x a week','x seminggu'):''}</div></div></div>`}).join('')}
+window.calDayPop=function(d){
+  const it=dayItems(d),t=todayS(),rows=(D().daily_actions||[]).filter(x=>x.action_date===d).sort((a,b)=>(tm(a.start_time)||'99:99').localeCompare(tm(b.start_time)||'99:99')),real=rows.filter(x=>!isLight(x)),done=real.filter(x=>isDone(x.status)).length;
+  const hs=hab(),dly=hs.filter(h=>tpw(h)>=7),wk=hs.filter(h=>tpw(h)<7);
+  const set=new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date)),hd=hs.filter(h=>set.has(h.id+'|'+d)).length;
+  const sec=(ti,badgeTxt,inner)=>`<div class="ch" style="margin-top:14px"><h3>${ti}</h3><span class="sp"></span>${badgeTxt?`<span class="badge b-green">${badgeTxt}</span>`:''}</div>${inner}`;
+  const hol=holidayOn(d).map(h=>`<div class="callout" style="background:var(--redsoft);color:#8a2222;margin-bottom:8px">${ic('flag')}<div><b>${esc(h.name)}</b> · ${h.joint?L('joint leave (cuti bersama)','cuti bersama'):L('public holiday','libur nasional')}</div></div>`).join('');
+  let lv='';try{lv=leaveDetail(d)}catch(e){}let ics='';try{ics=typeof icsDetail==='function'?icsDetail(d):''}catch(e){}
+  const ag=[...it.mt.map(m=>`<div class="item" data-act="open" data-k="meetings" data-id="${m.id}">${ic('users',16)}<span class="t" style="flex:1">${esc(m.title)}</span><span class="sm mut">${tm(m.start_time)}${m.end_time?'–'+tm(m.end_time):''}</span>${badge('Meeting','violet')}</div>`),
+    ...it.due.map(a=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(a.name)}</span><span class="badge">${L('Due','Jatuh tempo')}</span></div>`),
+    ...it.ms.map(m=>`<div class="item" data-act="open" data-k="milestones" data-id="${m.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(m.name)}</span>${badge('Milestone','amber')}</div>`)];
+  const list=rows.length?`<div class="list">${rows.map(x=>`<div class="item" style="gap:12px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--brand)" data-act="toggleDone" data-id="${x.id}" ${isDone(x.status)?'checked':''} aria-label="Done"><div style="flex:1;min-width:0" data-act="open" data-k="daily_actions" data-id="${x.id}"><div class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</div><div class="xs mut">${[tm(x.start_time)?tm(x.start_time)+(x.end_time?'–'+tm(x.end_time):''):'',x.planned_min?x.planned_min+' min':'',x.time_cat||''].filter(Boolean).join(' · ')}</div></div>${badge(x.status)}</div>`).join('')}</div>`:`<p class="sm mut">${L('No daily action on this day.','Belum ada daily action di hari ini.')}</p>`;
+  const body=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn s" data-act="calnew" data-k="daily_actions" data-d="${d}">${ic('plus',14)} Daily action</button><button class="btn s" data-act="calnew" data-k="meetings" data-d="${d}">${ic('plus',14)} Meeting</button><button class="btn s" data-act="openday" data-d="${d}">${L('Open day','Buka hari')}</button></div>`
+   +hol+lv+ics+(ag.length?sec(L('Agenda','Agenda'),'',`<div class="list">${ag.join('')}</div>`):'')
+   +sec('Plan · Do · Check',`${done}/${real.length}`,list)
+   +sec(L('Daily Routine','Rutinitas Harian'),dly.length?`${dly.filter(h=>set.has(h.id+'|'+d)).length}/${dly.length}`:'',dly.length?`<div class="list">${habRows(dly,d)}</div>`:`<p class="sm mut">${L('No daily routine yet.','Belum ada rutinitas harian.')}</p>`)
+   +(wk.length?sec(L('Weekly Routine (tick for this day)','Rutinitas Mingguan (centang untuk hari ini)'),`${wk.filter(h=>set.has(h.id+'|'+d)).length}/${wk.length}`,`<div class="list">${habRows(wk,d)}</div>`):'');
+  const m=openModal(fmtDay(d)+(d===t?' · '+L('Today','Hari ini'):''),body,`<span class="sp"></span><button class="btn" data-act="closeModal">${L('Close','Tutup')}</button>`,'wide');
+  m._calpop=d;m._re=()=>calDayPop(d);return m};
+ACT.calsel=el=>{S.ui.calSel=el.dataset.d;const m=el.dataset.d.slice(0,7);if(m!==S.ui.calM)S.ui.calM=m;renderView();calDayPop(el.dataset.d)};
+ACT.calnew=el=>{closeModal(true);openForm(el.dataset.k,null,el.dataset.k==='meetings'?{meeting_date:el.dataset.d}:{action_date:el.dataset.d})};
+const openDay=ACT.openday;ACT.openday=el=>{closeModal(true);openDay(el)};
+['toggleDone','habtoggle'].forEach(k=>{const o=ACT[k];ACT[k]=async function(el){const r=await o.apply(this,arguments);const l=$('#layer'),top=l&&l.lastElementChild;if(top&&top._calpop)refreshTop();return r}});
+})();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
 const day=d=>Math.round(new Date(String(d).slice(0,10)+'T12:00:00').getTime()/864e5);
