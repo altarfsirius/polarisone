@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199o',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199p',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199p',date:'2026-12-31',groups:[{t:'Execute',items:[['Dashboard only shows Execute items','The Execute Dashboard now keeps only activities, daily actions, habits and routine, plus the calendar and public holidays. Meeting follow-ups, upcoming meetings, leave balance and prayer times were removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199o',date:'2026-12-31',groups:[{t:'Execute',items:[['Execute Dashboard in a clear order','The dashboard now runs in five parts: Overview, Needs attention, Status & progress, Work output (hours, weekly output, time this week, habits) and Meetings & calendar. It adds the Activity & Action card, Needs attention, Planned vs actual hours by life area, Completed per week and Time this week. Goals, KPI achievement and linked apps are left out.']]}]});
 RELEASE_NOTES.unshift({rev:'199n',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity numbers and Meeting follow-ups on the Execute dashboard','The dashboard now also shows the six activity numbers (all, in progress, completed %, overdue, due in 7 days, hours actual vs planned) and the Meeting follow-ups card without the project part: by person responsible and next due.']]}]});
 RELEASE_NOTES.unshift({rev:'199m',date:'2026-12-31',groups:[{t:'Execute',items:[['Home cards on the Execute dashboard','The Execute dashboard now also shows Upcoming meetings, Leave balance, Calendar: next 7 days, Upcoming holidays and Prayer times, the same cards as Home.']]}]});
@@ -31092,7 +31093,7 @@ VIEWS['execute/dashboard']=()=>{
    +H('Needs attention','Perlu perhatian')+tiles.replace('g g3 mt','g g3')+`<div class="g g2 mt" style="align-items:start">${lateCard}${riskCard}</div><div class="g g2 mt" style="align-items:start">${dueCard}${attCard}</div>`+neverCard
    +H('Status & progress','Status & progres')+statusCards.replace('g g2 mt','g g2')+tlCard
    +H('Work output','Hasil kerja')+`<div class="g g2" style="align-items:start">${hoursCard}${weeklyCard}</div><div class="g g2 mt" style="align-items:start">${timeCard}<div>${hbCard.replace('card mt','card')}</div></div>`
-   +H('Meetings & calendar','Meeting & kalender')+(mfH||'').replace('card mt','card')+meetCard+(typeof leaveCard==='function'?leaveCard():'')+(typeof outlookCard==='function'?outlookCard():'')+(typeof feedRow==='function'?feedRow():'')};
+   +H('Calendar & holidays','Kalender & hari libur')+(typeof outlookCard==='function'?outlookCard():'')+`<div class="mt">${typeof holCard==='function'?holCard():''}</div>`};
 ACT.exattall=()=>{S.ui.exAttAll=!S.ui.exAttAll;renderView()};
 PAGEHELP['execute/dashboard']='A short summary of Execute: overdue activities and actions never finished, status and progress charts, a 14-day timeline of due dates, highlighted items, items due soon and items about to be late. Tap any tile or row to open it.';
 MENU_FREE.add('execute/dashboard');
