@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199t',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199u',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -1503,7 +1503,7 @@ const VIEWS={},PRE={},AFTER={},EXTRA={},BTNS={},ACT={};
 const NAV=[
  {id:'dashboard',label:'Home',ic:'home',subs:[['overview','Overview']]},
  {id:'plan',label:'Plan',ic:'target',subs:[['areas','Life Areas'],['goals','Goals'],['planning','Planning'],['projects','Projects'],['milestones','Milestones']]},
- {id:'execute',label:'Execute',ic:'bolt',subs:[['activities','Activities'],['daily','Daily Action'],['calendar','Calendar'],['habits','Habits & Routine']]},
+ {id:'execute',label:'Execute',ic:'bolt',subs:[['activities','Activities'],['daily','Daily Action'],['calendar','Calendar']]},
  {id:'meetings',label:'Meetings',ic:'users',subs:[['list','Meetings'],['actions','Action Items']]},
  {id:'performance',label:'Performance',ic:'chart',subs:[['kpi','KPIs'],['report','Performance Report'],['monitor','Monitoring & Control'],['reviews','Reviews']]},
  {id:'evidence',label:'Evidence',ic:'clip',subs:[['vault','Evidence Vault']]},
@@ -1639,7 +1639,7 @@ function alerts(){const t=todayS(),out=[],A=D().activities||[];
 
 /* ---------- routing & shell ---------- */
 function subsOf(n){return typeof accessSubs==='function'?accessSubs(n):n.subs}
-function go(p,s){let n=navP(p);if(!n)return;let subs=subsOf(n);if((n.admin&&!isAdmin())||!subs.length){p='dashboard';n=navP(p);subs=subsOf(n);s=null}s=s||S.lastSub[p]||subs[0][0];if(!subs.some(x=>x[0]===s))s=subs[0][0];S.route={p,s};S.lastSub[p]=s;S.pop=null;document.body.classList.remove('nav');
+function go(p,s){if(p==='execute'&&s==='habits')s='daily';let n=navP(p);if(!n)return;let subs=subsOf(n);if((n.admin&&!isAdmin())||!subs.length){p='dashboard';n=navP(p);subs=subsOf(n);s=null}s=s||S.lastSub[p]||subs[0][0];if(!subs.some(x=>x[0]===s))s=subs[0][0];S.route={p,s};S.lastSub[p]=s;S.pop=null;document.body.classList.remove('nav');
   const h=`#/${p}/${s}`;if(location.hash!==h){try{location.hash=h}catch(e){}}window.scrollTo(0,0);render()}
 /* Opening the app always starts at Home. The address is reset on purpose: an iPhone shortcut remembers the page it was made on. */
 function homeHash(){const h='#/dashboard/overview';if(location.hash!==h){try{history.replaceState(null,'',h)}catch(e){try{location.hash=h}catch(_){}}}}
@@ -11016,13 +11016,13 @@ ACT.pfadd=async el=>{
     catch(e){if(e&&e.pending){pend++;continue}
       toast(/cadence|ext_key/.test(String(e&&e.message))?'Your database is missing the new columns. Run the latest schema.sql in Supabase, then try again.':(e&&e.message)||'Could not add the routines',1);el.disabled=false;return}}
   closeModal(true);toast(n?`${n} routine${n>1?'s':''} added to Habits & Routine.`:pend?'Your request was sent to an admin for approval.':'Nothing was added.');
-  if(S.route.p==='execute'&&S.route.s==='habits')renderView();else go('execute','habits')};
+  if(S.route.p==='execute'&&S.route.s==='week')renderView();else go('execute','week')};
 
 /* ---------- the bell ---------- */
 const _alerts15=alerts;alerts=function(){const out=_alerts15();
   try{perList().forEach(h=>{const s=perState(h);
-    if(s.k==='late')out.push({tone:'orange',t:'Money routine skipped',m:`${h.name} · you skipped it last ${PFR_UNIT[habCad(h)]}; still open until ${fmtS(s.w.b)}`,go:['execute','habits']});
-    else if(s.k==='soon')out.push({tone:'blue',t:'Money routine due soon',m:`${h.name} · ${habCad(h).toLowerCase()}, until ${fmtS(s.w.b)}`,go:['execute','habits']})})}catch(e){}
+    if(s.k==='late')out.push({tone:'orange',t:'Money routine skipped',m:`${h.name} · you skipped it last ${PFR_UNIT[habCad(h)]}; still open until ${fmtS(s.w.b)}`,go:['execute','week']});
+    else if(s.k==='soon')out.push({tone:'blue',t:'Money routine due soon',m:`${h.name} · ${habCad(h).toLowerCase()}, until ${fmtS(s.w.b)}`,go:['execute','week']})})}catch(e){}
   return out};
 
 /* ---------- the habit form: monthly and longer routines have no weekly target ---------- */
@@ -18461,7 +18461,7 @@ const HP_PRACTICES=[
   act:{name:'Build one keystone habit and one checklist',type:'Routine',deliverable:'One habit ticked for 14 days and one written checklist',est:3,days:14,desc:'Choose one tiny keystone habit, tick it for 14 days, and write a checklist for one task I repeat.'},
   imp:{title:'Turn one repeated task into a checklist',plan:'Plan: pick the task I repeat most, write its steps as a checklist (Processes & SOP) and use it for the next three rounds.\nCheck: fewer misses, less time?',benefit:'Fewer misses and less time on repeated work'},
   da:{title:'Do my keystone habit',desc:'The smallest version counts. Tick it in Habits & Routine.',min:10},
-  go:[['execute','habits','Open Habits & Routine'],['improve','processes','Open Processes & SOP']]},
+  go:[['execute','daily','Open Daily Routine'],['improve','processes','Open Processes & SOP']]},
  {id:'people',n:'People & influence',idn:'Orang dan pengaruh',ic:'users',cat:'Work',
   idea:'Big results need other people. High performers make requests clear, remove blockers early and give credit in the open.',
   inti:'Hasil besar butuh orang lain: minta dengan jelas, buka hambatan lebih awal, beri apresiasi.',
@@ -19854,7 +19854,7 @@ ACT.tgadd=async el=>{
     catch(e){if(e&&e.pending){pend++;continue}
       toast(/cadence|ext_key/.test(String(e&&e.message))?'Your database is missing the newer columns. Run the latest schema.sql in Supabase, then try again.':(e&&e.message)||'Could not add the routines',1);el.disabled=false;return}}
   closeModal(true);toast(n?`${n} routine${n>1?'s':''} added to Habits & Routine.`:pend?'Your request was sent to an admin for approval.':'Nothing was added.');
-  if(S.route.p==='execute'&&S.route.s==='habits')renderView();else go('execute','habits')};
+  if(S.route.p==='execute'&&S.route.s==='week')renderView();else go('execute','week')};
 
 /* ---------- the view ---------- */
 VIEWS['guide/trading']=()=>{
@@ -28278,6 +28278,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199u',date:'2026-12-31',groups:[{t:'Execute',items:[['Daily Routine and weekly routine moved','Daily habits (every day) are now a Daily Routine card in Daily Action: tick them for the day you are looking at. Weekly habits (1 to 6 times a week) and the monthly, quarterly, half-year and annual routines are now a Routine section in Week plan. The Habits & Routine menu is gone. Habits, ticks, streaks and packs are unchanged.']]}]});
 RELEASE_NOTES.unshift({rev:'199t',date:'2026-12-31',groups:[{t:'Supernova',items:[['Activity files can match by code and carry a result','An activity in a Supernova file can now be matched by its Activity ID (code), checked before ref and name. A code that matches nothing is refused, never made into a new activity. The result of an improvement method can be written to the Result field.']]}]});
 RELEASE_NOTES.unshift({rev:'199s',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity fields in a logical order','An activity now reads from top to bottom: identity and description, where it belongs (life area, goal, project, parent, plan, KPI), type and priority, schedule, effort, status and progress, output, notes, then AI and sharing. The detail view no longer repeats the ID and name that are already in the title. No field was removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199r',date:'2026-12-31',groups:[{t:'Strategy',items:[['Strategy Map fits a phone screen','The map now scales to the screen width, so it no longer scrolls sideways on a phone.']]}]});
@@ -31074,7 +31075,7 @@ VIEWS['execute/dashboard']=()=>{
   const hRows=HB.map(h=>{const n=HL.filter(l=>l.habit_id===h.id&&dd(l.log_date)>=wk0&&dd(l.log_date)<=t).length;return {h,n,tg:+h.target_per_week||7,st:streak(h.id)}}).sort((a,b)=>a.n/a.tg-b.n/b.tg);
   const last7=[];for(let i=6;i>=0;i--){const d=new Date(t+'T12:00:00');d.setDate(d.getDate()-i);const x=ymd(d);last7.push([x,HB.filter(h=>doneOn(h.id,x)).length])}
   const l7mx=Math.max(1,HB.length);
-  const hbCard=`<div class="card mt"><div class="ch"><h3>${L('Habits & Routine','Habit & Routine')}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="habits">${L('Open','Buka')}</button></div>${HB.length?`<div class="g g1"><div>${hRows.slice(0,8).map(x=>{const pc=Math.min(100,Math.round(x.n/x.tg*100));return `<div class="row" style="gap:8px;align-items:center;margin:6px 0"><span class="sm" style="width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.h.name)}">${esc(x.h.name)}</span><div style="flex:1;background:var(--line);border-radius:6px;height:12px"><div style="width:${pc}%;height:12px;border-radius:6px;background:${pc>=100?'#1F9D55':pc>=50?'#2F6FDE':'#C97F00'}"></div></div><b class="sm" style="width:44px;text-align:right">${x.n}/${x.tg}</b><span class="xs mut" style="width:84px;text-align:right;white-space:nowrap">${x.st?x.st+' '+L('day streak','hari beruntun'):''}</span></div>`}).join('')}${HB.length>8?`<p class="sm mut" style="margin:6px 0 0">+${HB.length-8} ${L('more','lainnya')}</p>`:''}</div>
+  const hbCard=`<div class="card mt"><div class="ch"><h3>${L('Habits & Routine','Habit & Routine')}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="daily">${L('Open','Buka')}</button></div>${HB.length?`<div class="g g1"><div>${hRows.slice(0,8).map(x=>{const pc=Math.min(100,Math.round(x.n/x.tg*100));return `<div class="row" style="gap:8px;align-items:center;margin:6px 0"><span class="sm" style="width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.h.name)}">${esc(x.h.name)}</span><div style="flex:1;background:var(--line);border-radius:6px;height:12px"><div style="width:${pc}%;height:12px;border-radius:6px;background:${pc>=100?'#1F9D55':pc>=50?'#2F6FDE':'#C97F00'}"></div></div><b class="sm" style="width:44px;text-align:right">${x.n}/${x.tg}</b><span class="xs mut" style="width:84px;text-align:right;white-space:nowrap">${x.st?x.st+' '+L('day streak','hari beruntun'):''}</span></div>`}).join('')}${HB.length>8?`<p class="sm mut" style="margin:6px 0 0">+${HB.length-8} ${L('more','lainnya')}</p>`:''}</div>
    <div><div class="sm mut" style="margin-bottom:4px">${L('Habits done each day, last 7 days','Habit selesai tiap hari, 7 hari terakhir')}</div><div style="display:flex;gap:6px;align-items:flex-end;height:96px">${last7.map(x=>`<div style="flex:1;text-align:center"><div class="xs"><b>${x[1]||''}</b></div><div style="height:${Math.round(x[1]/l7mx*64)+(x[1]?4:0)}px;min-height:3px;background:${x[0]===t?'#2F6FDE':x[1]?'#1F9D55':'var(--line)'};border-radius:5px 5px 0 0"></div></div>`).join('')}</div><div style="display:flex;gap:6px">${last7.map(x=>`<div class="xs mut" style="flex:1;text-align:center">${x[0]===t?L('Today','Hari ini'):fmtS(x[0]).replace(/\s?\d{4}$/,'').slice(0,5)}</div>`).join('')}</div></div></div>`:`<p class="sm mut">${L('No habits yet. Add one in Habits & Routine.','Belum ada habit. Tambahkan di Habits & Routine.')}</p>`}</div>`;
   const mUp=FD('meetings').filter(m=>m.meeting_date>=t&&((m.status==='Planned')||(m.meeting_date===t&&m.status!=='Cancelled'))).sort((a,b)=>(a.meeting_date+' '+tm(a.start_time)).localeCompare(b.meeting_date+' '+tm(b.start_time))).slice(0,5);
   const allA=FD('activities'),aAct=allA.reduce((x,a)=>x+(+a.actual_hours||0),0),aEst=allA.reduce((x,a)=>x+(+a.est_hours||0),0),aDone=allA.filter(a=>isDone(a.status)).length,aOver=open.filter(a=>a.planned_finish&&a.planned_finish<t).length,aDue7=in7.length;
@@ -31117,6 +31118,34 @@ const _g199=go;go=function(p,s){if(p==='execute'&&!s)s='dashboard';return _g199.
 (function(){const ORD=['code','name','description','portfolio_id','goal_id','project_id','parent_id','plan_id','kpi_id','type','priority','urgent','important','planned_start','planned_finish','recurrence','est_hours','actual_hours','status','progress','completed_on','deliverable','result','link','remarks','note_md','_ai','ai_summary','ai_key_info','ai_custom','share_with_altair','share_with_engineering','share_with_cura','share_with_notion'];
 const f=MOD.activities.fields,rk=k=>{const i=ORD.indexOf(k);return i<0?999:i};
 const idx=new Map(f.map((x,i)=>[x,i]));f.sort((a,b)=>rk(a.k)-rk(b.k)||idx.get(a)-idx.get(b))})();
+/* Rev 199u · Daily Routine (in Daily Action) and weekly routine (in Week plan).
+   Habits with a target of 7 a week are daily; 1 to 6 a week are weekly; monthly to annual routines sit with the weekly ones.
+   The Habits & Routine menu is gone; habits, ticks, streaks and packs are unchanged. */
+(function(){
+const tpw=h=>num(h.target_per_week)||7,actH=()=>(D().habits||[]).filter(h=>h.active!==false&&habCad(h)==='Weekly').sort((a,b)=>String(a.category||'').localeCompare(String(b.category||''))||String(a.name).localeCompare(String(b.name)));
+const logSet=()=>new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date));
+const can=()=>canDo('habits','create')!=='deny';
+const tools=hasAny=>`<div class="row noprint" style="gap:6px;flex-wrap:wrap">${can()?`<button class="btn s p" data-act="new" data-k="habits">${ic('plus',14)} ${L('New habit','Habit baru')}</button>`:''}<details class="noprint"><summary class="btn s" style="list-style:none;cursor:pointer">${ic('layers',14)} ${L('Packs','Paket')}</summary><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn s" data-act="habitPack" data-pack="ibadah">${L('Islamic routine pack','Paket rutinitas Islami')}</button><button class="btn s" data-act="habitPack" data-pack="life">${L('Health & family pack','Paket kesehatan & keluarga')}</button>${can()?`<button class="btn s" data-act="pfpack">${L('Personal Financial pack','Paket Keuangan Pribadi')}</button>`:''}</div></details></div>`;
+window.dailyRoutineCard=function(){
+  const day=S.ui.day||todayS(),hs=actH().filter(h=>tpw(h)>=7),set=logSet(),logs=D().habit_logs||[],ws=weekStart(day),wd=[...Array(7)].map((_,i)=>addD(ws,i)),done=hs.filter(h=>set.has(h.id+'|'+day)).length;
+  const body=hs.length?`<div class="list">${hs.map(h=>{const on=set.has(h.id+'|'+day),c=wd.filter(d=>set.has(h.id+'|'+d)).length,st=streak(h,logs);return `<div class="item" style="gap:10px;align-items:center"><button class="cell ${on?'on':''} ${day===todayS()?'td':''}" data-act="habtoggle" data-h="${h.id}" data-d="${day}" aria-label="${esc(h.name)} ${day}" aria-pressed="${on}">${on?ic('check',16):''}</button><div style="flex:1;min-width:0;cursor:pointer" data-act="open" data-k="habits" data-id="${h.id}"><b>${esc(h.icon||'')} ${esc(h.name)}</b><div class="xs mut">${esc(h.category||'')}${st?' · '+st+L('-day streak','-hari beruntun'):''}</div></div><span class="xs mut" style="white-space:nowrap">${c}/7 ${L('this week','minggu ini')}</span></div>`}).join('')}</div>`
+   :`<div class="empty"><b>${L('No daily routine yet','Belum ada rutinitas harian')}</b>${L('Add a habit that you do every day (target 7 a week), or start with a ready-made pack.','Tambah habit yang dilakukan setiap hari (target 7 per minggu), atau mulai dari paket siap pakai.')}<br><button class="btn p" data-act="habitPack" data-pack="ibadah">${L('Add Islamic routine pack','Tambah paket rutinitas Islami')}</button></div>`;
+  let pray='';try{pray=typeof psCardHtml==='function'?psCardHtml():''}catch(e){console.error(e)}
+  return `<div class="card mt" id="dailyroutine"><div class="ch"><h3>${L('Daily Routine','Rutinitas Harian')}</h3><span class="badge ${hs.length&&done===hs.length?'b-green':''}">${done}/${hs.length}</span><span class="sp"></span>${tools()}</div>${body}</div>${pray}`};
+{const o=VIEWS['execute/daily'];VIEWS['execute/daily']=function(){const h=o.apply(this,arguments);if(typeof h!=='string'||S.ui.dayView==='all'||(S.ui.dtab||'today')!=='today')return h;let c='';try{c=dailyRoutineCard()}catch(e){console.error(e)}
+  const k='<div class="card"><div class="ch"><h3>Top 3 today</h3>',i=h.indexOf(k);return i<0?h+c:h.slice(0,i)+c+h.slice(i)}}
+window.weekRoutineSection=function(days){
+  const hs=actH().filter(h=>tpw(h)<7),set=logSet(),logs=D().habit_logs||[],t=todayS();
+  let tot=0,got=0;hs.forEach(h=>{const c=days.filter(d=>set.has(h.id+'|'+d)).length;got+=Math.min(c,tpw(h));tot+=tpw(h)});
+  const grid=hs.length?`<div class="card tw" style="overflow-x:auto;margin-top:10px"><div class="hab" style="border-bottom:1px solid var(--line)"><span></span>${days.map(d=>`<div class="hd ${d===t?'td':''}">${DOW[pd(d).getDay()]}<br>${pd(d).getDate()}</div>`).join('')}<span class="hd cnt">Week</span></div>${hs.map(h=>{const c=days.filter(d=>set.has(h.id+'|'+d)).length,st=streak(h,logs);return `<div class="hab"><div style="min-width:0;cursor:pointer" data-act="open" data-k="habits" data-id="${h.id}"><b>${esc(h.icon||'')} ${esc(h.name)}</b><div class="xs mut">${esc(h.category||'')}${st?' · '+st+L('-day streak','-hari beruntun'):''}</div></div>${days.map(d=>`<button class="cell ${set.has(h.id+'|'+d)?'on':''} ${d===t?'td':''}" data-act="habtoggle" data-h="${h.id}" data-d="${d}" aria-label="${esc(h.name)} ${d}" aria-pressed="${set.has(h.id+'|'+d)}">${set.has(h.id+'|'+d)?ic('check',16):''}</button>`).join('')}<div class="cnt c sm"><b>${c}</b>/${tpw(h)}</div></div>`}).join('')}</div>`
+   :`<p class="sm mut" style="margin:8px 0 0">${L('No weekly habit yet (a habit with a target of 1 to 6 a week). Every-day habits are in Daily Action, under Daily Routine.','Belum ada habit mingguan (target 1 sampai 6 per minggu). Habit setiap hari ada di Daily Action, di Rutinitas Harian.')}</p>`;
+  let per='';try{per=habPerCard()}catch(e){console.error(e)}
+  return `<div class="card mt" id="weekroutine"><div class="ch"><h3>${L('Weekly Routine','Rutinitas Mingguan')}</h3>${hs.length?`<span class="badge ${tot&&got>=tot?'b-green':''}">${got}/${tot}</span>`:''}<span class="sp"></span>${tools()}</div>${grid}</div>${per}`};
+{const o=VIEWS['execute/week'];VIEWS['execute/week']=function(){const h=o.apply(this,arguments);if(typeof h!=='string')return h;
+  const base=new Date();base.setHours(12,0,0,0);const dow=(base.getDay()+6)%7;base.setDate(base.getDate()-dow+S.ui.weekOff*7);
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d.toISOString().slice(0,10)});
+  let c='';try{c=weekRoutineSection(days)}catch(e){console.error(e)}return h+c}}
+})();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
 const day=d=>Math.round(new Date(String(d).slice(0,10)+'T12:00:00').getTime()/864e5);
