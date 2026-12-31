@@ -251,7 +251,7 @@ pre.sql{background:#0F1B2D;color:#D8E3F2;border-radius:12px;padding:14px;max-hei
 .kc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
 .tree .nd{margin-left:22px;border-left:2px solid var(--line);padding-left:12px}
 .tree .tn{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer;flex-wrap:wrap}
-.tree .tn:hover .t{color:var(--brand2)}.tree .t{font-weight:600}
+.tree .tn:hover .t{color:var(--brand2)}.tree .t{font-weight:600}.tree .tn>.t{flex:1 1 260px;min-width:0}.tree .tn>.badge{align-self:flex-start;margin-top:2px}
 .stk{display:flex;height:12px;border-radius:9px;overflow:hidden;background:var(--slatesoft)}
 /* responsive */
 @media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g21,.g12{grid-template-columns:1fr}}
@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199h',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199i',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199i',date:'2026-12-31',groups:[{t:'Goals',items:[['Title beside the level','In the Cascade the title now sits beside the Vision, Mission, Goal or Objective badge, and wraps inside its own space instead of dropping below.']]}]});
 RELEASE_NOTES.unshift({rev:'199h',date:'2026-12-31',groups:[{t:'Goals',items:[['Life areas separated by a line','The hide/show toggle is removed. Each life area is a heading with a line between areas.']]}]});
 RELEASE_NOTES.unshift({rev:'199g',date:'2026-12-31',groups:[{t:'Goals',items:[['Cascade by life area','The Cascade now starts with the life area, then Vision, Mission, Goal and Objective under it. A line separates the life areas. Items no longer repeat the life area.']]}]});
 RELEASE_NOTES.unshift({rev:'199f',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area before the level','The life area now comes before the level badge: Work, then Vision.']]}]});
