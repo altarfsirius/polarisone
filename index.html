@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='198a',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='198b',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28233,6 +28233,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'198b',date:'2026-12-31',groups:[{t:'Fixed',items:[['No more red message while changes are being sent','When many changes were still on their way, Polaris One showed a red "not refreshed" message. It now shows a plain notice, and refreshes the data by itself as soon as everything is sent.']]}]});
 RELEASE_NOTES.unshift({rev:'198a',date:'2026-12-31',groups:[{t:'Changed',items:[['Levels follow the Strategy pyramid','The order is now Mission, then Vision, then Goal, as in the Strategy pyramid. A Mission offers "Add vision", a Vision offers "Add goal". The target chart makes a Mission from its middle box and a Vision from each of its 8 areas. Records made before this keep their old links.']]}]});
 RELEASE_NOTES.unshift({rev:198,date:'2026-12-31',groups:[{t:'Plan',items:[['Projects stay in Altair Project Management','The New project button is gone from the Plan dashboard and "Create a project for each" was removed from the fill-in cards. Projects are only followed here.'],['Goal levels follow the strategy','The level choice is now Vision, Mission and Goal. Objective is hidden for now (it will return with OKR). A Vision offers "Add mission", a Mission offers "Add goal", and the list inside is named after its level.'],['Parent is done when every sub item is done','A goal, a mission or a vision shows 100% and becomes Completed only when all its sub items and activities are complete, at every level. Until then it stays at 99% or less. If a sub item is reopened, the parent goes back to In Progress.'],['No Notion in Plan','The "Send to Notion" switch is removed from Life Areas, Goals, Plans and Milestones, and these tables are no longer sent. Notion moves to Supernova later.'],['Continue into next year is a duplicate','It copies name, description, life area and measure, with all sub items, one year ahead. Dates stay inside the period of the parent\'s copy when one exists.'],['Life Area cascade shows achievement','Ticks for complete periods, warnings for missing plans, a Status column and a short "how to read it" line.'],['Achievement column in Plans and Goals','Each plan and goal shows its baseline, target, target date, days left and how many points it is ahead or behind. Green = on track or achieved, yellow = a little behind, red = late or not achieved.'],['Life purpose inside each Life Area','Open a life area to see its Vision and Mission, write them there, and open the target chart (Mandala) of that area. A new chart starts with the area\'s vision as its main target, so the Vision and Missions come from the same place.'],['Small fixes','The question mark before guiding questions is gone.']]}]});
 RELEASE_NOTES.unshift({rev:'197a',date:'2026-12-31',groups:[{t:'Changed',items:[['No more "No life area"','Everything you do belongs to a life area, so the "No life area" choice is gone from Home, from every page selector and from IPR. A life area is now required when you add or change a goal, project, plan, activity or KPI. If you need another life area, add it in Plan, Life Areas.'],['Records that still have no life area','Older records without a life area now show a warning on the Plan Dashboard and a button in Life Areas that gives them the life area you have chosen. Until then they appear only under All life areas.'],['Strategy target chart always has a life area','A new target chart starts in the chosen life area, or in your first life area when All is chosen, and the empty choice is gone.']]}]});
@@ -29007,11 +29008,11 @@ async function syncFromDb(o){o=o||{};
   WQ.sync=(async()=>{try{
     let n=0;
     do{WQ.again=false;n++;
-      if(!await flushWrites()){toast('Changes are still being sent. The data was not refreshed yet.',1);return false}
+      if(!await flushWrites()){toast(L('Still sending your changes. The data will refresh by itself afterwards.','Masih mengirim perubahan. Data akan disegarkan otomatis setelahnya.'));WQ.retry=(WQ.retry||0)+1;if(WQ.retry<=4)Promise.allSettled([...WQ.set]).then(()=>setTimeout(()=>{try{syncFromDb()}catch(e){}},600));return false}
       if(DB.mode!=='supabase')break;
       const v=WQ.v;await DB.loadAll();if(WQ.v!==v)WQ.again=true}
     while(WQ.again&&n<3);
-    WQ.last=Date.now();WQ.lastv=WQ.v;
+    WQ.last=Date.now();WQ.lastv=WQ.v;WQ.retry=0;
     const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest('#view');
     if(!typing&&!document.querySelector('#layer').children.length){const y=window.scrollY;await render();try{window.scrollTo(0,y)}catch(e){}}
     return true
