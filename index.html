@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199q',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199r',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -20098,7 +20098,7 @@ function pyrMap(st){
   L2+=h('kpis','measure')+h('measure','evaluate');
   const lg=PYR_PH.map((p,i)=>`<span class="pyl"><i class="pyd ph${i}"></i>${p[1]()}</span>`).join('');
   return `<div class="card mt pymap"><div class="ch"><h3>${L('Strategy Map','Strategy Map')}</h3><span class="sp"></span><span class="sm mut">${L('Tap a box to open its step. The dashed green line joins Objectives and KPIs.','Ketuk kotak untuk membuka langkahnya. Garis putus-putus hijau menghubungkan Objective dan KPI.')}</span></div>
-   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="pmAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker><marker id="pmS" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M10 0L0 5L10 10z" fill="#334155"/></marker></defs>${L2}${box}${chip}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
+   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="pmAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker><marker id="pmS" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M10 0L0 5L10 10z" fill="#334155"/></marker></defs>${L2}${box}${chip}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
 VIEWS['plan/pyramid']=()=>{
   const st=pyrSteps(),core=st.filter(s=>s.ph<4),done=core.filter(s=>s.state==='done').length,cur=core.findIndex(s=>s.state!=='done');
   const stl={done:[L('Complete','Selesai'),'green'],doing:[L('Started','Dimulai'),'amber'],todo:[L('Not started','Belum mulai'),'']};
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199r',date:'2026-12-31',groups:[{t:'Strategy',items:[['Strategy Map fits a phone screen','The map now scales to the screen width, so it no longer scrolls sideways on a phone.']]}]});
 RELEASE_NOTES.unshift({rev:'199q',date:'2026-12-31',groups:[{t:'Plan',items:[['Goals cascade: title beside the level badge at every level','Mission, Goal and Objective titles now sit beside their level badge on a phone, the same as Vision, instead of dropping below it.']]}]});
 RELEASE_NOTES.unshift({rev:'199p',date:'2026-12-31',groups:[{t:'Execute',items:[['Dashboard only shows Execute items','The Execute Dashboard now keeps only activities, daily actions, habits and routine, plus the calendar and public holidays. Meeting follow-ups, upcoming meetings, leave balance and prayer times were removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199o',date:'2026-12-31',groups:[{t:'Execute',items:[['Execute Dashboard in a clear order','The dashboard now runs in five parts: Overview, Needs attention, Status & progress, Work output (hours, weekly output, time this week, habits) and Meetings & calendar. It adds the Activity & Action card, Needs attention, Planned vs actual hours by life area, Completed per week and Time this week. Goals, KPI achievement and linked apps are left out.']]}]});
