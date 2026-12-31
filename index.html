@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199c',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199d',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -20075,6 +20075,9 @@ function pyrMap(st){
   let box='',P={};
   rows.forEach((r,ri)=>r.forEach(([id,cx,w])=>{const y=10+ri*(rh+gap),x=cx-w/2;P[id]={x,y,cx,w,t:y,b:y+rh,l:x,r:x+w,my:y+rh/2};const q=by[id];
     box+=`<g data-act="pyrgo" data-id="${id}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${rh}" rx="12" fill="${cols[ri]}" stroke="${q.state==='done'?'var(--brand)':'var(--line)'}" stroke-width="${q.state==='done'?2.5:1}"/><text x="${x+12}" y="${y+27}" font-size="${q.name.length>=22?11.5:q.name.length>=18?12.5:14}" font-weight="700" fill="var(--ink,#111)">${esc(q.name)}</text><text x="${x+12}" y="${y+48}" font-size="11.5" fill="var(--ink2,#555)">${esc(trunc(String(q.info||''),Math.floor(w/6.2)))}</text>${q.state==='done'?`<text x="${x+w-20}" y="${y+14}" font-size="13" fill="var(--brand)">✓</text>`:''}</g>`}));
+  let chip='';try{const fa=prefs().focus,pa=fa&&(D().portfolios||[]).find(x=>x.id===fa);
+    if(pa){const nm=String(pa.name||pa.title||''),w=Math.min(104,34+nm.length*8),vx=P.vision.l,cx=Math.max(4,vx-w-14),cy=P.vision.my-16;
+      chip=`<g data-act="go" data-p="plan" data-s="areas" role="button" tabindex="0" style="cursor:pointer"><title>${esc(L('Life area','Life area'))}: ${esc(nm)}</title><rect x="${cx}" y="${cy}" width="${w}" height="32" rx="16" fill="#eef2ff" stroke="#c7d2fe"/><text x="${cx+12}" y="${cy+21}" font-size="14">💼</text><text x="${cx+34}" y="${cy+21}" font-size="13" font-weight="600" fill="#3730a3">${esc(trunc(nm,9))}</text></g>`}}catch(e){}
   const C='var(--ink2,#334155)',B='var(--brand)';
   const ln=(pts,col,dash,both)=>`<polyline points="${pts.map(a=>a.join(',')).join(' ')}" fill="none" stroke="${col||C}" stroke-width="2.4" stroke-linejoin="round"${dash?' stroke-dasharray="7 5"':''} marker-end="url(#pmA${col===B?'b':''})"${both?' marker-start="url(#pmS)"':''}/>`;
   const v=(a,b)=>ln([[P[a].cx,P[a].b],[P[b].cx,P[b].t-3]]),h=(a,b,both)=>ln([[P[a].r,P[a].my],[P[b].l-3,P[b].my]],0,0,both),hl=(a,b)=>ln([[P[a].l,P[a].my],[P[b].r+3,P[b].my]]);
@@ -20089,7 +20092,7 @@ function pyrMap(st){
   L2+=h('kpis','measure')+h('measure','evaluate');
   const lg=PYR_PH.map((p,i)=>`<span class="pyl"><i class="pyd ph${i}"></i>${p[1]()}</span>`).join('');
   return `<div class="card mt pymap"><div class="ch"><h3>${L('Strategy Map','Strategy Map')}</h3><span class="sp"></span><span class="sm mut">${L('Tap a box to open its step. The dashed green line joins Objectives and KPIs.','Ketuk kotak untuk membuka langkahnya. Garis putus-putus hijau menghubungkan Objective dan KPI.')}</span></div>
-   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="pmAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker><marker id="pmS" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M10 0L0 5L10 10z" fill="#334155"/></marker></defs>${L2}${box}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
+   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="pmAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker><marker id="pmS" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M10 0L0 5L10 10z" fill="#334155"/></marker></defs>${L2}${box}${chip}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
 VIEWS['plan/pyramid']=()=>{
   const st=pyrSteps(),core=st.filter(s=>s.ph<4),done=core.filter(s=>s.state==='done').length,cur=core.findIndex(s=>s.state!=='done');
   const stl={done:[L('Complete','Selesai'),'green'],doing:[L('Started','Dimulai'),'amber'],todo:[L('Not started','Belum mulai'),'']};
@@ -28261,6 +28264,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199d',date:'2026-12-31',groups:[{t:'Strategy',items:[['Life area beside Vision','The Strategy Map shows the life area you chose on Home as a chip next to the Vision box. Tap it to open Life Areas.']]}]});
 RELEASE_NOTES.unshift({rev:'199c',date:'2026-12-31',groups:[{t:'Strategy',items:[['Longer arrows on the Strategy Map','Boxes are narrower so each horizontal arrow has a long visible line and a clear head.']]}]});
 RELEASE_NOTES.unshift({rev:'199b',date:'2026-12-31',groups:[{t:'Supernova',items:[['KPI actual from Supernova','A KPI in an agent file now updates only the actual value of an existing KPI, matched by id, or by name + life area + year. No new KPI is made from a weak match.']]}]});
 RELEASE_NOTES.unshift({rev:'199a',date:'2026-12-31',groups:[{t:'Strategy',items:[['Clearer Strategy Map','Boxes are re-arranged (Values in the middle) and every arrow is thicker, with a visible head, and no arrow crosses another or passes through a box.']]}]});
