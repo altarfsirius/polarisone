@@ -251,7 +251,7 @@ pre.sql{background:#0F1B2D;color:#D8E3F2;border-radius:12px;padding:14px;max-hei
 .kc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
 .tree .nd{margin-left:22px;border-left:2px solid var(--line);padding-left:12px}
 .tree .tn{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer;flex-wrap:wrap}
-.tree .tn:hover .t{color:var(--brand2)}.tree .t{font-weight:600}.tree .tn>.t{flex:1 1 260px;min-width:0}.tree .tn>.badge{align-self:flex-start;margin-top:2px}
+.tree .tn:hover .t{color:var(--brand2)}.tree .t{font-weight:600}.tree .tn>.t{flex:1 1 110px;min-width:0}.tree .tn>.badge{align-self:flex-start;margin-top:2px;flex:none}
 .stk{display:flex;height:12px;border-radius:9px;overflow:hidden;background:var(--slatesoft)}
 /* responsive */
 @media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g6{grid-template-columns:repeat(3,minmax(0,1fr))}.g21,.g12{grid-template-columns:1fr}}
@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199p',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199q',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28270,6 +28270,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199q',date:'2026-12-31',groups:[{t:'Plan',items:[['Goals cascade: title beside the level badge at every level','Mission, Goal and Objective titles now sit beside their level badge on a phone, the same as Vision, instead of dropping below it.']]}]});
 RELEASE_NOTES.unshift({rev:'199p',date:'2026-12-31',groups:[{t:'Execute',items:[['Dashboard only shows Execute items','The Execute Dashboard now keeps only activities, daily actions, habits and routine, plus the calendar and public holidays. Meeting follow-ups, upcoming meetings, leave balance and prayer times were removed.']]}]});
 RELEASE_NOTES.unshift({rev:'199o',date:'2026-12-31',groups:[{t:'Execute',items:[['Execute Dashboard in a clear order','The dashboard now runs in five parts: Overview, Needs attention, Status & progress, Work output (hours, weekly output, time this week, habits) and Meetings & calendar. It adds the Activity & Action card, Needs attention, Planned vs actual hours by life area, Completed per week and Time this week. Goals, KPI achievement and linked apps are left out.']]}]});
 RELEASE_NOTES.unshift({rev:'199n',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity numbers and Meeting follow-ups on the Execute dashboard','The dashboard now also shows the six activity numbers (all, in progress, completed %, overdue, due in 7 days, hours actual vs planned) and the Meeting follow-ups card without the project part: by person responsible and next due.']]}]});
