@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199u',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199v',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -4866,10 +4866,12 @@ const LV_USED=['Approved','Taken'],LV_OFF=['Cancelled','Rejected'];
 MASTER_LISTS.push(['leaveType','Leave type'],['leaveStatus','Leave status']);
 LINKS.push(['leaves','Leave']);
 ORDER.push('leave_quotas','leaves');
-navP('execute').subs.splice(4,0,['leave','Leave (Cuti)']);
+navP('execute').subs.splice(4,0,['leave','Leave']);
 PAGEHELP['execute/leave']='Set how many days of each leave type you get per year, then log every leave you take or plan. Polaris One counts working days (Monday–Friday, without public holidays) and keeps your balance.';
 const lvShort=t=>String(t||'').replace(/\s*\(.*$/,'');
 const yearOfD=s=>+String(s||'').slice(0,4);
+/* Leave year: starts 10 January, ends 9 January next year. Unused days are forfeited, never carried over. */
+const lvYearOf=s=>{const y=yearOfD(s);return String(s||'').slice(5,10)<'01-10'?y-1:y};
 const isWeekday=d=>{const x=pd(d).getDay();return x>=1&&x<=5};
 function leaveDays(s,e,half){
   if(!s||!e)return 0;if(half&&s===e)return 0.5;let n=0;
@@ -4880,10 +4882,10 @@ const workId=()=>{const w=(D().portfolios||[]).find(p=>/^work$/i.test(p.name));r
 MOD.leave_quotas={t:'leave_quotas',one:'Leave quota',many:'Leave quotas',main:'leave_type',sort:['year','desc'],
  lab:r=>`${lvShort(r.leave_type)} ${r.year}`,
  fields:[
-  F('year','Year','number','The calendar year this entitlement is for, e.g. 2026.',{req:1,def:new Date().getFullYear()}),
+  F('year','Year','number','The leave year this entitlement is for, e.g. 2026. A leave year runs from 10 January to 9 January of the next year.',{req:1,def:new Date().getFullYear()}),
   F('leave_type','Leave type','select','The kind of leave, e.g. Annual leave (Cuti tahunan). Admins can add more types under Master Data.',{opts:'leaveType',req:1,def:LV_ANNUAL}),
   F('days_per_year','Days per year','number','How many days you are entitled to in this year, from your contract or company policy. Use 0 when the type has no fixed quota.',{req:1,def:12}),
-  F('carried_over','Carried over from last year (days)','number','Unused days brought forward into this year. Leave empty if none.'),
+  F('carried_over','Carried over from last year (days)','number','Not used: your leave reloads on 10 January and what is left at the end of the year is forfeited (hangus).'),
   F('notes','Notes','textarea','Anything worth remembering, e.g. "Expires 31 March" or the policy reference.',{wide:1,rows:2})
  ],cols:['leave_type','year','days_per_year','carried_over','_lvused','_lvbal'],filters:['year','leave_type'],
  validate(d){
@@ -4924,14 +4926,14 @@ MOD.leaves={t:'leaves',one:'Leave',many:'Leave entries',main:'leave_type',sort:[
 
 /* ---------- balances ---------- */
 function leaveStats(year){
-  const quotas=(D().leave_quotas||[]).filter(q=>+q.year===year),ent=(D().leaves||[]).filter(l=>yearOfD(l.start_date)===year&&!LV_OFF.includes(l.status));
+  const quotas=(D().leave_quotas||[]).filter(q=>+q.year===year),ent=(D().leaves||[]).filter(l=>lvYearOf(l.start_date)===year&&!LV_OFF.includes(l.status));
   const types=[];[...quotas.map(q=>q.leave_type),...ent.map(l=>l.leave_type)].forEach(t=>{if(!types.includes(t))types.push(t)});
   const ord=t=>{const i=opts('leaveType').indexOf(t);return i<0?99:i};types.sort((a,b)=>ord(a)-ord(b));
   return types.map(t=>{
     const q=quotas.find(x=>x.leave_type===t);let used=0,planned=0,viaJoint=0;
     ent.forEach(l=>{const own=l.leave_type===t,ded=t===LV_ANNUAL&&l.deduct_annual&&l.leave_type!==LV_ANNUAL;if(!own&&!ded)return;
       const d=num(l.days);if(LV_USED.includes(l.status)){used+=d;if(ded)viaJoint+=d}else if(l.status==='Planned')planned+=d});
-    const quota=q?num(q.days_per_year):0,carried=q?num(q.carried_over):0,total=quota+carried;
+    const quota=q?num(q.days_per_year):0,carried=0,total=quota+carried;
     return {type:t,q,hasQuota:!!q,quota,carried,total,used,planned,viaJoint,balance:total-used,left:total-used-planned}})}
 const lvOf=(type,year)=>leaveStats(year).find(s=>s.type===type);
 COMP._lvused={l:'Used',fn:q=>{const s=lvOf(q.leave_type,+q.year);return fmtN(s?s.used:0,1)}};
@@ -4942,12 +4944,12 @@ const leavesOn=d=>(D().leaves||[]).filter(l=>!LV_OFF.includes(l.status)&&l.start
 function leaveBanner(day){const l=leavesOn(day);return l.length?`<div class="callout" style="background:var(--greensoft);color:#0f5f33">${ic('cal')}<div><b>On leave: ${esc(l.map(x=>lvShort(x.leave_type)+(x.half_day?' (half day)':'')).join(', '))}.</b> ${l.some(x=>x.status==='Planned')?'Not approved yet.':'Enjoy the time off.'}</div></div>`:''}
 function leaveCard(){
   const f=focusId(),fp=f==='all'?null:byId('portfolios',f);if(f!=='all'&&!(fp&&/^work$/i.test(fp.name)))return '';
-  const y=new Date().getFullYear(),st=leaveStats(y);if(!st.length)return '';
+  const y=lvYearOf(todayS()),st=leaveStats(y);if(!st.length)return '';
   const t=todayS(),next=(D().leaves||[]).filter(l=>!LV_OFF.includes(l.status)&&(l.end_date||l.start_date)>=t).sort((a,b)=>a.start_date.localeCompare(b.start_date))[0];
   return `<div class="card mt"><div class="ch"><h3>Leave balance ${y}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="leave">Open leave</button></div><div class="g g4">${st.slice(0,4).map(s=>stat(esc(lvShort(s.type)),fmtN(s.balance,1)+' d','of '+fmtN(s.total,1)+' · planned '+fmtN(s.planned,1),s.balance<0?'red':''  )).join('')}</div>${next?`<p class="sm ink2" style="margin-top:8px">Next: <b>${esc(lvShort(next.leave_type))}</b>, ${fmtS(next.start_date)}${next.end_date&&next.end_date!==next.start_date?' – '+fmtS(next.end_date):''} (${fmtN(next.days,1)} d, ${esc(next.status)})</p>`:''}</div>`}
 
 /* ---------- screen ---------- */
-S.ui.leaveYear=new Date().getFullYear();
+S.ui.leaveYear=lvYearOf(todayS());
 function jointDaysOf(y){const h=S.hol[y];if(!h)return [];const covered=d=>(D().leaves||[]).some(l=>!LV_OFF.includes(l.status)&&l.start_date<=d&&d<=(l.end_date||l.start_date));
   return Object.keys(h.map).sort().filter(d=>isWeekday(d)&&h.map[d].some(x=>x.joint)&&!covered(d)).map(d=>({d,name:h.map[d].find(x=>x.joint).name}))}
 function lvCard(s){
@@ -4962,15 +4964,15 @@ VIEWS['execute/leave']=()=>{
   const bar=`<div class="toolbar noprint"><button class="btn" data-act="lvyear" data-n="-1" aria-label="Previous year">${ic('cl')}</button><b style="min-width:64px;text-align:center;font-size:17px">${y}</b><button class="btn" data-act="lvyear" data-n="1" aria-label="Next year">${ic('cr')}</button><span class="sp"></span>${hasQ?'':`<button class="btn" data-act="lvdefaults">${ic('layers',15)} Add default quotas</button>`}<button class="btn" data-act="lvcopy">Copy ${y-1} quotas</button><button class="btn" data-act="new" data-k="leave_quotas" data-add='${esc(JSON.stringify({year:y}))}'>${ic('plus',15)} Set yearly quota</button></div>`;
   const cards=st.length?`<div class="g g3" style="margin-bottom:14px">${st.map(lvCard).join('')}</div>`:`<div class="card" style="margin-bottom:14px"><div class="empty"><b>No leave set up for ${y}</b>Tell Polaris One how many days you get per year (annual leave, big leave, marriage leave …), then log each leave you take.<br><button class="btn p" data-act="lvdefaults">${ic('layers',15)} Add default quotas</button> <button class="btn" data-act="new" data-k="leave_quotas" data-add='${esc(JSON.stringify({year:y}))}'>${ic('plus',15)} Set a quota myself</button></div></div>`;
   const jd=jointDaysOf(y),joint=jd.length?`<div class="callout" style="background:var(--ambersoft);color:#6B4400;margin-bottom:14px">${ic('flag')}<div><b>${jd.length} joint-leave day${jd.length>1?'s':''} (cuti bersama) in ${y} are not in your leave yet:</b> ${jd.slice(0,6).map(x=>fmtS(x.d)+' '+esc(trunc(x.name,28))).join(', ')}${jd.length>6?'…':''} <button class="btn s" data-act="lvjoint" style="margin-left:6px">Add them</button></div></div>`:'';
-  const oof=(typeof icsOOF==='function'?icsOOF():[]).filter(o=>!(D().leaves||[]).some(l=>!LV_OFF.includes(l.status)&&l.start_date<=o.to&&o.from<=(l.end_date||l.start_date))&&yearOfD(o.from)===y);
+  const oof=(typeof icsOOF==='function'?icsOOF():[]).filter(o=>!(D().leaves||[]).some(l=>!LV_OFF.includes(l.status)&&l.start_date<=o.to&&o.from<=(l.end_date||l.start_date))&&lvYearOf(o.from)===y);
   const oofHtml=oof.length?`<div class="callout" style="background:var(--bluesoft);color:#1a3f8f;margin-bottom:14px">${ic('cal')}<div><b>Outlook shows ${oof.length} out-of-office period${oof.length>1?'s':''} without a leave entry:</b><div class="list" style="margin-top:6px">${oof.slice(0,5).map((o,i)=>`<div class="item"><span class="t" style="flex:1">${fmtS(o.from)}${o.to!==o.from?' – '+fmtS(o.to):''} · ${esc(trunc(o.title||'Out of office',40))}</span><button class="btn s" data-act="lvoof" data-i="${i}">Add as leave</button></div>`).join('')}</div></div></div>`:'';
   const qrows=(D().leave_quotas||[]).filter(q=>+q.year===y);
-  const entries=crud('leaves',{pre:l=>yearOfD(l.start_date)===y,add:{start_date:y===+t.slice(0,4)?t:`${y}-01-02`,end_date:y===+t.slice(0,4)?t:`${y}-01-02`},addLabel:'New leave entry',sort:['start_date','desc'],emptyMsg:'Log a leave you plan or have taken.'});
+  const entries=crud('leaves',{pre:l=>lvYearOf(l.start_date)===y,add:{start_date:y===lvYearOf(t)?t:`${y}-01-10`,end_date:y===lvYearOf(t)?t:`${y}-01-10`},addLabel:'New leave entry',sort:['start_date','desc'],emptyMsg:'Log a leave you plan or have taken.'});
   return bar+joint+oofHtml+cards+`<div class="ch"><h3>Leave entries ${y}</h3></div>`+entries+(qrows.length?`<div class="ch mt2"><h3>Yearly quotas ${y}</h3></div><div class="tw"><table class="tbl stack"><thead><tr><th>Leave type</th><th>Per year</th><th>Carried over</th><th>Used</th><th>Balance</th></tr></thead><tbody>${qrows.map(q=>`<tr data-act="open" data-k="leave_quotas" data-id="${q.id}"><td><b>${esc(lvShort(q.leave_type))}</b></td><td data-l="Per year">${fmtN(q.days_per_year,1)}</td><td data-l="Carried over">${fmtN(q.carried_over||0,1)}</td><td data-l="Used">${COMP._lvused.fn(q)}</td><td data-l="Balance">${COMP._lvbal.fn(q)}</td></tr>`).join('')}</tbody></table></div>`:'');
 };
 AFTER['execute/leave']=()=>{const key=S.route.p+'/'+S.route.s;ensureHolidays([+S.ui.leaveYear]).then(ch=>{if(ch&&S.route.p+'/'+S.route.s===key&&!$('#layer').lastElementChild)renderView()})};
-EXTRA.leaves=l=>{const s=lvOf(l.deduct_annual&&l.leave_type!==LV_ANNUAL?LV_ANNUAL:l.leave_type,yearOfD(l.start_date));
-  return s?`<div class="callout" style="margin-top:14px;background:var(--soft)">${ic('info')}<div>Balance for <b>${esc(lvShort(s.type))}</b> in ${yearOfD(l.start_date)}: <b>${fmtN(s.balance,1)}</b> day(s) left of ${fmtN(s.total,1)}${s.planned?`, ${fmtN(s.planned,1)} more planned`:''}.</div></div>`:''};
+EXTRA.leaves=l=>{const s=lvOf(l.deduct_annual&&l.leave_type!==LV_ANNUAL?LV_ANNUAL:l.leave_type,lvYearOf(l.start_date));
+  return s?`<div class="callout" style="margin-top:14px;background:var(--soft)">${ic('info')}<div>Balance for <b>${esc(lvShort(s.type))}</b> in ${lvYearOf(l.start_date)}: <b>${fmtN(s.balance,1)}</b> day(s) left of ${fmtN(s.total,1)}${s.planned?`, ${fmtN(s.planned,1)} more planned`:''}.</div></div>`:''};
 EXTRA.leave_quotas=q=>{const s=lvOf(q.leave_type,+q.year);return s?`<div style="margin-top:14px">${stat('Balance',fmtN(s.balance,1)+' d','used '+fmtN(s.used,1)+' of '+fmtN(s.total,1)+' · planned '+fmtN(s.planned,1),s.balance<0?'red':'green')}</div>`:''};
 BTNS.leave_quotas=q=>`<button class="btn" data-act="new" data-k="leaves" data-add='${esc(JSON.stringify({leave_type:q.leave_type,start_date:todayS(),end_date:todayS()}))}'>${ic('plus',15)} Add leave</button>`;
 
@@ -28278,6 +28280,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199v',date:'2026-12-31',groups:[{t:'Execute',items:[['Leave is now named by language','The menu reads Leave in English and Cuti in Indonesian.'],['Leave year starts on 10 January','Your leave reloads on 10 January each year and runs to 9 January of the next year. Leave you take from 1 to 9 January still counts against the previous year. Whatever is left when the year ends is forfeited (hangus) and is not carried over; Polaris One shows it as forfeited.']]}]});
 RELEASE_NOTES.unshift({rev:'199u',date:'2026-12-31',groups:[{t:'Execute',items:[['Daily Routine and weekly routine moved','Daily habits (every day) are now a Daily Routine card in Daily Action: tick them for the day you are looking at. Weekly habits (1 to 6 times a week) and the monthly, quarterly, half-year and annual routines are now a Routine section in Week plan. The Habits & Routine menu is gone. Habits, ticks, streaks and packs are unchanged.']]}]});
 RELEASE_NOTES.unshift({rev:'199t',date:'2026-12-31',groups:[{t:'Supernova',items:[['Activity files can match by code and carry a result','An activity in a Supernova file can now be matched by its Activity ID (code), checked before ref and name. A code that matches nothing is refused, never made into a new activity. The result of an improvement method can be written to the Result field.']]}]});
 RELEASE_NOTES.unshift({rev:'199s',date:'2026-12-31',groups:[{t:'Execute',items:[['Activity fields in a logical order','An activity now reads from top to bottom: identity and description, where it belongs (life area, goal, project, parent, plan, KPI), type and priority, schedule, effort, status and progress, output, notes, then AI and sharing. The detail view no longer repeats the ID and name that are already in the title. No field was removed.']]}]});
@@ -31146,6 +31149,13 @@ window.weekRoutineSection=function(days){
   const days=[...Array(7)].map((_,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d.toISOString().slice(0,10)});
   let c='';try{c=weekRoutineSection(days)}catch(e){console.error(e)}return h+c}}
 })();
+/* Rev 199v · leave year banner: reload on 10 January, leftover forfeited */
+(function(){const o=VIEWS['execute/leave'];VIEWS['execute/leave']=function(){const h=o.apply(this,arguments);if(typeof h!=='string')return h;
+  const y=+S.ui.leaveYear,t=todayS(),end=addD(`${y+1}-01-10`,-1),over=t>end,st=leaveStats(y).filter(x=>x.hasQuota),left=st.filter(x=>x.balance>0);
+  const info=over?(left.length?`<b>${L('Forfeited (hangus)','Hangus')}:</b> ${left.map(x=>esc(lvShort(x.type))+' '+fmtN(x.balance,1)+' '+L('d','hari')).join(', ')}. ${L('Unused leave is not carried over.','Sisa cuti tidak dibawa ke tahun berikutnya.')}`:L('Nothing was left over; nothing forfeited.','Tidak ada sisa cuti; tidak ada yang hangus.')):`${L('Any leave left after '+fmtS(end)+' is forfeited (hangus).','Sisa cuti setelah '+fmtS(end)+' dianggap hangus.')}`;
+  const b=`<div class="callout" style="margin-bottom:14px;background:${over&&left.length?'var(--ambersoft)':'var(--soft)'}">${ic('cal')}<div><b>${L('Leave year','Tahun cuti')} ${y}:</b> ${fmtS(`${y}-01-10`)} – ${fmtS(end)}. ${L('Your leave reloads on 10 January each year.','Cuti Anda diisi ulang setiap 10 Januari.')} ${info}</div></div>`;
+  const i=h.indexOf('<div class="g g3"'),j=h.indexOf('<div class="card" style="margin-bottom:14px"><div class="empty">');const k=i>=0?i:j;return k>=0?h.slice(0,k)+b+h.slice(k):b+h}})();
+i18nAdd({"Leave":"Cuti","Leave year":"Tahun cuti"});
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
 const day=d=>Math.round(new Date(String(d).slice(0,10)+'T12:00:00').getTime()/864e5);
