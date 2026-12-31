@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199b',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199c',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -20070,11 +20070,11 @@ function pyrSteps(){
 /* the Strategy Map as a picture: four layers, arrows between them, the objective-to-KPI link dashed */
 function pyrMap(st){
   const by={};st.forEach(x=>by[x.id]=x);
-  const W=900,rh=66,gap=58,cols=['#d7f0dc','#f9dbe6','#d3eef3','#fbe9c6'],H=4*rh+3*gap+20;
-  const rows=[[['vision',230,210],['values',460,210],['mission',690,210]],[['drivers',230,210],['intent',460,210],['enablers',690,210]],[['goals',115,190],['objectives',345,190],['targets',575,190],['initiatives',805,190]],[['kpis',345,190],['measure',575,190],['evaluate',805,190]]];
+  const W=920,rh=66,gap=58,cols=['#d7f0dc','#f9dbe6','#d3eef3','#fbe9c6'],H=4*rh+3*gap+20;
+  const rows=[[['vision',215,180],['values',460,180],['mission',705,180]],[['drivers',215,180],['intent',460,180],['enablers',705,180]],[['goals',100,165],['objectives',335,165],['targets',570,165],['initiatives',805,165]],[['kpis',335,175],['measure',570,175],['evaluate',805,175]]];
   let box='',P={};
   rows.forEach((r,ri)=>r.forEach(([id,cx,w])=>{const y=10+ri*(rh+gap),x=cx-w/2;P[id]={x,y,cx,w,t:y,b:y+rh,l:x,r:x+w,my:y+rh/2};const q=by[id];
-    box+=`<g data-act="pyrgo" data-id="${id}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${rh}" rx="12" fill="${cols[ri]}" stroke="${q.state==='done'?'var(--brand)':'var(--line)'}" stroke-width="${q.state==='done'?2.5:1}"/><text x="${x+12}" y="${y+27}" font-size="${q.name.length>20?12.5:14}" font-weight="700" fill="var(--ink,#111)">${esc(q.name)}</text><text x="${x+12}" y="${y+48}" font-size="11.5" fill="var(--ink2,#555)">${esc(trunc(String(q.info||''),Math.floor(w/6.2)))}</text>${q.state==='done'?`<text x="${x+w-24}" y="${y+26}" font-size="15" fill="var(--brand)">✓</text>`:''}</g>`}));
+    box+=`<g data-act="pyrgo" data-id="${id}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${rh}" rx="12" fill="${cols[ri]}" stroke="${q.state==='done'?'var(--brand)':'var(--line)'}" stroke-width="${q.state==='done'?2.5:1}"/><text x="${x+12}" y="${y+27}" font-size="${q.name.length>=22?11.5:q.name.length>=18?12.5:14}" font-weight="700" fill="var(--ink,#111)">${esc(q.name)}</text><text x="${x+12}" y="${y+48}" font-size="11.5" fill="var(--ink2,#555)">${esc(trunc(String(q.info||''),Math.floor(w/6.2)))}</text>${q.state==='done'?`<text x="${x+w-20}" y="${y+14}" font-size="13" fill="var(--brand)">✓</text>`:''}</g>`}));
   const C='var(--ink2,#334155)',B='var(--brand)';
   const ln=(pts,col,dash,both)=>`<polyline points="${pts.map(a=>a.join(',')).join(' ')}" fill="none" stroke="${col||C}" stroke-width="2.4" stroke-linejoin="round"${dash?' stroke-dasharray="7 5"':''} marker-end="url(#pmA${col===B?'b':''})"${both?' marker-start="url(#pmS)"':''}/>`;
   const v=(a,b)=>ln([[P[a].cx,P[a].b],[P[b].cx,P[b].t-3]]),h=(a,b,both)=>ln([[P[a].r,P[a].my],[P[b].l-3,P[b].my]],0,0,both),hl=(a,b)=>ln([[P[a].l,P[a].my],[P[b].r+3,P[b].my]]);
@@ -28261,6 +28261,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199c',date:'2026-12-31',groups:[{t:'Strategy',items:[['Longer arrows on the Strategy Map','Boxes are narrower so each horizontal arrow has a long visible line and a clear head.']]}]});
 RELEASE_NOTES.unshift({rev:'199b',date:'2026-12-31',groups:[{t:'Supernova',items:[['KPI actual from Supernova','A KPI in an agent file now updates only the actual value of an existing KPI, matched by id, or by name + life area + year. No new KPI is made from a weak match.']]}]});
 RELEASE_NOTES.unshift({rev:'199a',date:'2026-12-31',groups:[{t:'Strategy',items:[['Clearer Strategy Map','Boxes are re-arranged (Values in the middle) and every arrow is thicker, with a visible head, and no arrow crosses another or passes through a box.']]}]});
 RELEASE_NOTES.unshift({rev:'199',date:'2026-12-31',groups:[{t:'Strategy',items:[['13 elements in four groups','The Strategy page now follows the Strategic Management Framework: Foundation (Vision, Mission, Values), Direction (Strategic Intent, Drivers, Enablers), Execution (Goals, Strategic Objectives, Targets, Strategic Initiatives) and Performance (KPIs, Performance Measurement, Evaluation & Improvement), each with its own colour and guiding question.'],['Strategy Map','A picture of the whole strategy: four layers, arrows between them, a dashed line from Objectives to KPIs. Tap a box to open its step.'],['Strategic Objective is back','Objective returns as the level under a Goal, with an Add objective button. Existing data is untouched.']]},{t:'Mandala',items:[['Mandala follows the new concept','The centre becomes a Goal, each of the 8 areas becomes a Strategic Objective, and the actions become Initiatives (activities, habits, KPIs).']]}]});
