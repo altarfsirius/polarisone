@@ -237,6 +237,8 @@ code{overflow-wrap:anywhere}
 .plpyr{display:grid;gap:4px}.plrow{display:grid;grid-template-columns:minmax(150px,50%) 1fr;gap:12px;align-items:center;cursor:pointer;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;width:100%}
 .plsl{height:92px;display:grid;place-items:center;color:#fff;text-align:center;line-height:1.15;font-weight:800;font-size:13px;padding:0 2px}.plsl b{display:block;font-size:20px}.plsl small{font-weight:600;font-size:10.5px;opacity:.92}
 .plflow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.plflow .chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;background:#fff;cursor:pointer}.plflow .ar{color:var(--mut)}
+.mmg{display:grid;gap:12px}.mm{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff}.mm h4{margin:0 0 6px;font-size:14px}.mm h4 button{all:unset;cursor:pointer;font-weight:800}.mmd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.mmd i{font-style:normal;font-size:10px;color:var(--mut);font-weight:700}.mc{all:unset;box-sizing:border-box;cursor:pointer;aspect-ratio:1;display:grid;place-items:center;font-size:12px;border-radius:6px;min-height:22px}.mc.td{outline:2px solid var(--brand);outline-offset:-2px;font-weight:800}.mc.hl{color:#C0392B;font-weight:800}
+.wkd{margin-top:8px}.wkd .hd{all:unset;cursor:pointer;display:flex;gap:8px;align-items:center;width:100%;box-sizing:border-box}.wkd.today{border:2px solid var(--brand)}
 .plgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}@media(max-width:900px){.plgrid{grid-template-columns:1fr}}
 @media(max-width:520px){.plrow{grid-template-columns:48% 1fr;gap:8px}.plsl{height:84px;font-size:11.5px}.plsl b{font-size:17px}}.hab .cell.td{border-color:var(--brand)}
 .hab .hd{text-align:center;font-size:11px;color:var(--ink2);font-weight:700}.hab .hd.td{color:var(--brand)}
@@ -402,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199x',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199y',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28316,6 +28318,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199y',date:'2026-12-31',groups:[{t:'Execute',items:[['Calendar views','Calendar now switches between Day, Week, Month, Quarter, Half-year and Year. Week shows the week number of the year (ISO, Monday first) and a card for each day. Quarter, Half-year and Year show small month grids shaded by how busy each day is, with holidays in red, and a summary of meetings, daily actions, activities due, milestones, holidays and leave for the period. Tap a day for its pop-up, tap a month name to open it.']]}]});
 RELEASE_NOTES.unshift({rev:'199x',date:'2026-12-31',groups:[{t:'Execute',items:[['Planning levels picture','Planning levels now opens with a pyramid: Strategic at the top, Tactical in the middle, Operational at the base, each with its time horizon, review rhythm, number of active activities and items to check. Under it a flow shows how direction runs from Strategy down to Daily actions and how results roll back up. Tap a level to jump to its list. The level cards also fit a phone screen better.'],['Planning levels method','Seven steps, like the Strategy page in Plan: set the strategic level, link activities to goals, build the tactical level, date the operational level, connect daily actions, keep the review rhythm and fix planning errors. Each step has a guiding question and shows where you stand from your own data.']]}]});
 RELEASE_NOTES.unshift({rev:'199w',date:'2026-12-31',groups:[{t:'Execute',items:[['Day pop-up in Calendar','Tap a date in Calendar and a pop-up opens with that day: the Plan · Do · Check list (tick actions done), Daily Routine and weekly routine habits to tick for that day, plus holidays, leave, meetings, due items and milestones. Add a daily action or meeting, or open the full day, from the pop-up.']]}]});
 RELEASE_NOTES.unshift({rev:'199v',date:'2026-12-31',groups:[{t:'Execute',items:[['Leave is now named by language','The menu reads Leave in English and Cuti in Indonesian.'],['Leave year starts on 10 January','Your leave reloads on 10 January each year and runs to 9 January of the next year. Leave you take from 1 to 9 January still counts against the previous year. Whatever is left when the year ends is forfeited (hangus) and is not carried over; Polaris One shows it as forfeited.']]}]});
@@ -31200,7 +31203,7 @@ const hab=()=>(D().habits||[]).filter(h=>h.active!==false&&habCad(h)==='Weekly')
 const tpw=h=>num(h.target_per_week)||7;
 function habRows(hs,d){const set=new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date));
   return hs.map(h=>{const on=set.has(h.id+'|'+d);return `<div class="item" style="gap:12px"><button class="cell ${on?'on':''}" style="width:28px;height:28px;border-radius:8px;border:1.5px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand)':'#fff'};color:#fff;display:grid;place-items:center;flex:none" data-act="habtoggle" data-h="${h.id}" data-d="${d}" aria-label="${esc(h.name)} ${d}" aria-pressed="${on}">${on?ic('check',16):''}</button><div style="flex:1;min-width:0" data-act="open" data-k="habits" data-id="${h.id}"><div class="t" style="${on?'text-decoration:line-through;color:var(--mut)':''}">${esc(h.icon||'')} ${esc(h.name)}</div><div class="xs mut">${esc(h.category||'')}${tpw(h)<7?' · '+tpw(h)+L('x a week','x seminggu'):''}</div></div></div>`}).join('')}
-window.calDayPop=function(d){
+window.calDayBody=function(d){
   const it=dayItems(d),t=todayS(),rows=(D().daily_actions||[]).filter(x=>x.action_date===d).sort((a,b)=>(tm(a.start_time)||'99:99').localeCompare(tm(b.start_time)||'99:99')),real=rows.filter(x=>!isLight(x)),done=real.filter(x=>isDone(x.status)).length;
   const hs=hab(),dly=hs.filter(h=>tpw(h)>=7),wk=hs.filter(h=>tpw(h)<7);
   const set=new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date)),hd=hs.filter(h=>set.has(h.id+'|'+d)).length;
@@ -31208,20 +31211,81 @@ window.calDayPop=function(d){
   const hol=holidayOn(d).map(h=>`<div class="callout" style="background:var(--redsoft);color:#8a2222;margin-bottom:8px">${ic('flag')}<div><b>${esc(h.name)}</b> · ${h.joint?L('joint leave (cuti bersama)','cuti bersama'):L('public holiday','libur nasional')}</div></div>`).join('');
   let lv='';try{lv=leaveDetail(d)}catch(e){}let ics='';try{ics=typeof icsDetail==='function'?icsDetail(d):''}catch(e){}
   const ag=[...it.mt.map(m=>`<div class="item" data-act="open" data-k="meetings" data-id="${m.id}">${ic('users',16)}<span class="t" style="flex:1">${esc(m.title)}</span><span class="sm mut">${tm(m.start_time)}${m.end_time?'–'+tm(m.end_time):''}</span>${badge('Meeting','violet')}</div>`),
-    ...it.due.map(a=>`<div class="item" data-act="open" data-k="activities" data-id="${a.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(a.name)}</span><span class="badge">${L('Due','Jatuh tempo')}</span></div>`),
     ...it.ms.map(m=>`<div class="item" data-act="open" data-k="milestones" data-id="${m.id}">${ic('flag',16)}<span class="t" style="flex:1">${esc(m.name)}</span>${badge('Milestone','amber')}</div>`)];
   const list=rows.length?`<div class="list">${rows.map(x=>`<div class="item" style="gap:12px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--brand)" data-act="toggleDone" data-id="${x.id}" ${isDone(x.status)?'checked':''} aria-label="Done"><div style="flex:1;min-width:0" data-act="open" data-k="daily_actions" data-id="${x.id}"><div class="t" style="${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${esc(x.title)}</div><div class="xs mut">${[tm(x.start_time)?tm(x.start_time)+(x.end_time?'–'+tm(x.end_time):''):'',x.planned_min?x.planned_min+' min':'',x.time_cat||''].filter(Boolean).join(' · ')}</div></div>${badge(x.status)}</div>`).join('')}</div>`:`<p class="sm mut">${L('No daily action on this day.','Belum ada daily action di hari ini.')}</p>`;
   const body=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn s" data-act="calnew" data-k="daily_actions" data-d="${d}">${ic('plus',14)} Daily action</button><button class="btn s" data-act="calnew" data-k="meetings" data-d="${d}">${ic('plus',14)} Meeting</button><button class="btn s" data-act="openday" data-d="${d}">${L('Open day','Buka hari')}</button></div>`
    +hol+lv+ics+(ag.length?sec(L('Agenda','Agenda'),'',`<div class="list">${ag.join('')}</div>`):'')
+   +(()=>{const seen=new Set(),A=[...it.due,...it.acts].filter(x=>!seen.has(x.id)&&seen.add(x.id));return A.length?sec(L('Activities','Activities'),String(A.length),`<div class="list">${A.slice(0,12).map(x=>`<div class="item" data-act="open" data-k="activities" data-id="${x.id}" style="flex-wrap:wrap">${ic('bolt',16)}<span class="t" style="flex:1 1 150px;min-width:0">${esc(x.name)}</span>${x.planned_finish===d?`<span class="badge">${L('Due','Jatuh tempo')}</span>`:x.planned_finish?`<span class="sm mut">${L('until','s/d')} ${fmtS(x.planned_finish)}</span>`:''}${badge(x.status)}</div>`).join('')}${A.length>12?`<div class="sm mut" style="padding:6px">${L('and '+(A.length-12)+' more','dan '+(A.length-12)+' lainnya')}</div>`:''}</div>`):''})()
    +sec('Plan · Do · Check',`${done}/${real.length}`,list)
    +sec(L('Daily Routine','Rutinitas Harian'),dly.length?`${dly.filter(h=>set.has(h.id+'|'+d)).length}/${dly.length}`:'',dly.length?`<div class="list">${habRows(dly,d)}</div>`:`<p class="sm mut">${L('No daily routine yet.','Belum ada rutinitas harian.')}</p>`)
    +(wk.length?sec(L('Weekly Routine (tick for this day)','Rutinitas Mingguan (centang untuk hari ini)'),`${wk.filter(h=>set.has(h.id+'|'+d)).length}/${wk.length}`,`<div class="list">${habRows(wk,d)}</div>`):'');
-  const m=openModal(fmtDay(d)+(d===t?' · '+L('Today','Hari ini'):''),body,`<span class="sp"></span><button class="btn" data-act="closeModal">${L('Close','Tutup')}</button>`,'wide');
+  return body};
+window.calDayPop=function(d){const t=todayS(),m=openModal(fmtDay(d)+(d===t?' · '+L('Today','Hari ini'):''),calDayBody(d),`<span class="sp"></span><button class="btn" data-act="closeModal">${L('Close','Tutup')}</button>`,'wide');
   m._calpop=d;m._re=()=>calDayPop(d);return m};
 ACT.calsel=el=>{S.ui.calSel=el.dataset.d;const m=el.dataset.d.slice(0,7);if(m!==S.ui.calM)S.ui.calM=m;renderView();calDayPop(el.dataset.d)};
 ACT.calnew=el=>{closeModal(true);openForm(el.dataset.k,null,el.dataset.k==='meetings'?{meeting_date:el.dataset.d}:{action_date:el.dataset.d})};
 const openDay=ACT.openday;ACT.openday=el=>{closeModal(true);openDay(el)};
 ['toggleDone','habtoggle'].forEach(k=>{const o=ACT[k];ACT[k]=async function(el){const r=await o.apply(this,arguments);const l=$('#layer'),top=l&&l.lastElementChild;if(top&&top._calpop)refreshTop();return r}});
+})();
+/* Rev 199y · Calendar views: day, week (with ISO week number), month, quarter, half-year, year */
+(function(){
+S.ui.calMode=S.ui.calMode||'month';
+const MODES=[['day','Day','Hari'],['week','Week','Minggu'],['month','Month','Bulan'],['quarter','Quarter','Kuartal'],['half','Half-year','Semester'],['year','Year','Tahun']];
+const p2=n=>String(n).padStart(2,'0'),dt=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x,12)};
+const isoWeek=d=>{const x=dt(d),wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd+3);const y=x.getFullYear(),j=new Date(y,0,4,12),w=1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7);return [y,w]};
+const mFirst=(y,m)=>`${y}-${p2(m)}-01`,mLast=(y,m)=>ymd(new Date(y,m,0,12));
+function range(mode,sel){const [y,m]=sel.split('-').map(Number);
+  if(mode==='day')return [sel,sel];if(mode==='week'){const a=weekStart(sel);return [a,addD(a,6)]}
+  if(mode==='month')return [mFirst(y,m),mLast(y,m)];
+  if(mode==='quarter'){const a=Math.floor((m-1)/3)*3+1;return [mFirst(y,a),mLast(y,a+2)]}
+  if(mode==='half'){const a=m<=6?1:7;return [mFirst(y,a),mLast(y,a+5)]}
+  return [mFirst(y,1),mLast(y,12)]}
+function title(mode,sel,a,b){const [y,m]=sel.split('-').map(Number);
+  if(mode==='day'){const [iy,w]=isoWeek(sel);return fmtDay(sel)+' · '+L('Week '+w,'Minggu ke-'+w)}
+  if(mode==='week'){const [iy,w]=isoWeek(a);return L(`Week ${w} of ${iy}`,`Minggu ke-${w} tahun ${iy}`)+' · '+fmtS(a)+' – '+fmtS(b)}
+  if(mode==='month')return MON[m-1]+' '+y;
+  const a0=+a.slice(5,7)-1,b0=+b.slice(5,7)-1;
+  if(mode==='quarter')return `Q${Math.floor((m-1)/3)+1} ${y} · ${MON[a0]}–${MON[b0]}`;
+  if(mode==='half')return `${L('H','S')}${m<=6?1:2} ${y} · ${MON[a0]}–${MON[b0]}`;
+  return String(y)}
+function summary(a,b){let mt=0,da=0,dn=0,due=0,ms=0,hol=0,lv=0;const n=Math.min(370,diffD(b,a)+1);
+  for(let i=0;i<n;i++){const d=addD(a,i),it=dayItems(d);mt+=it.mt.length;da+=it.da.length;dn+=it.da.filter(x=>isDone(x.status)).length;due+=it.due.length;ms+=it.ms.length;if(holidayOn(d).length)hol++;if(it.lv.length)lv++}
+  const c=(l,v,t)=>`<span class="badge ${t||''}" style="font-size:13px;padding:6px 10px"><b>${v}</b> ${l}</span>`;
+  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${c('Meeting',mt,'b-violet')}${c('Daily action',dn+'/'+da,'b-green')}${c(L('due','jatuh tempo'),due,'b-orange')}${c('Milestone',ms,'b-amber')}${c(L('holiday days','hari libur'),hol,'b-red')}${c(L('leave days','hari cuti'),lv,'')}</div>`}
+function heat(d){const it=dayItems(d),n=it.mt.length+it.due.length+it.ms.length+it.da.filter(x=>!isClosed(x)).length+it.lv.length;return n}
+function mini(y,m){const t=todayS(),f=mFirst(y,m),lead=(dt(f).getDay()+6)%7,days=+mLast(y,m).slice(8);
+  let c='';for(let i=0;i<lead;i++)c+='<span></span>';
+  for(let i=1;i<=days;i++){const d=`${y}-${p2(m)}-${p2(i)}`,n=heat(d),hl=holidayOn(d).length,lvl=n?n<=1?1:n<=3?2:n<=6?3:4:0,bg=['transparent','rgba(14,124,102,.14)','rgba(14,124,102,.28)','rgba(14,124,102,.45)','rgba(14,124,102,.65)'][lvl];
+    c+=`<button type="button" class="mc ${d===t?'td':''} ${hl?'hl':''}" style="background:${bg};${lvl>=3?'color:#fff':''}" data-act="calsel" data-d="${d}" aria-label="${d}${n?', '+n+' items':''}" title="${esc(holLabel(d))}">${i}</button>`}
+  return `<div class="mm"><h4><button type="button" data-act="calmonth" data-ym="${y}-${p2(m)}">${MON[m-1]} ${y}</button></h4><div class="mmd">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}${c}</div></div>`}
+function weekBody(a){const t=todayS(),hs=(D().habits||[]).filter(h=>h.active!==false&&habCad(h)==='Weekly'&&(num(h.target_per_week)||7)>=7),set=new Set((D().habit_logs||[]).filter(l=>l.done).map(l=>l.habit_id+'|'+l.log_date));
+  return [...Array(7)].map((_,i)=>{const d=addD(a,i),it=dayItems(d),hol=holidayOn(d),ticks=hs.filter(h=>set.has(h.id+'|'+d)).length;
+    const rows=[...hol.map(h=>`<div class="sm" style="color:#C0392B">${ic('flag',13)} ${esc(h.name)}</div>`),...it.lv.map(l=>`<div class="sm">${badge('Leave','green')} ${esc(lvShort(l.leave_type))}</div>`),
+      ...it.mt.map(m=>`<div class="sm" data-act="open" data-k="meetings" data-id="${m.id}" style="cursor:pointer">${badge('Meeting','violet')} ${tm(m.start_time)} ${esc(m.title)}</div>`),
+      ...it.due.map(a2=>`<div class="sm" data-act="open" data-k="activities" data-id="${a2.id}" style="cursor:pointer">${badge(L('Due','Jatuh tempo'),'orange')} ${esc(a2.name)}</div>`),
+      ...it.ms.map(m=>`<div class="sm">${badge('Milestone','amber')} ${esc(m.name)}</div>`),
+      ...it.da.filter(x=>!isLight(x)).map(x=>`<div class="sm" data-act="open" data-k="daily_actions" data-id="${x.id}" style="cursor:pointer;${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${isDone(x.status)?ic('check',13):ic('clock',13)} ${tm(x.start_time)} ${esc(x.title)}</div>`)];
+    return `<div class="card wkd ${d===t?'today':''}"><button type="button" class="hd" data-act="calsel" data-d="${d}"><b>${DOW[pd(d).getDay()]} ${pd(d).getDate()} ${MON[pd(d).getMonth()]}</b>${d===t?badge(L('Today','Hari ini'),'green'):''}<span class="sp"></span>${hs.length?`<span class="xs mut">${L('Routine','Rutinitas')} ${ticks}/${hs.length}</span>`:''}</button>${rows.length?`<div style="margin-top:6px;display:grid;gap:4px">${rows.join('')}</div>`:`<div class="sm mut" style="margin-top:4px">${L('Free day','Hari kosong')}</div>`}</div>`}).join('')}
+const orig=VIEWS['execute/calendar'];
+VIEWS['execute/calendar']=function(){
+  const mode=S.ui.calMode||'month',sel=S.ui.calSel||todayS(),seg=`<div class="row noprint" style="gap:4px;flex-wrap:wrap;margin-bottom:10px" role="group" aria-label="${L('Calendar view','Tampilan kalender')}">${MODES.map(x=>`<button type="button" class="btn s ${x[0]===mode?'p':''}" data-act="calmode" data-v="${x[0]}" aria-pressed="${x[0]===mode}">${L(x[1],x[2])}</button>`).join('')}</div>`;
+  if(mode==='month')return seg+orig.apply(this,arguments);
+  const [a,b]=range(mode,sel);
+  try{if(typeof ensureHolidays==='function'){const ys=[...new Set([+a.slice(0,4),+b.slice(0,4)])];ensureHolidays(ys).then(ch=>{if(ch&&S.route.p==='execute'&&S.route.s==='calendar')renderView()})}}catch(e){}
+  const bar=`<div class="toolbar noprint"><button class="btn" data-act="calshift" data-n="-1" aria-label="${L('Previous','Sebelumnya')}">${ic('cl')}</button><b style="min-width:150px;text-align:center;font-size:16px;flex:1">${esc(title(mode,sel,a,b))}</b><button class="btn" data-act="calshift" data-n="1" aria-label="${L('Next','Berikutnya')}">${ic('cr')}</button><button class="btn" data-act="calshift" data-n="0">${L('Today','Hari ini')}</button></div>`;
+  let body='';
+  if(mode==='day')body=`<div class="card">${calDayBody(sel)}</div>`;
+  else if(mode==='week')body=summary(a,b)+weekBody(a);
+  else{const y=+a.slice(0,4),m0=+a.slice(5,7),n=mode==='quarter'?3:mode==='half'?6:12;
+    body=summary(a,b)+`<div class="mmg" style="grid-template-columns:repeat(auto-fill,minmax(${mode==='quarter'?230:170}px,1fr))">${[...Array(n)].map((_,i)=>mini(y,m0+i)).join('')}</div><p class="xs mut" style="margin-top:8px">${L('Darker green means a busier day. Holidays are in red. Tap a day for its pop-up, a month name to open it.','Hijau lebih tua berarti hari lebih padat. Hari libur berwarna merah. Ketuk tanggal untuk popup-nya, ketuk nama bulan untuk membukanya.')}</p>`}
+  return seg+bar+body};
+ACT.calmode=el=>{S.ui.calMode=el.dataset.v;S.ui.calSel=S.ui.calSel||todayS();S.ui.calM=S.ui.calSel.slice(0,7);renderView()};
+ACT.calmonth=el=>{S.ui.calMode='month';S.ui.calM=el.dataset.ym;S.ui.calSel=el.dataset.ym+'-01';renderView()};
+const oc=ACT.calshift;ACT.calshift=el=>{const mode=S.ui.calMode||'month',n=+el.dataset.n;if(mode==='month'||n===0)return oc(el);
+  const sel=S.ui.calSel||todayS(),[y,m]=sel.split('-').map(Number);
+  if(mode==='day')S.ui.calSel=addD(sel,n);else if(mode==='week')S.ui.calSel=addD(sel,7*n);
+  else{const k=mode==='quarter'?3:mode==='half'?6:12,a=range(mode,sel)[0],[ay,am]=a.split('-').map(Number);S.ui.calSel=ymd(new Date(ay,am-1+k*n,1,12))}
+  S.ui.calM=S.ui.calSel.slice(0,7);renderView()};
 })();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
