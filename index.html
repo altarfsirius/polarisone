@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199a',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -20070,17 +20070,26 @@ function pyrSteps(){
 /* the Strategy Map as a picture: four layers, arrows between them, the objective-to-KPI link dashed */
 function pyrMap(st){
   const by={};st.forEach(x=>by[x.id]=x);
-  const rows=[['vision','mission','values'],['intent','drivers','enablers'],['goals','objectives','targets','initiatives'],['kpis','measure','evaluate']],W=880,H=420,rh=64,gap=36,cols=['#d7f0dc','#f9dbe6','#d3eef3','#fbe9c6'];
-  let svg='',pos={};
-  rows.forEach((r,ri)=>{const w=r.length===3?250:196,sp=r.length===3?(W-3*w)/4:(W-4*w)/5;r.forEach((id,ci)=>{const x=sp+ci*(w+sp),y=8+ri*(rh+gap);pos[id]=[x,y,w];
-    const s=by[id];svg+=`<g data-act="pyrgo" data-id="${id}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${rh}" rx="12" fill="${cols[ri]}" stroke="${s.state==='done'?'var(--brand)':'var(--line)'}" stroke-width="${s.state==='done'?2.5:1}"/><text x="${x+12}" y="${y+25}" font-size="14" font-weight="700" fill="var(--ink,#111)">${esc(s.name)}</text><text x="${x+12}" y="${y+46}" font-size="11.5" fill="var(--ink2,#555)">${esc(trunc(String(s.info||''),Math.floor(w/6.2)))}</text>${s.state==='done'?`<text x="${x+w-22}" y="${y+24}" font-size="15" fill="var(--brand)">✓</text>`:''}</g>`})});
-  const mid=id=>pos[id][0]+pos[id][2]/2;
-  const arrow=(a,b)=>`<line x1="${mid(a)}" y1="${pos[a][1]+rh}" x2="${mid(b)}" y2="${pos[b][1]-2}" stroke="var(--mut,#888)" stroke-width="1.5" marker-end="url(#pmA)"/>`;
-  let ln=arrow('values','intent')+arrow('mission','drivers')+arrow('vision','intent')+arrow('drivers','goals')+arrow('enablers','objectives')+arrow('intent','goals')+arrow('goals','objectives')+arrow('objectives','targets')+arrow('targets','initiatives')+arrow('goals','kpis')+arrow('targets','measure')+arrow('initiatives','evaluate');
-  ln+=`<line x1="${mid('objectives')}" y1="${pos.objectives[1]+rh}" x2="${mid('kpis')+30}" y2="${pos.kpis[1]-2}" stroke="var(--brand)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#pmA)"/>`;
+  const W=900,rh=66,gap=58,cols=['#d7f0dc','#f9dbe6','#d3eef3','#fbe9c6'],H=4*rh+3*gap+20;
+  const rows=[[['vision',230,210],['values',460,210],['mission',690,210]],[['drivers',230,210],['intent',460,210],['enablers',690,210]],[['goals',115,190],['objectives',345,190],['targets',575,190],['initiatives',805,190]],[['kpis',345,190],['measure',575,190],['evaluate',805,190]]];
+  let box='',P={};
+  rows.forEach((r,ri)=>r.forEach(([id,cx,w])=>{const y=10+ri*(rh+gap),x=cx-w/2;P[id]={x,y,cx,w,t:y,b:y+rh,l:x,r:x+w,my:y+rh/2};const q=by[id];
+    box+=`<g data-act="pyrgo" data-id="${id}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${rh}" rx="12" fill="${cols[ri]}" stroke="${q.state==='done'?'var(--brand)':'var(--line)'}" stroke-width="${q.state==='done'?2.5:1}"/><text x="${x+12}" y="${y+27}" font-size="${q.name.length>20?12.5:14}" font-weight="700" fill="var(--ink,#111)">${esc(q.name)}</text><text x="${x+12}" y="${y+48}" font-size="11.5" fill="var(--ink2,#555)">${esc(trunc(String(q.info||''),Math.floor(w/6.2)))}</text>${q.state==='done'?`<text x="${x+w-24}" y="${y+26}" font-size="15" fill="var(--brand)">✓</text>`:''}</g>`}));
+  const C='var(--ink2,#334155)',B='var(--brand)';
+  const ln=(pts,col,dash,both)=>`<polyline points="${pts.map(a=>a.join(',')).join(' ')}" fill="none" stroke="${col||C}" stroke-width="2.4" stroke-linejoin="round"${dash?' stroke-dasharray="7 5"':''} marker-end="url(#pmA${col===B?'b':''})"${both?' marker-start="url(#pmS)"':''}/>`;
+  const v=(a,b)=>ln([[P[a].cx,P[a].b],[P[b].cx,P[b].t-3]]),h=(a,b,both)=>ln([[P[a].r,P[a].my],[P[b].l-3,P[b].my]],0,0,both),hl=(a,b)=>ln([[P[a].l,P[a].my],[P[b].r+3,P[b].my]]);
+  let L2='';
+  L2+=v('vision','drivers')+v('values','intent')+v('mission','enablers');
+  L2+=h('drivers','intent')+hl('enablers','intent');
+  const bus1=P.intent.b+gap/2;L2+=ln([[P.intent.cx,P.intent.b],[P.intent.cx,bus1],[P.goals.cx,bus1],[P.goals.cx,P.goals.t-3]]);
+  L2+=h('goals','objectives')+h('objectives','targets')+h('targets','initiatives');
+  L2+=ln([[P.objectives.cx,P.objectives.b],[P.objectives.cx,P.kpis.t-3]],B,true);
+  L2+=v('targets','measure')+v('initiatives','evaluate');
+  L2+=ln([[P.goals.cx,P.goals.b],[P.goals.cx,P.kpis.my],[P.kpis.l-3,P.kpis.my]]);
+  L2+=h('kpis','measure')+h('measure','evaluate');
   const lg=PYR_PH.map((p,i)=>`<span class="pyl"><i class="pyd ph${i}"></i>${p[1]()}</span>`).join('');
-  return `<div class="card mt pymap"><div class="ch"><h3>${L('Strategy Map','Strategy Map')}</h3><span class="sp"></span><span class="sm mut">${L('Tap a box to open its step. The dashed line joins Objectives and KPIs.','Ketuk kotak untuk membuka langkahnya. Garis putus-putus menghubungkan Objective dan KPI.')}</span></div>
-   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:640px;height:auto" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--mut,#888)"/></marker></defs>${ln}${svg}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
+  return `<div class="card mt pymap"><div class="ch"><h3>${L('Strategy Map','Strategy Map')}</h3><span class="sp"></span><span class="sm mut">${L('Tap a box to open its step. The dashed green line joins Objectives and KPIs.','Ketuk kotak untuk membuka langkahnya. Garis putus-putus hijau menghubungkan Objective dan KPI.')}</span></div>
+   <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto" role="img" aria-label="${esc(L('Strategy Map','Strategy Map'))}"><defs><marker id="pmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="pmAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker><marker id="pmS" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M10 0L0 5L10 10z" fill="#334155"/></marker></defs>${L2}${box}</svg></div><div class="pylg" style="margin-top:6px">${lg}</div></div>`}
 VIEWS['plan/pyramid']=()=>{
   const st=pyrSteps(),core=st.filter(s=>s.ph<4),done=core.filter(s=>s.state==='done').length,cur=core.findIndex(s=>s.state!=='done');
   const stl={done:[L('Complete','Selesai'),'green'],doing:[L('Started','Dimulai'),'amber'],todo:[L('Not started','Belum mulai'),'']};
@@ -28252,6 +28261,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199a',date:'2026-12-31',groups:[{t:'Strategy',items:[['Clearer Strategy Map','Boxes are re-arranged (Values in the middle) and every arrow is thicker, with a visible head, and no arrow crosses another or passes through a box.']]}]});
 RELEASE_NOTES.unshift({rev:'199',date:'2026-12-31',groups:[{t:'Strategy',items:[['13 elements in four groups','The Strategy page now follows the Strategic Management Framework: Foundation (Vision, Mission, Values), Direction (Strategic Intent, Drivers, Enablers), Execution (Goals, Strategic Objectives, Targets, Strategic Initiatives) and Performance (KPIs, Performance Measurement, Evaluation & Improvement), each with its own colour and guiding question.'],['Strategy Map','A picture of the whole strategy: four layers, arrows between them, a dashed line from Objectives to KPIs. Tap a box to open its step.'],['Strategic Objective is back','Objective returns as the level under a Goal, with an Add objective button. Existing data is untouched.']]},{t:'Mandala',items:[['Mandala follows the new concept','The centre becomes a Goal, each of the 8 areas becomes a Strategic Objective, and the actions become Initiatives (activities, habits, KPIs).']]}]});
 RELEASE_NOTES.unshift({rev:'198e',date:'2026-12-31',groups:[{t:'Supernova',items:[['Supernova inbox accepts activity, plan and milestone','Besides problem, action, goal and kpi, the inbox now takes activities, plans and milestones. A plan is only updated (outcomes and priorities), found by its id or by horizon + start date + life area; it is never created. A milestone goes under a project that already exists; Supernova cannot create projects. Everything is checked first.'],['Projects are no longer accepted from Supernova','Projects belong to Altair Project Management. A milestone can still be placed under an existing project.'],['Pyramid level choices','The Level field offers Mission, Vision and Targets & Initiatives. Values, Strategic Intent, Enablers, Drivers and the Strategy Map are made in Supernova.']]}]});
 RELEASE_NOTES.unshift({rev:'198d',date:'2026-12-31',groups:[{t:'Supernova',items:[['Pyramid level in agent files','A goal item in a polaris-agent/1 file can carry pyramid_level (Mission, Values, Vision, Strategic Intent, Enablers or Targets & Initiatives). The key level keeps its old meaning: the goal type (Vision, Mission, Goal, Objective).']]}]});
