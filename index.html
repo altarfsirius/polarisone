@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199g',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199h',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -2020,15 +2020,11 @@ function goalShown(g,y,d){if(!y)return true;const r=goalInYear(g,y);if(r===true)
 function goalNode(g,depth){const GY=S.ui.goalYear||'',kids=(D().goals||[]).filter(x=>x.parent_id===g.id&&inFocus('goals',x)&&goalShown(x,GY)).sort((a,b)=>GRANK[a.type]-GRANK[b.type]||String(a.end_date).localeCompare(String(b.end_date)));
   return `<div class="tn" data-act="open" data-k="goals" data-id="${g.id}">${badge(g.type,GTONE[g.type])}<span class="t">${esc(g.title)}</span><span style="margin-left:auto;min-width:130px">${pbar(goalProgress(g))}</span></div>${kids.length&&depth<8?`<div class="nd">${kids.map(k=>goalNode(k,depth+1)).join('')}</div>`:''}`}
 function goalAreaTree(roots){
-  const hid=S.ui.gaHide=S.ui.gaHide||{},pf=D().portfolios||[],by={};
+  const pf=D().portfolios||[],by={};
   roots.forEach(g=>{const k=g.portfolio_id&&pf.some(x=>x.id===g.portfolio_id)?g.portfolio_id:'_none';(by[k]=by[k]||[]).push(g)});
   const keys=Object.keys(by).sort((a,b)=>a==='_none'?1:b==='_none'?-1:String(refLabel('portfolios',a)).localeCompare(String(refLabel('portfolios',b))));
-  const all=keys.every(k=>hid[k]);
-  return `<div class="row noprint" style="justify-content:flex-end;margin-bottom:6px"><button class="btn s" data-act="goalareaall" data-v="${all?'show':'hide'}">${all?L('Show all','Tampilkan semua'):L('Hide all','Sembunyikan semua')}</button></div>`+keys.map(k=>{
-    const lab=k==='_none'?L('Not assigned to a life area','Belum punya life area'):refLabel('portfolios',k),h=!!hid[k],n=by[k].length;
-    return `<div class="tn" role="button" tabindex="0" aria-expanded="${!h}" data-act="goalarea" data-id="${k}" style="font-weight:700;cursor:pointer"><span aria-hidden="true" style="width:16px">${h?'▸':'▾'}</span><span class="t">${esc(lab)}</span><span class="sm mut" style="margin-left:auto">${n} ${h?L('hidden','tersembunyi'):''}</span></div>${h?'':`<div class="nd">${by[k].map(g=>goalNode(g,0)).join('')}</div>`}`}).join('')}
-ACT.goalarea=el=>{const h=S.ui.gaHide=S.ui.gaHide||{},k=el.dataset.id;h[k]=!h[k];renderView()};
-ACT.goalareaall=el=>{const h=S.ui.gaHide={};if(el.dataset.v==='hide')(D().portfolios||[]).concat([{id:'_none'}]).forEach(x=>h[x.id]=true);renderView()};
+  return keys.map((k,i)=>{const lab=k==='_none'?L('Not assigned to a life area','Belum punya life area'):refLabel('portfolios',k);
+    return `<div class="gaHead" style="font-weight:700;padding:${i?'14px':'2px'} 0 6px;margin-top:${i?'6px':'0'};${i?'border-top:2px solid var(--line)':''}">${esc(lab)}</div><div class="nd">${by[k].map(g=>goalNode(g,0)).join('')}</div>`}).join('')}
 VIEWS['plan/goals']=()=>{
   const v=S.ui.goalView,gs=FD('goals');
   const tog=`<div class="pills noprint"><button class="pill ${v==='tree'?'on':''}" data-act="setui" data-k="goalView" data-v="tree">${ic('layers',14)} Cascade</button><button class="pill ${v==='list'?'on':''}" data-act="setui" data-k="goalView" data-v="list">${ic('list',14)} List</button></div>`;
@@ -28274,7 +28270,8 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
-RELEASE_NOTES.unshift({rev:'199g',date:'2026-12-31',groups:[{t:'Goals',items:[['Cascade by life area','The Cascade now starts with the life area, then Vision, Mission, Goal and Objective under it. Tap a life area to hide or show it, or use Hide all / Show all. Items no longer repeat the life area.']]}]});
+RELEASE_NOTES.unshift({rev:'199h',date:'2026-12-31',groups:[{t:'Goals',items:[['Life areas separated by a line','The hide/show toggle is removed. Each life area is a heading with a line between areas.']]}]});
+RELEASE_NOTES.unshift({rev:'199g',date:'2026-12-31',groups:[{t:'Goals',items:[['Cascade by life area','The Cascade now starts with the life area, then Vision, Mission, Goal and Objective under it. A line separates the life areas. Items no longer repeat the life area.']]}]});
 RELEASE_NOTES.unshift({rev:'199f',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area before the level','The life area now comes before the level badge: Work, then Vision.']]}]});
 RELEASE_NOTES.unshift({rev:'199e',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area next to the level','In the Cascade, the life area (for example Work) now comes first, then the Vision, Mission, Goal or Objective badge, then the title.']]}]});
 RELEASE_NOTES.unshift({rev:'199d',date:'2026-12-31',groups:[{t:'Strategy',items:[['Life area beside Vision','The Strategy Map shows the life area you chose on Home as a chip next to the Vision box. Tap it to open Life Areas.']]}]});
