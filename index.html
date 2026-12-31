@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199a',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199b',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -24795,7 +24795,7 @@ async function agApply(src,it,rules,dry){
   if(ent==='kpi'){
     const yr=num(it.year)||v3Year(),nm=String(it.name||'').trim();
     let ex=agGet('kpi',src,ref),how=ex?(ex._c?'content':'ref'):null;
-    if(!ex&&nm){ex=(D().kpis||[]).find(k=>agNorm(k.name)===agNorm(nm)&&+k.year===yr)||null;how=ex?'content':null}
+    if(!ex&&nm){const la=String(it.life_area||'').trim().toLowerCase(),pf=D().portfolios||[];ex=(D().kpis||[]).find(k=>agNorm(k.name)===agNorm(nm)&&+k.year===yr&&(!la||!k.portfolio_id||String(((pf.find(p=>p.id===k.portfolio_id)||{}).name)||'').trim().toLowerCase()===la))||null;how=ex?'content':null}
     const dir=/^low/i.test(String(it.direction||''))?'Lower is better':'Higher is better',auto=it.auto===true?'[v3-auto] ':'';
     if(!ex){
       const al=String(it.life_area||'').trim().toLowerCase(),ar=(D().portfolios||[]).find(p=>String(p.name).trim().toLowerCase()===al||(al==='finance'&&String(p.name).toLowerCase()==='financial')||(al==='ibadah islam'&&String(p.name).toLowerCase()==='ibadah'));
@@ -28261,6 +28261,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199b',date:'2026-12-31',groups:[{t:'Supernova',items:[['KPI actual from Supernova','A KPI in an agent file now updates only the actual value of an existing KPI, matched by id, or by name + life area + year. No new KPI is made from a weak match.']]}]});
 RELEASE_NOTES.unshift({rev:'199a',date:'2026-12-31',groups:[{t:'Strategy',items:[['Clearer Strategy Map','Boxes are re-arranged (Values in the middle) and every arrow is thicker, with a visible head, and no arrow crosses another or passes through a box.']]}]});
 RELEASE_NOTES.unshift({rev:'199',date:'2026-12-31',groups:[{t:'Strategy',items:[['13 elements in four groups','The Strategy page now follows the Strategic Management Framework: Foundation (Vision, Mission, Values), Direction (Strategic Intent, Drivers, Enablers), Execution (Goals, Strategic Objectives, Targets, Strategic Initiatives) and Performance (KPIs, Performance Measurement, Evaluation & Improvement), each with its own colour and guiding question.'],['Strategy Map','A picture of the whole strategy: four layers, arrows between them, a dashed line from Objectives to KPIs. Tap a box to open its step.'],['Strategic Objective is back','Objective returns as the level under a Goal, with an Add objective button. Existing data is untouched.']]},{t:'Mandala',items:[['Mandala follows the new concept','The centre becomes a Goal, each of the 8 areas becomes a Strategic Objective, and the actions become Initiatives (activities, habits, KPIs).']]}]});
 RELEASE_NOTES.unshift({rev:'198e',date:'2026-12-31',groups:[{t:'Supernova',items:[['Supernova inbox accepts activity, plan and milestone','Besides problem, action, goal and kpi, the inbox now takes activities, plans and milestones. A plan is only updated (outcomes and priorities), found by its id or by horizon + start date + life area; it is never created. A milestone goes under a project that already exists; Supernova cannot create projects. Everything is checked first.'],['Projects are no longer accepted from Supernova','Projects belong to Altair Project Management. A milestone can still be placed under an existing project.'],['Pyramid level choices','The Level field offers Mission, Vision and Targets & Initiatives. Values, Strategic Intent, Enablers, Drivers and the Strategy Map are made in Supernova.']]}]});
