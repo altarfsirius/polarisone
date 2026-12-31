@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='198d',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='198e',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -24953,7 +24953,7 @@ ACT.agpaste=async el=>{const t=$('#ag_paste');if(!t||!t.value.trim())return toas
    Supernova puts a polaris-agent/1 file in supernova.outbox with status pending. Polaris One checks it first (nothing saved);
    only when the check has no refusal does it apply it, then writes status (applied or rejected) and result back. Nothing is deleted.
    It runs while the app is open (every 5 minutes, and when the card is opened). Only the owner's admin session does this. */
-const SNI_ENT=['problem','action','goal','project','kpi'];
+const SNI_ENT=['problem','action','goal','kpi','activity','plan','milestone'];
 let sniBusy=false,sniTm=null;
 const sniClient=()=>{try{if(window.__sniFake)return window.__sniFake;return DB&&DB.mode==='supabase'&&DB.sb&&typeof DB.sb.schema==='function'?DB.sb.schema('supernova'):null}catch(e){return null}};
 const sniSum=r=>{const x=r&&r.result||{};return x.error?String(x.error):`${x.created||0} created · ${x.updated||0} updated · ${x.same||0} same · ${x.refused||0} refused`};
@@ -28233,6 +28233,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'198e',date:'2026-12-31',groups:[{t:'Supernova',items:[['Supernova inbox accepts activity, plan and milestone','Besides problem, action, goal and kpi, the inbox now takes activities, plans and milestones. A plan is only updated (outcomes and priorities), found by its id or by horizon + start date + life area; it is never created. A milestone goes under a project that already exists; Supernova cannot create projects. Everything is checked first.'],['Projects are no longer accepted from Supernova','Projects belong to Altair Project Management. A milestone can still be placed under an existing project.'],['Pyramid level choices','The Level field offers Mission, Vision and Targets & Initiatives. Values, Strategic Intent, Enablers, Drivers and the Strategy Map are made in Supernova.']]}]});
 RELEASE_NOTES.unshift({rev:'198d',date:'2026-12-31',groups:[{t:'Supernova',items:[['Pyramid level in agent files','A goal item in a polaris-agent/1 file can carry pyramid_level (Mission, Values, Vision, Strategic Intent, Enablers or Targets & Initiatives). The key level keeps its old meaning: the goal type (Vision, Mission, Goal, Objective).']]}]});
 RELEASE_NOTES.unshift({rev:'198c',date:'2026-12-31',groups:[{t:'Plan',items:[['Pyramid level on every goal item','A goal item can now be placed in the Strategy pyramid: Mission, Values, Vision, Strategic Intent, Enablers or Targets & Initiatives. Drivers stay your Life Areas, KPIs stay in Performance (Activities hang under them), and the Strategy Map shows it all. The Level field appears once the owner adds the new column to the database (see the SQL file); until then everything works as before.']]}]});
 RELEASE_NOTES.unshift({rev:'198b',date:'2026-12-31',groups:[{t:'Fixed',items:[['No more red message while changes are being sent','When many changes were still on their way, Polaris One showed a red "not refreshed" message. It now shows a plain notice, and refreshes the data by itself as soon as everything is sent.']]}]});
@@ -30915,14 +30916,14 @@ ACT.areamd=async el=>{const p=byId('portfolios',el.dataset.id);if(!p)return;awai
 
 /* Rev 198c · the pyramid level of a goal item (column goals.level). Hidden until the column exists in the database. */
 (function(){
-OPT.goalLevel=['Mission','Values','Vision','Strategic Intent','Enablers','Targets & Initiatives'];
+const LV3=['Mission','Vision','Targets & Initiatives'];OPT.goalLevel=LV3;
 const LV=F('level','Level in the strategy pyramid','select','Which level of the Strategy pyramid this item belongs to.',{opts:'goalLevel',sql:'text'});
 const DEF={Mission:'Mission',Vision:'Vision',Goal:'Targets & Initiatives',Objective:'Targets & Initiatives'};
 window.goalLevelOn=()=>{try{if(DB.mode!=='supabase')return true;return (D().goals||[]).some(r=>Object.prototype.hasOwnProperty.call(r,'level'))}catch(e){return false}};
 const setF=()=>{const fs=MOD.goals.fields,has=fs.some(f=>f.k==='level'),on=goalLevelOn();
   if(on&&!has){const i=fs.findIndex(f=>f.k==='type');fs.splice(i+1,0,LV)}else if(!on&&has)MOD.goals.fields=fs.filter(f=>f.k!=='level')};
-setTimeout(()=>{try{if(QF&&QF.goals)QF.goals.level=['Where does this item sit in your strategy? Mission = why you exist, Values = what matters, Vision = what you want to be, Strategic Intent = how you will get there, Enablers = what you need, Targets & Initiatives = what you will achieve.','Di mana posisi item ini dalam strategi? Mission = mengapa Anda ada, Values = yang penting bagi Anda, Vision = ingin jadi apa, Strategic Intent = bagaimana mencapainya, Enablers = apa yang dibutuhkan, Targets & Initiatives = apa yang akan dicapai.']}catch(e){}},0);
-{const of=openForm;openForm=function(key){if(key==='goals')setF();return of.apply(this,arguments)}}
+setTimeout(()=>{try{if(QF&&QF.goals)QF.goals.level=['Where does this item sit in your strategy? Mission = why you exist, Vision = what you want to be, Targets & Initiatives = what you will achieve this year. Values, Strategic Intent, Enablers, Drivers and the Strategy Map are made in Supernova.','Di mana posisi item ini dalam strategi? Mission = mengapa Anda ada, Vision = ingin jadi apa, Targets & Initiatives = apa yang dicapai tahun ini. Values, Strategic Intent, Enablers, Drivers dan Strategy Map dibuat di Supernova.']}catch(e){}},0);
+{const of=openForm;openForm=function(key,id){if(key==='goals'){setF();const r=id?byId('goals',id):null;OPT.goalLevel=r&&r.level&&!LV3.includes(r.level)?LV3.concat([r.level]):LV3}return of.apply(this,arguments)}}
 {const sv=saveRow;saveRow=async function(key,d){if(key==='goals'&&d&&typeof d==='object'){if(!goalLevelOn())delete d.level;else if(!d.level&&d.type)d.level=DEF[d.type]||null}return sv.apply(this,arguments)}}
 {const a1=agApply;agApply=async function(src,it,rules,dry){
   if(it&&it.entity==='goal'&&it.pyramid_level!=null&&String(it.pyramid_level).trim()!==''){
@@ -30932,6 +30933,38 @@ setTimeout(()=>{try{if(QF&&QF.goals)QF.goals.level=['Where does this item sit in
     if(!dry&&goalLevelOn()&&r&&r.id){const g=byId('goals',r.id);if(g&&g.level!==v)await patchRow('goals',r.id,{level:v})}
     return r}
   return a1.apply(this,arguments)}}
+{const a2=agApply;agApply=async function(src,it,rules,dry){
+  if(it&&(it.entity==='plan'||it.entity==='milestone')){
+    if(src!=='SUPERNOVA')throw new Error('entity '+it.entity+' is accepted only from SUPERNOVA');
+    if(!String(it.ref||'').trim())throw new Error('ref is required (max 80 characters)');
+    if(it.entity==='plan'){
+      const P=D().plans||[],area=String(it.life_area||'').trim().toLowerCase(),ar=area?(D().portfolios||[]).find(x=>String(x.name).trim().toLowerCase()===area):null;
+      if(area&&!ar)throw new Error('life area "'+it.life_area+'" does not exist');
+      let hit;
+      if(it.id){hit=P.find(x=>x.id===String(it.id));if(!hit)throw new Error('plan id not found; plans are not created from Supernova')}
+      else{if(!it.horizon||!it.start_date||!ar)throw new Error('give the plan id, or horizon + start_date + life_area');hit=P.filter(x=>x.horizon===it.horizon&&String(x.start_date).slice(0,10)===String(it.start_date).slice(0,10)&&x.portfolio_id===ar.id);
+        if(hit.length>1)throw new Error('horizon + start_date + life_area match '+hit.length+' plans; send the plan id');hit=hit[0];if(!hit)throw new Error('no such plan; plans are not created from Supernova')}
+      if(it.horizon&&it.horizon!==hit.horizon)throw new Error('horizon does not match the plan');
+      if(it.start_date&&String(it.start_date).slice(0,10)!==String(hit.start_date).slice(0,10))throw new Error('start_date does not match the plan');
+      if(ar&&hit.portfolio_id!==ar.id)throw new Error('life_area does not match the plan');
+      const want={};if(it.outcomes!=null)want.outcomes=String(it.outcomes).slice(0,4000);if(it.priorities!=null)want.priorities=String(it.priorities).slice(0,4000);
+      if(!Object.keys(want).length)throw new Error('send outcomes and/or priorities; nothing else is changed from Supernova');
+      const d=agDiff(hit,want);if(!Object.keys(d).length)return {st:'same',id:hit.id,note:'already there'};
+      if(!dry)await patchRow('plans',hit.id,d);return {st:'updated',id:hit.id,note:'changed: '+Object.keys(d).join(', ')}}
+    /* milestone: under a project that already exists (projects come from Altair Project Management) */
+    const pc=String(it.project||'').trim().toLowerCase();if(!pc)throw new Error('project (code or name of an existing project) is required');
+    const pj=(D().projects||[]).filter(x=>String(x.code||'').trim().toLowerCase()===pc||agNorm(x.name)===agNorm(pc));
+    if(!pj.length)throw new Error('project "'+it.project+'" does not exist; Supernova does not create projects');if(pj.length>1)throw new Error('project "'+it.project+'" matches '+pj.length+' projects; use the exact code');
+    const nm=String(it.name||'').trim();if(!nm)throw new Error('name is required for a milestone');if(!it.due_date||!/^\d{4}-\d{2}-\d{2}$/.test(String(it.due_date)))throw new Error('due_date must be YYYY-MM-DD');
+    const st=it.status?String(it.status):'';if(st&&!OPT.msStatus.includes(st))throw new Error('status "'+st+'" is not allowed ('+OPT.msStatus.join(', ')+')');
+    const ex=(D().milestones||[]).find(x=>x.project_id===pj[0].id&&agNorm(x.name)===agNorm(nm));
+    if(ex){const want={due_date:it.due_date};if(st)want.status=st;if(it.deliverable!=null)want.deliverable=String(it.deliverable);
+      const d=agDiff(ex,want);if(!Object.keys(d).length)return {st:'same',id:ex.id,note:'already there'};if(!dry)await patchRow('milestones',ex.id,d);return {st:'updated',id:ex.id,note:'changed: '+Object.keys(d).join(', ')}}
+    if(S.agTmp&&S.agTmp['ms|'+pj[0].id+'|'+agNorm(nm)])return {st:'same',note:'same item earlier in this file'};
+    if(dry){(S.agTmp=S.agTmp||{})['ms|'+pj[0].id+'|'+agNorm(nm)]=1;return {st:'created',note:'would be created'}}
+    const row=await saveRow('milestones',{project_id:pj[0].id,name:nm.slice(0,200),due_date:it.due_date,status:st||'Planned',deliverable:it.deliverable||null});
+    return {st:'created',id:row&&row.id}}
+  return a2.apply(this,arguments)}}
 {const e=EXTRA.goals;EXTRA.goals=g=>{const h=e?e(g):'';return g.level&&goalLevelOn()?`<p class="sm ink2" style="margin-top:8px">${L('Pyramid level','Level piramida')}: <b>${esc(g.level)}</b></p>`+h:h}}
 })();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
