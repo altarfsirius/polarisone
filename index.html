@@ -397,7 +397,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199e',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199f',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -2018,7 +2018,7 @@ const goalYears=()=>{const ys=new Set([new Date().getFullYear()]);(D().goals||[]
 const goalInYear=(g,y)=>{const s=String(g.start_date||'').slice(0,10),e=String(g.end_date||'').slice(0,10);if(!s&&!e)return null;return (!s||s<=y+'-12-31')&&(!e||e>=y+'-01-01')};
 function goalShown(g,y,d){if(!y)return true;const r=goalInYear(g,y);if(r===true)return true;const kids=(D().goals||[]).filter(x=>x.parent_id===g.id);if(kids.length&&(d||0)<9&&kids.some(k=>goalShown(k,y,(d||0)+1)))return true;return r===null&&!kids.length}
 function goalNode(g,depth){const GY=S.ui.goalYear||'',kids=(D().goals||[]).filter(x=>x.parent_id===g.id&&inFocus('goals',x)&&goalShown(x,GY)).sort((a,b)=>GRANK[a.type]-GRANK[b.type]||String(a.end_date).localeCompare(String(b.end_date)));
-  return `<div class="tn" data-act="open" data-k="goals" data-id="${g.id}">${badge(g.type,GTONE[g.type])}${g.portfolio_id?`<span class="sm mut" style="white-space:nowrap">${esc(refLabel('portfolios',g.portfolio_id))}</span>`:''}<span class="t">${esc(g.title)}</span><span style="margin-left:auto;min-width:130px">${pbar(goalProgress(g))}</span></div>${kids.length&&depth<8?`<div class="nd">${kids.map(k=>goalNode(k,depth+1)).join('')}</div>`:''}`}
+  return `<div class="tn" data-act="open" data-k="goals" data-id="${g.id}">${g.portfolio_id?`<span class="sm mut" style="white-space:nowrap">${esc(refLabel('portfolios',g.portfolio_id))}</span>`:''}${badge(g.type,GTONE[g.type])}<span class="t">${esc(g.title)}</span><span style="margin-left:auto;min-width:130px">${pbar(goalProgress(g))}</span></div>${kids.length&&depth<8?`<div class="nd">${kids.map(k=>goalNode(k,depth+1)).join('')}</div>`:''}`}
 VIEWS['plan/goals']=()=>{
   const v=S.ui.goalView,gs=FD('goals');
   const tog=`<div class="pills noprint"><button class="pill ${v==='tree'?'on':''}" data-act="setui" data-k="goalView" data-v="tree">${ic('layers',14)} Cascade</button><button class="pill ${v==='list'?'on':''}" data-act="setui" data-k="goalView" data-v="list">${ic('list',14)} List</button></div>`;
@@ -28264,7 +28264,8 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
-RELEASE_NOTES.unshift({rev:'199e',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area next to the level','In the Cascade, the life area (for example Work) now sits right beside the Vision, Mission, Goal or Objective badge, before the title.']]}]});
+RELEASE_NOTES.unshift({rev:'199f',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area before the level','The life area now comes before the level badge: Work, then Vision.']]}]});
+RELEASE_NOTES.unshift({rev:'199e',date:'2026-12-31',groups:[{t:'Goals',items:[['Life area next to the level','In the Cascade, the life area (for example Work) now comes first, then the Vision, Mission, Goal or Objective badge, then the title.']]}]});
 RELEASE_NOTES.unshift({rev:'199d',date:'2026-12-31',groups:[{t:'Strategy',items:[['Life area beside Vision','The Strategy Map shows the life area you chose on Home as a chip next to the Vision box. Tap it to open Life Areas.']]}]});
 RELEASE_NOTES.unshift({rev:'199c',date:'2026-12-31',groups:[{t:'Strategy',items:[['Longer arrows on the Strategy Map','Boxes are narrower so each horizontal arrow has a long visible line and a clear head.']]}]});
 RELEASE_NOTES.unshift({rev:'199b',date:'2026-12-31',groups:[{t:'Supernova',items:[['KPI actual from Supernova','A KPI in an agent file now updates only the actual value of an existing KPI, matched by id, or by name + life area + year. No new KPI is made from a weak match.']]}]});
