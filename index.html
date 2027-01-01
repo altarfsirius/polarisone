@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='199y',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='199z',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28318,6 +28318,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'199z',date:'2027-01-01',groups:[{t:'Meetings',items:[['Meetings dashboard','Meetings now opens on a Dashboard: the next 5 meetings, last week\'s held meetings with their discussion items and action items, a weekly calendar (daily actions, meetings, holidays and leave for all life areas, not filtered by the life area you chose), and recommended next steps such as meetings without an agenda, held meetings without minutes, overdue action items, clashes and meetings on a holiday or leave day.']]}]});
 RELEASE_NOTES.unshift({rev:'199y',date:'2026-12-31',groups:[{t:'Execute',items:[['Calendar views','Calendar now switches between Day, Week, Month, Quarter, Half-year and Year. Week shows the week number of the year (ISO, Monday first) and a card for each day. Quarter, Half-year and Year show small month grids shaded by how busy each day is, with holidays in red, and a summary of meetings, daily actions, activities due, milestones, holidays and leave for the period. Tap a day for its pop-up, tap a month name to open it.']]}]});
 RELEASE_NOTES.unshift({rev:'199x',date:'2026-12-31',groups:[{t:'Execute',items:[['Planning levels picture','Planning levels now opens with a pyramid: Strategic at the top, Tactical in the middle, Operational at the base, each with its time horizon, review rhythm, number of active activities and items to check. Under it a flow shows how direction runs from Strategy down to Daily actions and how results roll back up. Tap a level to jump to its list. The level cards also fit a phone screen better.'],['Planning levels method','Seven steps, like the Strategy page in Plan: set the strategic level, link activities to goals, build the tactical level, date the operational level, connect daily actions, keep the review rhythm and fix planning errors. Each step has a guiding question and shows where you stand from your own data.']]}]});
 RELEASE_NOTES.unshift({rev:'199w',date:'2026-12-31',groups:[{t:'Execute',items:[['Day pop-up in Calendar','Tap a date in Calendar and a pop-up opens with that day: the Plan · Do · Check list (tick actions done), Daily Routine and weekly routine habits to tick for that day, plus holidays, leave, meetings, due items and milestones. Add a daily action or meeting, or open the full day, from the pop-up.']]}]});
@@ -31286,6 +31287,61 @@ const oc=ACT.calshift;ACT.calshift=el=>{const mode=S.ui.calMode||'month',n=+el.d
   if(mode==='day')S.ui.calSel=addD(sel,n);else if(mode==='week')S.ui.calSel=addD(sel,7*n);
   else{const k=mode==='quarter'?3:mode==='half'?6:12,a=range(mode,sel)[0],[ay,am]=a.split('-').map(Number);S.ui.calSel=ymd(new Date(ay,am-1+k*n,1,12))}
   S.ui.calM=S.ui.calSel.slice(0,7);renderView()};
+})();
+/* Rev 199z · Meetings dashboard: next 5 meetings, last week held (items + actions), weekly calendar (all life areas), recommendations */
+(function(){
+{const n=navP('meetings');if(n&&!n.subs.some(x=>x[0]==='dashboard'))n.subs.unshift(['dashboard','Dashboard'])}
+PAGEHELP['meetings/dashboard']='The next five meetings, last week\'s held meetings with what was discussed and the action items, a weekly calendar and recommended next steps. The two meeting lists follow the life area you chose on Home. The weekly calendar always shows all life areas.';
+i18nAdd({"Dashboard":"Dasbor","Upcoming meetings":"Rapat mendatang","Last week":"Minggu lalu","Weekly calendar":"Kalender mingguan","Recommended next steps":"Langkah yang disarankan"});
+S.ui.mdWeek=S.ui.mdWeek||0;
+const p2=n=>String(n).padStart(2,'0'),dt=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x,12)};
+const isoW=d=>{const x=dt(d),wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd+3);const y=x.getFullYear(),j=new Date(y,0,4,12);return [y,1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7)]};
+const mkey=m=>(m.meeting_date||'')+' '+(tm(m.start_time)||'99:99');
+const itemsOf=id=>(D().meeting_items||[]).filter(i=>i.meeting_id===id),actsOf=id=>(D().meeting_actions||[]).filter(a=>a.meeting_id===id);
+const aLive=a=>['Open','In Progress'].includes(a.status||'Open');
+const sec=(t,right,inner,extra)=>`<div class="card" style="margin-bottom:14px"><div class="ch"><h3>${t}</h3><span class="sp"></span>${right||''}</div>${extra||''}${inner}</div>`;
+function upcoming(){const t=todayS(),list=FD('meetings').filter(m=>m.meeting_date>=t&&m.status!=='Cancelled').sort((a,b)=>mkey(a).localeCompare(mkey(b))).slice(0,5);
+  const body=list.length?`<div class="tw" style="border:0"><table class="tbl"><thead><tr><th>${L('Date','Tanggal')}</th><th>${L('Meeting','Rapat')}</th><th>${L('Time','Jam')}</th></tr></thead><tbody>${list.map(m=>{const n=itemsOf(m.id).length;return `<tr data-act="open" data-k="meetings" data-id="${m.id}" style="cursor:pointer"><td class="sm" style="white-space:nowrap">${DOW[pd(m.meeting_date).getDay()]} ${fmtS(m.meeting_date)}${m.meeting_date===t?'<br>'+badge(L('Today','Hari ini'),'green'):''}</td><td><b>${esc(m.title)}</b><div class="xs mut">${[m.type,m.location].filter(Boolean).map(esc).join(' · ')}${n?' · '+n+L(' items',' topik'):''}${m.agenda||n?'':' · <span style="color:var(--amber)">'+L('no agenda','belum ada agenda')+'</span>'}</div></td><td class="sm" style="white-space:nowrap">${tm(m.start_time)||'–'}${m.end_time?'<br>'+tm(m.end_time):''}</td></tr>`}).join('')}</tbody></table></div>`
+   :`<p class="sm mut">${L('No upcoming meeting.','Tidak ada rapat mendatang.')}</p>`;
+  return sec(L('Upcoming meetings','Rapat mendatang'),`<button class="btn s p" data-act="new" data-k="meetings">${ic('plus',14)} ${L('New meeting','Rapat baru')}</button>`,body)}
+function lastWeek(){const t=todayS(),ws=addD(weekStart(t),-7),we=addD(ws,6),[iy,w]=isoW(ws);
+  const list=FD('meetings').filter(m=>m.status==='Held'&&m.meeting_date>=ws&&m.meeting_date<=we).sort((a,b)=>mkey(a).localeCompare(mkey(b)));
+  const body=list.length?list.map((m,i)=>{const its=itemsOf(m.id),acts=actsOf(m.id),live=acts.filter(aLive).length;
+    return `<details class="card" style="margin:0 0 8px;padding:10px 12px" ${i===0?'open':''}><summary style="cursor:pointer;list-style:none"><b>${esc(m.title)}</b> <span class="xs mut">${DOW[pd(m.meeting_date).getDay()]} ${fmtS(m.meeting_date)}${tm(m.start_time)?' · '+tm(m.start_time):''}</span><div class="xs" style="margin-top:4px">${badge(its.length+L(' discussion items',' topik diskusi'),its.length?'blue':'')} ${badge(acts.length+L(' action items',' action item'),live?'amber':acts.length?'green':'')}</div></summary>
+     <div style="margin-top:8px"><div class="xs mut" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">${L('Discussion items','Topik diskusi')}</div>${its.length?its.map(x=>`<div class="item" data-act="open" data-k="meeting_items" data-id="${x.id}" style="flex-wrap:wrap;gap:6px"><span class="t" style="flex:1 1 160px;min-width:0">${esc(x.topic)}${x.decision?`<div class="xs mut">${L('Decision','Keputusan')}: ${esc(trunc(x.decision,110))}</div>`:''}</span>${badge(x.status||'Open')}</div>`).join(''):`<p class="sm mut" style="margin:4px 0">${L('None recorded.','Belum ada.')}</p>`}
+     <div class="xs mut" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:8px">${L('Action items','Action item')}</div>${acts.length?acts.map(x=>`<div class="item" data-act="open" data-k="meeting_actions" data-id="${x.id}" style="flex-wrap:wrap;gap:6px"><span class="t" style="flex:1 1 160px;min-width:0">${esc(x.action)}<div class="xs mut">${[x.pic,x.due_date?L('due ','jatuh tempo ')+fmtS(x.due_date):''].filter(Boolean).map(esc).join(' · ')}</div></span>${badge(x.status||'Open')}</div>`).join(''):`<p class="sm mut" style="margin:4px 0">${L('None recorded.','Belum ada.')}</p>`}</div></details>`}).join('')
+   :`<p class="sm mut">${L('No held meeting last week.','Tidak ada rapat berstatus Held minggu lalu.')}</p>`;
+  return sec(L('Last week','Minggu lalu')+' · '+L('Week '+w,'Minggu ke-'+w),`<span class="xs mut">${fmtS(ws)} – ${fmtS(we)}</span>`,body)}
+function weekCal(){const t=todayS(),a=addD(weekStart(t),7*S.ui.mdWeek),b=addD(a,6),[iy,w]=isoW(a);
+  const nav=`<div class="toolbar noprint" style="margin-bottom:8px"><button class="btn" data-act="mdwk" data-n="-1" aria-label="${L('Previous week','Minggu sebelumnya')}">${ic('cl')}</button><b style="flex:1;text-align:center">${L(`Week ${w} of ${iy}`,`Minggu ke-${w} tahun ${iy}`)}<div class="xs mut" style="font-weight:400">${fmtS(a)} – ${fmtS(b)}</div></b><button class="btn" data-act="mdwk" data-n="1" aria-label="${L('Next week','Minggu berikutnya')}">${ic('cr')}</button><button class="btn" data-act="mdwk" data-n="0">${L('This week','Minggu ini')}</button></div>`;
+  const days=[...Array(7)].map((_,i)=>{const d=addD(a,i),it=dayItems(d),hol=holidayOn(d),rows=[
+    ...hol.map(h=>`<div class="sm" style="color:#C0392B">${ic('flag',13)} ${esc(h.name)} <span class="xs">${h.joint?L('joint leave','cuti bersama'):L('holiday','libur')}</span></div>`),
+    ...it.lv.map(l=>`<div class="sm">${badge(L('Leave','Cuti'),'green')} ${esc(lvShort(l.leave_type))}</div>`),
+    ...it.mt.map(m=>`<div class="sm" data-act="open" data-k="meetings" data-id="${m.id}" style="cursor:pointer">${badge(L('Meeting','Rapat'),'violet')} ${tm(m.start_time)} ${esc(m.title)}</div>`),
+    ...(it.ics||[]).map(e=>`<div class="sm">${badge('Outlook','')} ${esc(e.title||e.summary||'')}</div>`),
+    ...it.da.filter(x=>!isLight(x)).map(x=>`<div class="sm" data-act="open" data-k="daily_actions" data-id="${x.id}" style="cursor:pointer;${isDone(x.status)?'text-decoration:line-through;color:var(--mut)':''}">${isDone(x.status)?ic('check',13):ic('clock',13)} ${tm(x.start_time)} ${esc(x.title)}</div>`)];
+    return `<div class="card wkd ${d===t?'today':''}"><button type="button" class="hd" data-act="calsel" data-d="${d}"><b>${DOW[pd(d).getDay()]} ${pd(d).getDate()} ${MON[pd(d).getMonth()]}</b>${d===t?badge(L('Today','Hari ini'),'green'):''}</button>${rows.length?`<div style="margin-top:6px;display:grid;gap:4px">${rows.join('')}</div>`:`<div class="sm mut" style="margin-top:4px">${L('Free day','Hari kosong')}</div>`}</div>`}).join('');
+  return sec(L('Weekly calendar','Kalender mingguan'),`<span class="xs mut">${L('All life areas','Semua Life Area')}</span>`,days,nav)}
+function advice(){const t=todayS(),t14=addD(t,14),M=FD('meetings'),ids=new Set(M.map(m=>m.id)),out=[];
+  const up=M.filter(m=>m.meeting_date>=t&&m.meeting_date<=addD(t,7)&&m.status!=='Cancelled'),noAg=up.filter(m=>!m.agenda&&!itemsOf(m.id).length);
+  if(noAg.length)out.push(['amber',L(`${noAg.length} meeting(s) in the next 7 days have no agenda: ${noAg.slice(0,2).map(m=>m.title).join(', ')}`,`${noAg.length} rapat dalam 7 hari ke depan belum punya agenda: ${noAg.slice(0,2).map(m=>m.title).join(', ')}`),['meetings','list',L('Open meetings','Buka rapat')]]);
+  const held=M.filter(m=>m.status==='Held'&&m.meeting_date>=addD(t,-14)&&m.meeting_date<=t&&!m.minutes&&!m.decisions&&!itemsOf(m.id).length);
+  if(held.length)out.push(['amber',L(`${held.length} held meeting(s) from the last 2 weeks have no minutes, decisions or discussion items: ${held.slice(0,2).map(m=>m.title).join(', ')}`,`${held.length} rapat Held dalam 2 minggu terakhir belum punya notulen, keputusan, atau topik diskusi: ${held.slice(0,2).map(m=>m.title).join(', ')}`),['meetings','list',L('Open meetings','Buka rapat')]]);
+  const od=(D().meeting_actions||[]).filter(a=>ids.has(a.meeting_id)&&aLive(a)&&a.due_date&&a.due_date<t);
+  if(od.length)out.push(['red',L(`${od.length} action item(s) are overdue`,`${od.length} action item sudah lewat jatuh tempo`),['meetings','actions',L('Open action items','Buka action item')]]);
+  const oi=(D().meeting_items||[]).filter(i=>ids.has(i.meeting_id)&&miLive(i)&&i.due_date&&i.due_date<t);
+  if(oi.length)out.push(['red',L(`${oi.length} discussion follow-up(s) are past their date`,`${oi.length} tindak lanjut diskusi sudah lewat tanggal`),['meetings','items',L('Open discussion items','Buka topik diskusi')]]);
+  const fut=M.filter(m=>m.meeting_date>=t&&m.meeting_date<=t14&&m.status!=='Cancelled');
+  const off=fut.filter(m=>holidayOn(m.meeting_date).length||leavesOn(m.meeting_date).length);
+  if(off.length)out.push(['amber',L(`${off.length} meeting(s) fall on a holiday or leave day: ${off.slice(0,2).map(m=>m.title+' ('+fmtS(m.meeting_date)+')').join(', ')}`,`${off.length} rapat jatuh di hari libur atau cuti: ${off.slice(0,2).map(m=>m.title+' ('+fmtS(m.meeting_date)+')').join(', ')}`),['meetings','list',L('Open meetings','Buka rapat')]]);
+  let clash=0;const by={};fut.forEach(m=>{if(m.start_time&&m.end_time)(by[m.meeting_date]=by[m.meeting_date]||[]).push(m)});
+  Object.values(by).forEach(l=>{l.sort((a,b)=>tm(a.start_time).localeCompare(tm(b.start_time)));for(let i=1;i<l.length;i++)if(tm(l[i].start_time)<tm(l[i-1].end_time))clash++});
+  if(clash)out.push(['red',L(`${clash} meeting clash(es) in the next 14 days (they overlap in time)`,`${clash} rapat bertabrakan dalam 14 hari ke depan (jamnya tumpang tindih)`),['meetings','list',L('Open meetings','Buka rapat')]]);
+  const body=out.length?`<div class="list">${out.map(o=>`<div class="item" style="flex-wrap:wrap;gap:8px;align-items:center">${badge(o[0]==='red'?L('Act','Segera'):L('Check','Cek'),o[0]==='red'?'red':'amber')}<span class="t" style="flex:1 1 200px;min-width:0">${o[1]}</span><button class="btn s" data-act="go" data-p="${o[2][0]}" data-s="${o[2][1]}">${o[2][2]}</button></div>`).join('')}</div>`:`<p class="sm mut">${L('Nothing needs attention. Agendas, minutes and follow-ups are in order.','Tidak ada yang perlu perhatian. Agenda, notulen, dan tindak lanjut sudah rapi.')}</p>`;
+  return sec(L('Recommended next steps','Langkah yang disarankan'),'',body)}
+VIEWS['meetings/dashboard']=()=>{
+  return (typeof focusChip==='function'?focusChip():'')+upcoming()+lastWeek()+weekCal()+advice()};
+ACT.mdwk=el=>{const n=+el.dataset.n;S.ui.mdWeek=n===0?0:(S.ui.mdWeek||0)+n;renderView()};
 })();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
