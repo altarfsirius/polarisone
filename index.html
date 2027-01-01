@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='9',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='8',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -1710,7 +1710,7 @@ function renderTop(){
   const fab=$('.fab');if(fab)fab.style.display=quickAllowed().length?'':'none';
 }
 function renderTabs(){const n=navP(S.route.p),subs=subsOf(n);$('#subtabs').innerHTML=subs.length>1?subs.map(s=>`<button class="${s[0]===S.route.s?'on':''}" data-act="sub" data-s="${s[0]}">${s[1]}</button>`).join(''):'';$('#subtabs').style.display=subs.length>1?'flex':'none'}
-function helpBox(key){const t=PAGEHELP[key];if(!t||(prefs().hh||{})[key])return '';return `<div class="callout noprint hb">${ic('info')}<div><b>How to use this page.</b> ${esc(t)}</div><button class="link" data-act="hidehelp" data-key="${key}" aria-label="Dismiss">${ic('x',16)}</button></div>`}
+function helpBox(key){const t=PAGEHELP[key];if(!t||(prefs().hh||{})[key])return '';return `<div class="callout noprint">${ic('info')}<div><b>How to use this page.</b> ${esc(t)}</div><button class="link" data-act="hidehelp" data-key="${key}" aria-label="Dismiss">${ic('x',16)}</button></div>`}
 function a11yPass(root){
   root.querySelectorAll('[data-act]').forEach(n=>{if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(n.tagName))return;if(n.getAttribute('tabindex')==null)n.setAttribute('tabindex','0');if(n.tagName!=='TR'&&!n.getAttribute('role')&&!n.querySelector('button,a,input,select,textarea'))n.setAttribute('role','button')});
   root.querySelectorAll('pre,.tw,.gt,.json,.kan,.board,.mb').forEach(n=>{if(n.getAttribute('tabindex')==null&&(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1)){n.setAttribute('tabindex','0');}})}
@@ -28359,8 +28359,6 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
-RELEASE_NOTES.unshift({rev:'9',date:'2027-01-01',groups:[{t:'Layout',items:[['Same width and blocks on every page','All pages now use the same width, and on a wide screen the cards sit side by side in blocks like the Home page, so pages are shorter. Tables and forms keep the full width.']]}]});
-RELEASE_NOTES.unshift({rev:'9',date:'2027-01-01',groups:[{t:'Layout',items:[['One layout for every page','On a laptop, cards flow in two columns and wide blocks (tables, timelines) keep the full width. Summary numbers share one look with the home. On a phone the "How to use this page" box folds to two lines (tap to open) so the page itself starts higher.']]}]});
 RELEASE_NOTES.unshift({rev:'8',date:'2027-01-01',groups:[{t:'Home',items:[['Longer timeline','The home timeline has a wider name column and shows up to 8 projects and 16 activities.']]}]});
 RELEASE_NOTES.unshift({rev:'7',date:'2027-01-01',groups:[{t:'Home',items:[['Wide cards on laptop','Meeting follow-ups and the timeline now use the full width on a laptop, and the attention list is clean again.']]}]});
 RELEASE_NOTES.unshift({rev:'6',date:'2027-01-01',groups:[{t:'Home',items:[['Executive home','Prayer times and the meeting agenda come first, then today\'s focus, an executive summary (goals, KPI, overdue work, meeting follow-ups, risks, money, health, trading), what needs attention, project progress and a small month calendar. The journey banner moved to the bottom. The classic home is one tap away at the bottom.']]}]});
@@ -34488,86 +34486,6 @@ agApply=async function(src,it,rules,dry){
   if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return old.apply(this,arguments);
   if(prefs().homeClassic)return `<p class="sm" style="text-align:right;margin-bottom:6px"><button class="link" data-act="homeclassic">${L('Show the executive home','Tampilkan beranda eksekutif')}</button></p>`+old.apply(this,arguments);
   try{return execHome()}catch(e){console.error(e);return old.apply(this,arguments)}};
-})();
-
-
-/* Rev 4.0.9 · one page width everywhere, and the dashboard's block layout on every page: cards sit side by side on wide screens */
-(function(){
- const css=document.createElement('style');css.textContent=`
-@media(min-width:721px){.page,body.wide .page{max-width:1800px!important;padding-left:24px;padding-right:24px}}
-.pgflow{display:block}
-@media(min-width:1000px){
- .pgflow{column-count:2;column-gap:16px}
- .pgflow>*{break-inside:avoid;margin:0 0 16px!important;display:block}
- .pgflow>.pgwide{column-span:all}
-}
-@media(min-width:1700px){.pgflow.p3{column-count:3}}`;
- document.head.appendChild(css);
- const WIDE='table,.tw,form,textarea,.gantt,.tree,.kanban,.board,.hm,iframe';
- const isCard=e=>e.nodeType===1&&e.classList.contains('card')&&!e.classList.contains('flat')&&e.getBoundingClientRect().height>0;
- function flowify(){
-  const v=document.getElementById('view');if(!v||v.querySelector(':scope > .xh'))return;
-  if(window.innerWidth<1000)return;
-  const kids=[...v.children];let run=[];const flush=()=>{
-   const cards=run.filter(c=>!c.querySelector(WIDE));
-   if(run.length>=3&&cards.length>=2){const box=document.createElement('div');box.className='pgflow'+(cards.length>=6?' p3':'');run[0].before(box);run.forEach(c=>{if(c.querySelector(WIDE))c.classList.add('pgwide');box.appendChild(c)})}
-   run=[]};
-  kids.forEach(k=>{if(isCard(k))run.push(k);else flush()});flush()}
- const rv=renderView;renderView=function(){const r=rv.apply(this,arguments);try{flowify()}catch(e){console.warn('flowify',e)}return r};
- window.addEventListener('resize',(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(()=>{const v=document.getElementById('view');if(v&&!v.querySelector('.pgflow')&&window.innerWidth>=1000)try{flowify()}catch(e){}},300)}})());
-})();
-
-
-/* Rev 4.1.0 · one page layout for every screen (5S/5R): cards flow in two columns on a laptop, wide blocks span the full width, phones stay in one column */
-(function(){
- const css=document.createElement('style');css.textContent=`
-.stat{position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(15,27,45,.05),0 6px 16px rgba(15,27,45,.04)}
-.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#CBD5E1}
-.stat.green::before{background:#1F9D55}.stat.amber::before{background:#E0A100}.stat.red::before{background:#D64545}.stat.blue::before{background:#2F6FDE}.stat.violet::before{background:#7C5CD6}
-.xh-t::before{width:5px}
-@media(max-width:720px){
- .callout.hb{padding:9px 12px;cursor:pointer;align-items:flex-start}
- .callout.hb>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
- .callout.hb.open>div{display:block;overflow:visible}
- .callout.hb::after{content:"▾";position:absolute;right:38px;bottom:4px;font-size:11px;color:var(--mut)}
- .callout.hb{position:relative}.callout.hb.open::after{content:"▴"}
- .card{padding:14px}
- .g{gap:10px}
- .ch{flex-wrap:wrap;row-gap:6px}
-}
-@media(min-width:1200px){
- .xp-cols{column-count:2;column-gap:16px}
- .xp-cols>*{break-inside:avoid}
- .xp-cols>.xp-span{column-span:all}
- .xp-cols>.card:not(.xp-span){margin:0 0 16px!important;display:block}
-}`;
- document.head.appendChild(css);
- const WIDE='table,.tw,.gantt,.tree,.kb,.cal,.calgrid,textarea,form,.hm,.tl,canvas,svg.big,.wkgrid,iframe';
- const SKIP=/^(dashboard\/overview)$/;
- function layout(){
-  const v=document.getElementById('view');if(!v)return;
-  const key=(S.route&&S.route.p||'')+'/'+(S.route&&S.route.s||'');
-  v.querySelectorAll('.xp-cols').forEach(e=>e.classList.remove('xp-cols'));v.querySelectorAll('.xp-span').forEach(e=>e.classList.remove('xp-span'));
-  if(SKIP.test(key)||v.querySelector(':scope>.xh'))return;
-  /* the block that really holds the cards: #view itself, or a wrapper inside it (tabs, period bars) */
-  const cands=[v,...v.querySelectorAll(':scope>div:not(.card),:scope>div:not(.card)>div:not(.card),:scope>section')];
-  const done=[];
-  cands.forEach(c=>{if(done.some(d=>d.contains(c)))return;
-   if(c.closest('.card,.modal,.xh,form'))return;
-   const kids=[...c.children].filter(x=>x.getBoundingClientRect().height>0);
-   let plain=0;const marks=[];
-   kids.forEach(k=>{const isCard=k.classList.contains('card');let span=!isCard;
-    if(isCard){if(k.querySelector(WIDE)||k.getBoundingClientRect().height>1100)span=true;else plain++}
-    marks.push([k,span])});
-   if(plain>=3){const h0=c.getBoundingClientRect().height;c.classList.add('xp-cols');marks.forEach(([k,sp])=>{if(sp)k.classList.add('xp-span')});
-    if(matchMedia('(min-width:1200px)').matches){const h1=c.getBoundingClientRect().height;if(h1>h0-40){c.classList.remove('xp-cols');marks.forEach(([k])=>k.classList.remove('xp-span'));return}}
-    done.push(c)}})}
- document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.callout.hb');if(h&&!e.target.closest('button,a'))h.classList.toggle('open')});
- window.xpLayout=layout;
- let t=null;const sched=()=>{if(t)return;t=requestAnimationFrame(()=>{t=null;try{layout()}catch(e){console.warn('layout',e)}})};
- const start=()=>{const v=document.getElementById('view');if(!v){setTimeout(start,400);return}new MutationObserver(sched).observe(v,{childList:true});sched()};
- start();
- window.addEventListener('resize',sched);
 })();
 
 (async function boot(){
