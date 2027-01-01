@@ -3,7 +3,7 @@
    - Only same-origin GET requests are handled. Supabase, Notion proxy, fonts and any other
      cross-origin call go straight to the network and are NEVER cached (no personal data in the cache).
    - Change VERSION on every delivery so users get the new app. */
-const VERSION = 'po-40-pwa144';
+const VERSION = 'po-40-pwa145';
 const SHELL = ['./', './index.html', './supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -23,15 +23,29 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== self.location.origin) return;
   if (r.mode === 'navigate') {
+    /* open instantly from the copy kept on the device; fetch the newest copy quietly in the background */
     e.respondWith((async () => {
-      try {
-        const res = await fetch(r);
-        if (res && res.ok) { const c = await caches.open(VERSION); c.put('./index.html', res.clone()); return res; }
-        const alt = (await caches.match('./index.html')) || (await caches.match('./'));
-        return alt || res;
-      } catch (_) {
-        return (await caches.match('./index.html')) || (await caches.match('./')) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
-      }
+      const cache = await caches.open(VERSION);
+      const hit = (await cache.match('./index.html')) || (await cache.match('./'));
+      const refresh = (async () => {
+        try {
+          const res = await fetch('./index.html', { cache: 'no-cache' });
+          if (res && res.ok) {
+            const old = hit && (hit.headers.get('etag') || hit.headers.get('last-modified') || '');
+            const nw = res.headers.get('etag') || res.headers.get('last-modified') || '';
+            await cache.put('./index.html', res.clone());
+            if (hit && nw && old !== nw) {
+              const cl = await self.clients.matchAll({ type: 'window' });
+              cl.forEach(c => c.postMessage({ po: 'update' }));
+            }
+            return res;
+          }
+        } catch (_) {}
+        return null;
+      })();
+      if (hit) { e.waitUntil(refresh); return hit; }
+      const res = await refresh;
+      return res || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
     })());
     return;
   }

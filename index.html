@@ -405,7 +405,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='4',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='5',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -21814,7 +21814,7 @@ if(PWA.supported){
       reg.addEventListener('updatefound',()=>{const n=reg.installing;if(n)n.addEventListener('statechange',()=>{if(n.state==='installed')chk()})});
       setInterval(()=>reg.update().catch(()=>{}),6*3600*1000);
     }).catch(()=>{});
-    let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!PWA.hadCtl)return;rl=true;location.reload()});
+    navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.po==='update'){try{toast(L('A new version is ready. Close and reopen the app to use it.','Versi baru sudah siap. Tutup lalu buka lagi aplikasi untuk memakainya.'))}catch(e){}}});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!PWA.hadCtl)return;rl=true;location.reload()});
   });
   PWA.hadCtl=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.ready.then(()=>{PWA.hadCtl=!!navigator.serviceWorker.controller}).catch(()=>{});
@@ -28327,6 +28327,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'5',date:'2027-01-01',groups:[{t:'Fix',items:[['Opens instantly','The app now opens from the copy kept on your device and downloads the newest version quietly in the background. A toast tells you when a new version is ready. Before, every opening waited for a 5.7 MB download.']]}]});
 RELEASE_NOTES.unshift({rev:'4',date:'2027-01-01',groups:[{t:'Fix',items:[['Faster, steadier start','The app no longer waits for a script from an outside server (jsdelivr) before it opens. The library now ships inside the app, so the loading bar cannot get stuck at 3% when that server is slow. It also opens offline.']]}]});
 RELEASE_NOTES.unshift({rev:'3',date:'2027-01-01',groups:[{t:'Tidy-up 5R',items:[['Menu order','Pages now run from direction to system: Home, Plan, Execute, Meetings, Performance, Analysis & Improvement, Skills & Knowledge, Evidence, Healthcare, Finance, Market Desk, Toolkit, CV, Thinking, Guide, Settings, Admin. Inside each page the order is Summary, Input, Process, Result.'],['Fixed addresses','Every page keeps its address for good; merged pages still open from their old address. The Guide › Modules map lists each code.'],['Merged pages','Reports (performance and executive), Guides (financial, trading and paths) and XP inside My journey. Development Plan opens in My profile. Test lab moved to Admin and 20 Time Tips to Guide.'],['Clearer names','Summary instead of four Dashboards, Activity levels, Habit designer, Goal methods, Market sources, Team KPIs, Shared KPIs.'],['Search','A search button on every page uses Quick find for pages, settings, how-tos and your records.'],['Forms','Every form now reads top to bottom: name, class, value, time, links, notes, Notion.'],['Fix','The reminder rules on the Notifications page no longer stretch the screen on a phone.']]}]});
 RELEASE_NOTES.unshift({rev:'2',date:'2027-01-01',groups:[{t:'Polaris One 4.0',items:[['Words of the day','A short saying each day from Islamic leaders, world leaders, business leaders and scientists, each with a link to its source. Sayings whose original source is unconfirmed are marked attributed.'],['My why','Write why you are building this life; it shows on Home every day.'],['Year by year','Compare each year with the last, with an encouraging line.'],['Level history','Every level you reach is kept with the day you reached it, and each climb is celebrated.'],['Back on track','New badge for coming back after a break: resilience.']]}]});
