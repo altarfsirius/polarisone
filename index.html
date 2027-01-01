@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200s',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200t',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28326,6 +28326,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200t',date:'2027-01-01',groups:[{t:'Menus',items:[['No duplicate menus','Inbound links is no longer a tab in Settings; it stays in Connections › API & server, where it belongs. The Mandala is no longer a separate Thinking menu; it lives in Plan › Strategy (Mandala tab). Old links to both still open the right page.']]}]});
 RELEASE_NOTES.unshift({rev:'200s',date:'2027-01-01',groups:[{t:'Settings',items:[['Purpose and values in My profile','Growth › My profile has two new tabs, Purpose and Values and direction, each with a short description. Your purpose notes (from Toolkit › Goals) and your values, intent and enablers (from Plan › Pyramid) are written there once. Toolkit and the Pyramid now only show them and point to My profile. Nothing you wrote was lost.']]}]});
 RELEASE_NOTES.unshift({rev:'200r',date:'2027-01-01',groups:[{t:'Settings',items:[['Settings guide','The explanations that used to sit inside Profile, Work day, Notifications, Security and Data & backup moved to a new Guide › Settings guide page. Each of those Settings pages now has a Guide button that opens its explanation in a popup, with a link to the full guide.']]}]});
 RELEASE_NOTES.unshift({rev:'200q',date:'2027-01-01',groups:[{t:'Settings',items:[['Setting list','A new first page in Settings lists every setting in one searchable place: what it is, its value now, where it is managed and when it last changed. Settings are sorted as Fixed, Switch, Connection, Outdated (the old Notion ones, kept not deleted) and Working data (ticks and history that are not settings). Fixed settings are changed with a Change button that opens the page that manages them.']]}]});
@@ -32733,6 +32734,16 @@ ACT.stprof=el=>{S.ui.pfTab=el.dataset.t||'purpose';go('growth','myprofile')};
   VK.forEach(k=>{const re=new RegExp('<div class="fld" style="margin-top:8px"><label class="sr" for="pyr_ta_'+k+'">[\\s\\S]*?data-act="pyrsave" data-k="'+k+'">[\\s\\S]*?</button></div>');
    h=h.replace(re,`<div style="margin-top:8px">${tx(k)?`<p class="sm ink2" style="white-space:pre-wrap">${esc(tx(k))}</p>`:`<p class="sm mut">${L('Not written yet.','Belum ditulis.')}</p>`}<button type="button" class="btn s p" data-act="stprof" data-t="values">${L('Edit in My profile','Ubah di My profile')}</button></div>`)});return h}}
 i18nAdd({'Values and direction':'Nilai dan arah','Purpose':'Tujuan','Open My profile':'Buka My profile'});
+})();
+
+
+/* Rev 200t · no duplicate menus: (1) Inbound links only lives in Connections › API & server, not also as a Settings tab; (2) the Mandala only lives in Plan › Strategy (Mandala tab), not also as a Thinking menu */
+(function(){
+ const se=settingsEntries;
+ settingsEntries=function(){return se.apply(this,arguments).filter(e=>!(e.p==='integrations'&&e.s==='inbound'))};
+ const th=navP('thinking');if(th)th.subs=th.subs.filter(x=>x[0]!=='mandala');
+ const toMandala=()=>{S.ui.stratTab='mandala';return ['plan','pyramid']};
+ Object.assign(REDIR,{'thinking/mandala':toMandala,'plan/mandala':toMandala});
 })();
 
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
