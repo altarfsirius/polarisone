@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200g',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200h',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28319,6 +28319,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200h',date:'2027-01-01',groups:[{t:'Finance',items:[['Health costs','Healthcare › Summary shows what doctor, medicine, check-ups and insurance cost this month and this year against the budget, by life area, with the latest entries and a button to add one.'],['Learning costs','Skill & Knowledge › Dashboard shows what courses, books, seminars and certificates cost, across every life area.'],['Money in the report','The Performance Report has a Money block for its period: in, out, left over, set aside, the biggest spending and what is over budget. The Executive Report does not carry it, because it can be shared.']]}]});
 RELEASE_NOTES.unshift({rev:'200g',date:'2027-01-01',groups:[{t:'Finance',items:[['Finance','The menu is now called Finance, because money touches every life area: pay from work and from other sources, the cost of learning, illness, daily needs and hobbies.'],['Overview','A new first tab. Choose a day, week, month, quarter, half year or year: income by source, spending against budget, what you set aside, money by life area, and suggestions from the agent.'],['Plan of spending','Your budget and your average income turned into an amount per day, week, month, quarter, half year and year, with what you have spent so far.'],['Life area on money','A spending or budget line can choose its life area. If it does not, the area suggested for its category is used, and you can change that suggestion.'],['Scan a document','One place to read a payslip, a bank or card statement, a loan statement or a portfolio statement from a PDF or a picture. The new payslip reader splits pay and deductions and checks that they add up to the take-home pay.']]}]});
 RELEASE_NOTES.unshift({rev:'200f',date:'2027-01-01',groups:[{t:'Performance',items:[['Enablers','A new Performance tab reads every module for what can help or stop your vision, mission, KPIs and activities: psychology, health, character, energy and focus, time and load, capacity (leave), money, risks and problems, commitments to others, skills. Each signal shows Act, Check, Clear or No data with a button to the place to act, and a second list shows how every life area stands (goals, progress, overdue activities, problems). Plan link warns when a factor needs attention. Market, Toolkit, Thinking, CV, Evidence and worship are not read yet.']]}]});
 RELEASE_NOTES.unshift({rev:'200e',date:'2027-01-01',groups:[{t:'Healthcare',items:[['Fewer menus','Healthcare goes from 10 tabs to 6: Summary, Daily Condition (with Mental Health), Activity & Lifestyle (Healthy Activity and Habits), Illness & Recovery, Health Profile & Prevention (with Family History), and Fasting. Every record stays where it was; each merged tab has buttons for its parts. Old links still work.'],['What can help or hold back your plan','A new Summary card puts psychology, health and character next to your plan: your 14-day mood and stress, this week against targets you set, soft-skill objectives and habits, and the weeks of daily actions done next to mood and stress. It says when your check-ins have shown high stress or low mood, and lets you add a risk or a health goal in one tap. It describes your data; it does not diagnose.'],['Connected to the rest','Check-ups, vaccines, doctor visits and reminders appear in the Calendar day pop-up, the Meetings weekly calendar and the notification bell. Weekly targets, a Health block in the Performance Report, a Write lesson button for the Knowledge Base, a Doctor visit summary you can copy, and a one-line emergency bar.']]}]});
@@ -31742,7 +31743,7 @@ function actFor(a,b){const r={inc:{},exp:{},sav:0,inv:0,n:0,unconv:0,area:{}};
     else if(k==='Savings')r.sav+=(e.action==='Withdraw'?-1:1)*idr;
     else if(k==='Investment'){if(e.action==='Dividend'){r.inc['Investment income']=(r.inc['Investment income']||0)+idr;A.inc+=idr}else r.inv+=(e.action==='Sell'||e.action==='Withdraw'?-1:1)*idr}});
   r.incT=sm(Object.values(r.inc));r.expT=sm(Object.values(r.exp));return r}
-window.finActual=actFor;
+window.finActual=actFor;window.finBud=budFor;
 
 /* ---------- the Overview ---------- */
 const ui=()=>{const u=S.ui.finP=S.ui.finP||{mode:'m',off:0};return u};
@@ -31882,6 +31883,47 @@ ACT.psadd=async()=>{const rows=PS.rows.filter(r=>r.on&&r.amt>0),date=PS.meta.dat
     if(acc)d.account=acc;try{const x=await saveRow('finance_entries',d);if(x)n++}catch(e){console.warn('payslip',e)}}
   PS.st='done';PS.msg=n?L(n+' entries were added to the Ledger.',n+' entri ditambahkan ke Ledger.'):L('Nothing was added.','Tidak ada yang ditambahkan.');psPaint();renderView()};
 ACT.psledger=()=>{closeModal(true);go('finance','overview')};
+})();
+
+/* Rev 200h · Finance connected to Healthcare, Skill & Knowledge and the Performance Report: what health, learning and every period cost */
+(function(){
+const T=()=>todayS(),sm=l=>l.reduce((x,y)=>x+y,0);
+const mon=(k)=>{const x=finRange('m',k);return x};
+function costData(cats){const m0=mon(0),y0=finRange('y',0),A=finActual(m0.a,m0.b),B=finBud(m0.a,m0.b),Ay=finActual(y0.a,y0.b),By=finBud(y0.a,y0.b);
+  const pick=(X)=>sm(cats.map(c=>X.exp[c]||0)),bud=(Z)=>sm(cats.map(c=>Z.cat['Expense|'+c]||0));
+  const m3=[1,2,3].map(i=>{const x=mon(-i);return pick(finActual(x.a,x.b))});const nz=m3.filter(v=>v>0);
+  const byArea={};(D().finance_entries||[]).forEach(e=>{const d=String(e.entry_date||'').slice(0,10);if(d<y0.a||d>y0.b||e.category!=='Expense')return;const c=spendOf(e);if(!cats.includes(c))return;const v=toIdr(Math.abs(num(e.amount)),e.currency);if(v==null)return;const ar=e.portfolio_id||finAreaForCat(c)||'';byArea[ar]=(byArea[ar]||0)+v});
+  const last=(D().finance_entries||[]).filter(e=>e.category==='Expense'&&cats.includes(spendOf(e))).sort((x,y)=>String(y.entry_date).localeCompare(String(x.entry_date))).slice(0,3);
+  return {m:pick(A),mb:bud(B),y:pick(Ay),yb:bud(By),avg:nz.length?sm(nz)/nz.length:0,byArea,last,has:pick(A)||pick(Ay)||nz.length||bud(B)}}
+const areaN=id=>{const p=(D().portfolios||[]).find(x=>x.id===id);return p?p.name:L('Not assigned','Belum ditetapkan')};
+function costCard(title,sub,cats,defs,extra){const c=costData(cats),pc=c.mb>0?Math.min(100,Math.round(c.m/c.mb*100)):null,col=c.mb>0&&c.m>c.mb?'#D64545':'#1F9D55';
+  const ar=Object.keys(c.byArea).sort((a,b)=>c.byArea[b]-c.byArea[a]).slice(0,3);
+  return `<div class="card mt"><div class="ch"><h3>${title}</h3><span class="sm mut">${sub}</span></div>
+   ${c.has?`<div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge b-blue">${L('This month','Bulan ini')}: ${rp(c.m)}${c.mb?' / '+rp(c.mb):''}</span><span class="badge b-gray">${L('This year','Tahun ini')}: ${rp(c.y)}</span>${c.avg?`<span class="badge b-gray">${L('Avg last 3 months','Rata-rata 3 bulan')}: ${rp(c.avg)}</span>`:''}</div>${pc!=null?`<div style="margin-top:8px">${pbar(pc,col)}</div>`:`<p class="xs mut" style="margin-top:6px">${L('No budget for this yet.','Belum ada budget untuk ini.')}</p>`}
+   ${ar.length>1||(ar.length===1&&ar[0]!=='')?`<p class="xs mut" style="margin-top:6px">${L('By life area this year: ','Per Life Area tahun ini: ')}${ar.map(k=>esc(areaN(k))+' '+rp(c.byArea[k])).join(' · ')}</p>`:''}
+   ${c.last.length?`<div class="list" style="margin-top:6px">${c.last.map(e=>`<div class="item" data-act="open" data-k="finance_entries" data-id="${e.id}" style="gap:8px;cursor:pointer"><span class="t" style="flex:1;min-width:0">${esc(e.instrument||spendOf(e))}</span><span class="xs mut">${fmtD(String(e.entry_date).slice(0,10))}</span><b>${rp(num(e.amount))}</b></div>`).join('')}</div>`:''}`:`<p class="sm mut">${L('Nothing recorded yet.','Belum ada yang tercatat.')}</p>`}
+   ${extra||''}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn s" data-act="fincost" data-d='${esc(JSON.stringify(defs))}'>${ic('plus',13)} ${L('Add a cost','Tambah biaya')}</button><button class="btn s" data-act="go" data-p="finance" data-s="overview">${L('Open Finance','Buka Finance')}</button><button class="btn s" data-act="go" data-p="finance" data-s="budget">${L('Budget','Budget')}</button></div></div>`}
+ACT.fincost=el=>{let d={};try{d=JSON.parse(el.dataset.d||'{}')}catch(e){}openForm('finance_entries',null,Object.assign({category:'Expense',entry_date:T(),currency:'IDR'},d))};
+window.finCostCard=costCard;
+/* Healthcare: what illness and prevention cost */
+{const o=VIEWS['health/summary'];if(o)VIEWS['health/summary']=function(){const h=o.apply(this,arguments);try{
+  const m0=mon(0),sick=(window.hcRows?hcRows('sick'):[]).filter(r=>String(r.rec_date).slice(0,10)>=m0.a&&String(r.rec_date).slice(0,10)<=m0.b).length;
+  const ex=sick?`<p class="xs mut" style="margin-top:6px">${L(sick+' illness record(s) this month.',sick+' catatan sakit bulan ini.')}</p>`:'';
+  const card=costCard(L('Health costs','Biaya kesehatan'),L('doctor, medicine, check-ups and insurance, from Finance','dokter, obat, pemeriksaan dan asuransi, dari Finance'),['Health','Insurance'],{spend_cat:'Health',instrument:''},ex);
+  const k=h.indexOf('data-hc-data');if(k<0)return h+card;const i=h.lastIndexOf('<div class="card',k);return h.slice(0,i)+card.replace('card mt"','card" style="margin-top:12px"')+h.slice(i)}catch(e){return h}}}
+/* Skills & Knowledge: what learning costs, across every life area */
+{const o=VIEWS['growth/dashboard'];if(o)VIEWS['growth/dashboard']=function(){const h=o.apply(this,arguments);try{
+  const card=costCard(L('Learning costs','Biaya belajar'),L('courses, books, seminars and certificates, from Finance','kursus, buku, seminar dan sertifikat, dari Finance'),['Education'],{spend_cat:'Education',instrument:''},'');
+  const i=h.lastIndexOf('<div class="card mt">');return i<0?h+card:h.slice(0,i)+card+h.slice(i)}catch(e){return h}}}
+/* Performance Report: the money of the period */
+window.moneyBlock=function(a,b){const A=finActual(a,b),B=finBud(a,b);if(!A.n)return '';const set=A.sav+A.inv,net=A.incT-A.expT;
+  const cats=Object.keys(A.exp).sort((x,y)=>A.exp[y]-A.exp[x]).slice(0,5),over=Object.keys(A.exp).filter(c=>B.cat['Expense|'+c]&&A.exp[c]>B.cat['Expense|'+c]);
+  return `<div class="ch"><h3>${L('Money','Uang')}</h3><span class="sm mut">${fmtD(a)} – ${fmtD(b)}</span></div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge b-green">${L('In','Masuk')}: ${rp(A.incT)}</span><span class="badge b-amber">${L('Out','Keluar')}: ${rp(A.expT)}</span><span class="badge ${net<0?'b-red':'b-blue'}">${L('Left over','Selisih')}: ${rpS(net)}</span><span class="badge b-gray">${L('Set aside','Disisihkan')}: ${rp(Math.max(0,set))}</span></div>
+   ${cats.length?`<p class="sm" style="margin-top:8px">${L('Biggest spending: ','Pengeluaran terbesar: ')}${cats.map(c=>esc(c)+' '+rp(A.exp[c])).join(' · ')}</p>`:''}
+   <p class="sm" style="margin-top:4px">${over.length?L('Over budget: ','Melebihi budget: ')+esc(over.slice(0,4).join(', ')):L('No category is over its budget.','Tidak ada kategori yang melebihi budget.')}</p>
+   <button class="btn s noprint" data-act="go" data-p="finance" data-s="overview" style="margin-top:6px">${L('Open Finance','Buka Finance')}</button>`};
+{const o=VIEWS['performance/report'];if(o)VIEWS['performance/report']=function(){const h=o.apply(this,arguments);try{const [a,b]=periodRange(S.ui.repYear,S.ui.repPer),blk=moneyBlock(a,b);return h+(blk?`<div class="card mt" style="padding:12px">${blk}</div>`:'')}catch(e){return h}}}
+i18nAdd({'Health costs':'Biaya kesehatan','Learning costs':'Biaya belajar','Add a cost':'Tambah biaya','Open Finance':'Buka Finance','Money':'Uang'});
 })();
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
