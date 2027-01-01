@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200o',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200p',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -23488,7 +23488,7 @@ AUTO_TASKS.push({id:'mtarea',need:'meetings',on:()=>!!S.profile&&(D().meetings||
       let reg=null;try{reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration()}catch(e){}
       if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag,icon:'icon-192.png'});else new Notification(title,{body,tag,icon:'icon-192.png'});return true}catch(e){return false}}
   function tick(){
-    const c=cfg();if(!c.on||!S.profile||(typeof pushActive==='function'&&pushActive()))return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),t=todayS();
+    const c=cfg();if(!c.on||!S.profile||(typeof pushCovers==='function'?pushCovers():(typeof pushActive==='function'&&pushActive())))return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),t=todayS();
     const P=prefs().remindSeen||{};
     const fire=async(kind,title,body)=>{const k=t+':'+kind;if(P[k])return;if(await show(title,body,k)){const o={};o[k]=1;await setPrefs({remindSeen:Object.assign({},Object.fromEntries(Object.entries(P).filter(([x])=>x.slice(0,10)===t)),o)})}};
     const win=hm>=c.evening?'pm':hm>=c.morning?'am':null;
@@ -28143,7 +28143,7 @@ function prRemShow(k,name,time,left){
 ACT.prok=()=>{const e=$('#prayRemind');if(e)e.remove()};
 ACT.prsnooze=el=>{const e=$('#prayRemind');if(e)e.remove();S.pr.snooze={k:el.dataset.k,at:Date.now()+300000}};
 function prRemTick(){
-  try{if(!S.profile||!prRem().on||(typeof pushActive==='function'&&pushActive()))return;const d=todayS(),p=prayerFor(d);if(!p)return;const n=new Date(),cur=n.getHours()*60+n.getMinutes();
+  try{if(!S.profile||!prRem().on||(typeof pushCovers==='function'?pushCovers():(typeof pushActive==='function'&&pushActive())))return;const d=todayS(),p=prayerFor(d);if(!p)return;const n=new Date(),cur=n.getHours()*60+n.getMinutes();
     if(S.pr.snooze&&Date.now()>=S.pr.snooze.at){const k=S.pr.snooze.k;S.pr.snooze=null;const m=mins(p[k]),nm=prayName(k,d),h0=prHabit(k);if((h0&&prLogOf(h0,d))||prActs(k,d).some(x=>isDone(x.status)))return;if(m!=null&&cur<=m+10)return prRemShow(k,nm,p[k],Math.max(0,m-cur))}
     for(const [k] of PRAYER_NAMES){const m=mins(p[k]);if(m==null)continue;const left=m-cur,key=d+'|'+k;
       if(left>=0&&left<=prRem().lead&&!S.pr.shown[key]){
@@ -28326,6 +28326,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200p',date:'2027-01-01',groups:[{t:'Notifications',items:[['No popup once push is on','When notifications are switched on for your account, the in-app prayer popup and the morning and evening reminders no longer appear on any device. Before, they stopped only on the device that had finished its own push set-up.']]}]});
 RELEASE_NOTES.unshift({rev:'200o',date:'2027-01-01',groups:[{t:'Security',items:[['Lock after 2 minutes, Face ID and fingerprint','Idle choices now start at 1 and 2 minutes, and 2 minutes is the default when you set a PIN. Settings › Security can turn on Face ID, Touch ID, fingerprint or Windows Hello to open the lock screen; the PIN stays as the back-up.']]},{t:'Analysis & Improvement',items:[['Supernova reports read safely','Only real sessions and chains are read, never the settings row. A report now shows the section names of the Supernova catalogue (pyramid layout included), the gate, the AI summary and score. Match reports links sessions that carry polaris_ref. The queue table improvement_items is registered; run its SQL to keep the queue in the database.']]}]});
 RELEASE_NOTES.unshift({rev:'200n',date:'2027-01-01',groups:[{t:'Integrations',items:[['Supernova has its own menu','Settings › Connections › Supernova (its own card) now holds the Supernova inbox (automatic processing, Process now) and the agent file with Check only. Before, they sat at the bottom of Inbound links.']]}]});
 RELEASE_NOTES.unshift({rev:'200m',date:'2027-01-01',groups:[{t:'Analysis & Improvement',items:[['Intake reads Finance and Market Desk','Trading losses, trades without a stop loss, holdings more than 10% below cost, holdings maturing within 30 days, savings goals past their date, credit use above 80% and the latest Finance review gaps now appear in Intake by Life Area, with the module shown on each row.']]}]});
@@ -32392,6 +32393,8 @@ const PK='po_push_ok',VK='po_vapid';
 const P=()=>Object.assign({on:false,prayer:true,meeting:true,action:true,target:true,leadMeeting:15,leadAction:10,targetAt:'08:00',dayBefore:true,last:null,n:0,err:''},prefs().push||{});
 const ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 window.pushActive=()=>{try{return !!P().on&&ls.g(PK)==='1'}catch(e){return false}};
+/* once push is switched on for the account, the in-app popups (prayer, morning and evening) are not needed on any device */
+window.pushCovers=()=>{try{return !!P().on}catch(e){return false}};
 const iOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&typeof Notification!=='undefined';
