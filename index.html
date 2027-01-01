@@ -417,7 +417,7 @@ html[lang="id"] .vg-twin-id{display:none}
  .mh::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:3px;background:#D5DBE4}
  @keyframes poSheet{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
 }
-.xh .xh-row.pc-ap,.xh .xh-row.pc-an,.xh .xh-row.pc-xp,.xh .xh-row.pc-xn,.xh .pc-an{background:transparent!important;border-left:0!important;box-shadow:none!important}
+.xh .gl.pc-ap,.xh .gl.pc-an,.xh .gl.pc-xp,.xh .gl.pc-xn,.xh .xh-row.pc-ap,.xh .xh-row.pc-an,.xh .xh-row.pc-xp,.xh .xh-row.pc-xn,.xh .pc-an{background:transparent!important;border-left:0!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='7',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='8',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28359,6 +28359,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'8',date:'2027-01-01',groups:[{t:'Home',items:[['Longer timeline','The home timeline has a wider name column and shows up to 8 projects and 16 activities.']]}]});
 RELEASE_NOTES.unshift({rev:'7',date:'2027-01-01',groups:[{t:'Home',items:[['Wide cards on laptop','Meeting follow-ups and the timeline now use the full width on a laptop, and the attention list is clean again.']]}]});
 RELEASE_NOTES.unshift({rev:'6',date:'2027-01-01',groups:[{t:'Home',items:[['Executive home','Prayer times and the meeting agenda come first, then today\'s focus, an executive summary (goals, KPI, overdue work, meeting follow-ups, risks, money, health, trading), what needs attention, project progress and a small month calendar. The journey banner moved to the bottom. The classic home is one tap away at the bottom.']]}]});
 RELEASE_NOTES.unshift({rev:'5',date:'2027-01-01',groups:[{t:'Fix',items:[['Opens instantly','The app now opens from the copy kept on your device and downloads the newest version quietly in the background. A toast tells you when a new version is ready. Before, every opening waited for a 5.7 MB download.']]}]});
@@ -34370,6 +34371,7 @@ agApply=async function(src,it,rules,dry){
 .xh-cal .dy.t{background:var(--brand);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(14,124,102,.35)}.xh-cal .dy.h b{color:#B32626}.xh-cal .dy.t.h b{color:#fff}
 .xh-cal .dots{display:flex;gap:2px;height:6px}.xh-cal .dots i{width:5px;height:5px;border-radius:50%;background:#2F6FDE;display:block}.xh-cal .dots i.a{background:#C97F00}.xh-cal .dots i.r{background:#D64545}
 .xh-cal .dy.t .dots i{background:#fff}
+.xh .gr,.xh .gax{grid-template-columns:minmax(120px,38%) 1fr}
 .xh-sec{display:flex;align-items:center;gap:8px;font:700 13px var(--sans,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:22px 2px 10px}
 .xh-sec::before{content:"";width:4px;height:16px;border-radius:3px;background:var(--brand)}
 .xh-flow>.card,.xh-flow>div{margin-top:14px}
@@ -34379,6 +34381,7 @@ agApply=async function(src,it,rules,dry){
  .xh-flow{column-count:2;column-gap:16px}
  .xh-flow>*{break-inside:avoid;margin:0 0 16px!important;display:block}
  .xh-flow>.xh-wide{column-span:all}
+ .xh .gr,.xh .gax{grid-template-columns:minmax(200px,34%) 1fr}.xh .gr{padding:7px 0}.xh .gl{font-size:13px}
  .xh-cal .dy{min-height:58px;font-size:14px}
  .xh-hero{padding:22px 26px!important}.xh-hero h2{font-size:30px}
  .xh-t .v{font-size:30px}
@@ -34462,8 +34465,8 @@ agApply=async function(src,it,rules,dry){
    out.push(card(L('Action progress','Progres aksi harian'),`<div class="sm ink2" style="margin-bottom:8px">${L('This week: '+wd+' of '+wk.length+' daily actions done','Minggu ini: '+wd+' dari '+wk.length+' aksi harian selesai')}</div>${pbar(wk.length?Math.round(wd/wk.length*100):0)}<div style="margin-top:12px">${bars(wc.labels,[{name:L('Activities','Aktivitas'),color:'#0E7C66',vals:wc.a},{name:L('Daily actions','Aksi harian'),color:'#2F6FDE',vals:wc.d}],{fmt:v=>fmtN(v,0)})}</div>`,goBtn('execute','daily',L('Today','Hari ini'))))}catch(e){console.warn(e)}
   /* timeline */
   try{const w0=addD(weekStart(t),-7),w1=addD(w0,56),tl=[];
-   FD('projects').filter(p=>p.start_date&&p.end_date&&!isDone(p.status)&&p.status!=='Cancelled'&&p.end_date>=w0&&p.start_date<=w1).slice(0,4).forEach(p=>tl.push({label:p.name,start:p.start_date,end:p.end_date,color:'#12263A',pct:projectProgress(p),act:`data-act="open" data-k="projects" data-id="${p.id}"`}));
-   open.filter(a=>a.planned_start&&a.planned_finish&&a.planned_finish>=w0&&a.planned_start<=w1).sort((a,b)=>flagRank(b)-flagRank(a)||a.planned_finish.localeCompare(b.planned_finish)).slice(0,8).forEach(a=>tl.push({label:a.name,start:a.planned_start,end:a.planned_finish,color:flags(a).some(f=>f[0]==='Overdue')?'#D64545':(STATUS_COLOR[a.status]||'#2F6FDE'),pct:num(a.progress),act:`data-act="open" data-k="activities" data-id="${a.id}"`}));
+   FD('projects').filter(p=>p.start_date&&p.end_date&&!isDone(p.status)&&p.status!=='Cancelled'&&p.end_date>=w0&&p.start_date<=w1).slice(0,8).forEach(p=>tl.push({label:p.name,start:p.start_date,end:p.end_date,color:'#12263A',pct:projectProgress(p),act:`data-act="open" data-k="projects" data-id="${p.id}"`}));
+   open.filter(a=>a.planned_start&&a.planned_finish&&a.planned_finish>=w0&&a.planned_start<=w1).sort((a,b)=>flagRank(b)-flagRank(a)||a.planned_finish.localeCompare(b.planned_finish)).slice(0,16).forEach(a=>tl.push({label:a.name,start:a.planned_start,end:a.planned_finish,color:flags(a).some(f=>f[0]==='Overdue')?'#D64545':(STATUS_COLOR[a.status]||'#2F6FDE'),pct:num(a.progress),act:`data-act="open" data-k="activities" data-id="${a.id}"`}));
    if(tl.length)out.push(`<div class="xh-wide">`+card(L('Timeline','Linimasa'),`<div class="sm mut" style="margin-bottom:6px">${L('8 weeks · red line = today · dark bars = projects','8 minggu · garis merah = hari ini · batang gelap = proyek')}</div><div style="overflow-x:auto">${gantt(tl,w0,w1)}</div>`)+`</div>`)}catch(e){console.warn(e)}
   /* hours by life area and time this week */
   try{const pf=(D().portfolios||[]).map(p=>({n:p.name,e:sum(all.filter(a=>a.portfolio_id===p.id).map(a=>a.est_hours)),a:sum(all.filter(a=>a.portfolio_id===p.id).map(a=>a.actual_hours))})).filter(x=>x.e||x.a).sort((x,y)=>y.e-x.e).slice(0,7);
