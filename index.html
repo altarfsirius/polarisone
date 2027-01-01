@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200t',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200u',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -21850,7 +21850,7 @@ setInterval(pwaBox,2000);
     types:[pgType('automation','auto','Automation')]});
 
   const API_SUBS=['hub','keys','inbound'];   /* r77: mapping went to Altair Project Management; imports, data health, log and guide went to Database */
-  const DB_SUBS=['connections','health','log','setup'];
+  const DB_SUBS=['connections','health','quality','dbsteps','datasources','log','setup'];
   const apis={id:'apis',group:'sys',name:'API & server',mono:'API',tint:CONN_TINT.e,tool:true,by:'Built into Polaris One',kw:'api status keys server edge function secrets inbound links mapping imports data health log setup guide',
     desc:'Status of every API, the secret keys and the server function, and the inbound links of other apps.'};
   Object.defineProperty(apis,'types',{enumerable:true,get(){
@@ -28326,6 +28326,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200u',date:'2027-01-01',groups:[{t:'Menus',items:[['Fewer tabs, no duplicates','Data checks, Database steps and Data sources are now tabs in Connections › Database, next to Data health and Import log. Release readiness sits at the end of Version history. Health keeps the weekly targets only on Summary. Two Market pages that shared a title were renamed (Your holdings, Suggested sources).']]}]});
 RELEASE_NOTES.unshift({rev:'200t',date:'2027-01-01',groups:[{t:'Menus',items:[['No duplicate menus','Inbound links is no longer a tab in Settings; it stays in Connections › API & server, where it belongs. The Mandala is no longer a separate Thinking menu; it lives in Plan › Strategy (Mandala tab). Old links to both still open the right page.']]}]});
 RELEASE_NOTES.unshift({rev:'200s',date:'2027-01-01',groups:[{t:'Settings',items:[['Purpose and values in My profile','Growth › My profile has two new tabs, Purpose and Values and direction, each with a short description. Your purpose notes (from Toolkit › Goals) and your values, intent and enablers (from Plan › Pyramid) are written there once. Toolkit and the Pyramid now only show them and point to My profile. Nothing you wrote was lost.']]}]});
 RELEASE_NOTES.unshift({rev:'200r',date:'2027-01-01',groups:[{t:'Settings',items:[['Settings guide','The explanations that used to sit inside Profile, Work day, Notifications, Security and Data & backup moved to a new Guide › Settings guide page. Each of those Settings pages now has a Guide button that opens its explanation in a popup, with a link to the full guide.']]}]});
@@ -32744,6 +32745,26 @@ i18nAdd({'Values and direction':'Nilai dan arah','Purpose':'Tujuan','Open My pro
  const th=navP('thinking');if(th)th.subs=th.subs.filter(x=>x[0]!=='mandala');
  const toMandala=()=>{S.ui.stratTab='mandala';return ['plan','pyramid']};
  Object.assign(REDIR,{'thinking/mandala':toMandala,'plan/mandala':toMandala});
+})();
+
+
+/* Rev 200u · no duplicate menus, part 2: Data checks, Database steps and Data sources moved into Connections › Database; Release readiness moved into Version history; Health and Market duplicate titles resolved */
+(function(){
+ const se=settingsEntries;
+ settingsEntries=function(){return se.apply(this,arguments).filter(e=>!(e.p==='integrations'&&(e.s==='quality'||e.s==='readiness')))};
+ const V=VIEWS['settings/versions'],R=VIEWS['integrations/readiness'];
+ if(V&&R)VIEWS['settings/versions']=function(){let h=String(V.apply(this,arguments));try{if(isAdmin())h+=String(R())}catch(e){}return h};
+ /* cut one card by its heading and leave a pointer (balanced div match) */
+ const cut=(h,title,ptr)=>{const m=h.indexOf('<h3>'+title+'</h3>');if(m<0)return h;const a=h.lastIndexOf('<div class="card',m);if(a<0)return h;
+   let i=a,d=0;const re=/<div\b|<\/div>/g;re.lastIndex=a;let x;while((x=re.exec(h))){if(x[0]==='</div>'){d--;if(d===0){i=x.index+6;break}}else d++}
+   return i>a?h.slice(0,a)+ptr+h.slice(i):h};
+ const L2=VIEWS['health/lifestyle'];
+ if(L2)VIEWS['health/lifestyle']=function(){return cut(String(L2.apply(this,arguments)),'This week against your targets',`<div class="card"><p class="sm ink2">${L('Your weekly targets are on the Summary page.','Target mingguan Anda ada di halaman Summary.')}</p><button class="btn s" data-act="go" data-p="health" data-s="summary">${L('Open Summary','Buka Summary')}</button></div>`)};
+ const A=VIEWS['market/assets'];
+ if(A)VIEWS['market/assets']=function(){return String(A.apply(this,arguments)).replace('<h3>Your numbers</h3>','<h3>'+L('Your holdings','Kepemilikan Anda')+'</h3>')};
+ const SR=VIEWS['market/sources'];
+ if(SR)VIEWS['market/sources']=function(){return String(SR.apply(this,arguments)).replace('<h3>What the agent suggests</h3>','<h3>'+L('Suggested sources','Sumber yang disarankan')+'</h3>')};
+ i18nAdd({'Open Summary':'Buka Summary','Your holdings':'Kepemilikan Anda','Suggested sources':'Sumber yang disarankan'});
 })();
 
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
