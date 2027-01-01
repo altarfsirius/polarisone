@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200l',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200m',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28320,6 +28320,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200m',date:'2027-01-01',groups:[{t:'Analysis & Improvement',items:[['Intake reads Finance and Market Desk','Trading losses, trades without a stop loss, holdings more than 10% below cost, holdings maturing within 30 days, savings goals past their date, credit use above 80% and the latest Finance review gaps now appear in Intake by Life Area, with the module shown on each row.']]}]});
 RELEASE_NOTES.unshift({rev:'200l',date:'2027-01-01',groups:[{t:'Analysis & Improvement',items:[['Intake & Supernova','One list of every problem, error, defect, performance gap, SOP need and overdue item from Plan to Market Desk, by Life Area. Select items, copy the request for Supernova, link the returned report and open it inside Polaris One in the same layout (read-only).']]}]});
 RELEASE_NOTES.unshift({rev:'200k',date:'2027-01-01',groups:[{t:'Settings',items:[['Morning and evening brief by notification','With notifications on, the morning Top 3, the evening Top 3 still open, overdue actions and Monday red KPIs are queued for the next three days and sent by the server. The in-app reminder then steps aside so you are not reminded twice.']]}]});
 RELEASE_NOTES.unshift({rev:'200j',date:'2027-01-01',groups:[{t:'Settings',items:[['Notifications when the app is closed','Settings → Notifications sends prayer times, meetings, actions with a start time and target dates to your phone or computer even when Polaris One is closed (iPhone: add the app to the Home Screen first). It needs one small server function in your own database; until it is installed nothing changes. When it is on, the in-app prayer popup steps aside so you are not reminded twice. The morning and evening brief (Top 3, overdue actions, KPIs in red) is now sent by the server too, so the in-app popups step aside; its text is prepared when the app last updated. It moved from Data & backup to this page.']]}]});
@@ -32517,7 +32518,7 @@ VIEWS['improve/intake']=()=>{
   const areas=`<select class="in" data-change="imarea" aria-label="Life Area"><option value="all" ${fArea()==='all'?'selected':''}>${L('All Life Areas','Semua Life Area')}</option>${pf.map(x=>`<option value="${esc(x.id)}" ${fArea()===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="none" ${fArea()==='none'?'selected':''}>${L('No Life Area','Tanpa Life Area')}</option></select>`;
   const kinds=`<div class="pills" role="group">${pill('imKind','all',fKind(),L('All','Semua'))}${Object.keys(KINDS).map(k=>pill('imKind',k,fKind(),lbl(KINDS,k)+' '+cnt(k))).join('')}</div>`;
   const sts=`<div class="pills" role="group">${pill('imSt','open',fSt(),L('Open','Terbuka'))}${STS.map(k=>pill('imSt',k,fSt(),lbl(STL,k))).join('')}${pill('imSt','all',fSt(),L('All','Semua'))}</div>`;
-  const row=x=>`<div class="card" style="margin:0 0 8px"><div class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" data-change="imchk" data-id="${esc(x.k)}" ${sel.includes(x.k)?'checked':''} aria-label="${L('Select','Pilih')}" style="margin-top:4px"><div style="min-width:0;flex:1"><b>${esc(x.title)}</b><div class="xs mut" style="margin-top:2px">${esc(lbl(KINDS,x.kind))} · ${esc(areaName(x.area))} · ${esc(x.why)}</div>${x.note?`<div class="xs ink2" style="margin-top:4px">${esc(String(x.note).slice(0,160))}</div>`:''}
+  const row=x=>`<div class="card" style="margin:0 0 8px"><div class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" data-change="imchk" data-id="${esc(x.k)}" ${sel.includes(x.k)?'checked':''} aria-label="${L('Select','Pilih')}" style="margin-top:4px"><div style="min-width:0;flex:1"><b>${esc(x.title)}</b><div class="xs mut" style="margin-top:2px">${x.mod&&x.mod!==L('Other modules','Modul lain')?esc(x.mod)+' · ':''}${esc(lbl(KINDS,x.kind))} · ${esc(areaName(x.area))} · ${esc(x.why)}</div>${x.note?`<div class="xs ink2" style="margin-top:4px">${esc(String(x.note).slice(0,160))}</div>`:''}
     <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center"><span class="badge ${x.st==='Done'?'b-green':x.st==='New'?'b-amber':'b-blue'}">${esc(lbl(STL,x.st))}</span>${x.sn?`<button class="btn s" data-act="imreport" data-id="${esc(x.k)}">${L('Open report','Buka laporan')}</button>`:''}${x.url?`<button class="btn s" data-act="imgo" data-u="${esc(x.url)}">${L('Open record','Buka record')}</button>`:''}<button class="btn s" data-act="imlink" data-id="${esc(x.k)}">${L('Link report','Tautkan laporan')}</button><button class="btn s" data-act="imskip" data-id="${esc(x.k)}">${x.st==='Skipped'?L('Restore','Pulihkan'):L('Skip','Lewati')}</button></div></div></div></div>`;
   return `<div class="card"><div class="ch"><h3>${L('Intake & Supernova','Intake & Supernova')}</h3><span class="sp"></span><button class="btn s" data-act="imadd">${L('Add request','Tambah permintaan')}</button></div>
    <p class="sm ink2">${L('Every problem, error, defect, performance gap, SOP need and analysis request from Plan to Market Desk is collected here by Life Area. Select items, send them to Supernova, then open the report that comes back.','Semua problem, error, defect, gap performa, kebutuhan SOP dan permintaan analisis dari Plan sampai Market Desk terkumpul di sini per Life Area. Pilih item, kirim ke Supernova, lalu buka laporan yang kembali.')}</p>
@@ -32545,6 +32546,28 @@ ACT.imlink=el=>{const k=el.dataset.id;pickSession(L('Link a Supernova report','T
 ACT.imreport=async el=>{const x=items().find(y=>y.k===el.dataset.id);if(!x||!x.sn)return;const r=await imSessions();const row=(r.rows||[]).find(y=>String(y.id)===String(x.sn));openModal(x.title,row?imReportHTML(row):`<p class="sm">${esc(r.err||L('This report was not found in Supernova. It may have been removed.','Laporan ini tidak ditemukan di Supernova. Mungkin sudah dihapus.'))}</p>`,`<button class="btn" data-act="imdone" data-id="${esc(x.k)}">${L('Mark done','Tandai selesai')}</button>`)};
 ACT.imdone=async el=>{await setSt([el.dataset.id],'Done');closeModal(true);renderView()};
 })();
+
+
+/* Rev 200m · Intake also reads Finance and Market Desk */
+(function(){
+const base=window.imScan;if(typeof base!=='function')return;
+const late=d=>d&&String(d).slice(0,10)<todayS();
+const num=v=>+v||0;
+window.imScan=function(){const out=base();
+ const add=(tb,r,kind,title,note,why,url,sev,mod)=>{if(!r||!title)return;out.push({k:tb+':'+r.id,tb,id:r.id,kind,title:String(title),note:note||'',why:why||'',area:(typeof areaOf==='function'?areaOf(tb,r):r.portfolio_id)||null,url:url||'',sev:sev||1,mod:mod})};
+ const d0=addD(todayS(),-30),d1=addD(todayS(),30),D_=D(),FI=L('Finance','Finance'),MK=L('Market Desk','Market Desk');
+ let n=0;(D_.finance_entries||[]).slice().sort((a,b)=>String(b.entry_date).localeCompare(String(a.entry_date))).forEach(r=>{if(n>=12||String(r.entry_date||'')<d0)return;
+   if(/trading|invest/i.test(String(r.category||''))){const loss=num(r.pnl)<0,nostop=/buy|long|sell|short/i.test(String(r.action||r.direction||''))&&!num(r.stop_loss)&&!r.exit_price;
+     if(loss||nostop){n++;add('finance_entries',r,loss?'analysis':'defect',(r.instrument||L('Trade','Trade'))+' · '+String(r.entry_date).slice(0,10),r.notes||r.strategy,loss?L('Trading loss: review the decision','Rugi trading: tinjau keputusan'):L('Trade without a stop loss','Trade tanpa stop loss'),'#/market/trades',loss?3:2,MK)}}});
+ (D_.invest_holdings||[]).forEach(r=>{if(/sold|closed|jual/i.test(String(r.status||'')))return;const cv=num(r.cost_value),mv=num(r.market_value);
+   if(cv>0&&mv>0&&(mv-cv)/cv<-0.1)add('invest_holdings',r,'analysis',r.name||r.symbol,r.notes,L('Holding is more than 10% below cost','Kepemilikan turun lebih dari 10% dari modal'),'#/market/portfolio',3,MK);
+   else if(r.maturity_date&&String(r.maturity_date).slice(0,10)>=todayS()&&String(r.maturity_date).slice(0,10)<=d1)add('invest_holdings',r,'analysis',r.name||r.symbol,r.notes,L('Matures within 30 days: plan the next step','Jatuh tempo 30 hari: rencanakan langkah berikut'),'#/market/portfolio',2,MK)});
+ (D_.savings_goals||[]).forEach(r=>{if(/done|achiev|closed|selesai/i.test(String(r.status||'')))return;const t=num(r.target_amount),sv=num(r.saved_amount);
+   if(t>0&&sv<t&&late(r.target_date))add('savings_goals',r,'perf',r.name,r.purpose,L('Savings goal date passed and target not reached','Tanggal target tabungan lewat, target belum tercapai'),'#/finance/goals',3,FI)});
+ (D_.money_accounts||[]).forEach(r=>{const lim=num(r.credit_limit),bal=Math.abs(num(r.balance));if(lim>0&&bal/lim>0.8&&!/closed|inactive/i.test(String(r.status||'')))add('money_accounts',r,'perf',r.name,r.notes,L('Credit use is above 80% of the limit','Pemakaian kredit di atas 80% limit'),'#/finance/accounts',3,FI)});
+ (D_.finance_reviews||[]).slice().sort((a,b)=>String(b.period_end).localeCompare(String(a.period_end))).slice(0,1).forEach(r=>{if(String(r.gaps||'').trim())add('finance_reviews',r,'perf',L('Finance review ','Review Finance ')+String(r.period_end||'').slice(0,10),r.gaps,L('Latest review lists gaps to fix','Review terbaru memuat gap yang perlu diperbaiki'),'#/finance/review',2,FI)});
+ out.forEach(x=>{if(!x.mod)x.mod=/^(finance|invest|money|savings)/.test(x.tb)?FI:L('Other modules','Modul lain')});
+ return out}})();
 
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
 (function(){
