@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200m',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200n',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -10420,8 +10420,9 @@ VIEWS['integrations/inbound']=adminOnly(()=>{
   <div class="card mt"><div class="ch"><h3>Safety</h3></div><ul class="sm" style="margin:0;padding-left:18px;line-height:1.7"><li>Use the publishable key only. A secret or service-role key bypasses every protection; if one ever appeared in a screenshot or a file, rotate it in Supabase.</li><li>The app signs in as you, so it can write only your rows. Another user’s data stays out of reach.</li><li>Keep the app’s password in that app’s own browser or settings, not in a shared file.</li><li>Every row sent by an app is recorded in the audit history like a typed one, and an Admin can remove it from the table’s page.</li><li>To <i>pull</i> data from an app that has its own web API, use Connections → Database → Database imports instead.</li></ul></div>`});
 
 /* nav: after Automation */
+(function(){const it=navP('integrations');if(it&&!it.subs.some(s=>s[0]==='supernova')){const j=it.subs.findIndex(s=>s[0]==='connections');it.subs.splice(j<0?0:j+1,0,['supernova','Supernova'])}})();
 (function(){const it=navP('integrations');if(!it||it.subs.some(s=>s[0]==='inbound'))return;const i=it.subs.findIndex(s=>s[0]==='automation');it.subs.splice(i<0?it.subs.length:i+1,0,['inbound','Inbound links'])})();
-Object.assign(PAGEHELP,{'integrations/inbound':'How another application sends figures to Polaris One: vehicle costs from Altair Auto, or combined sales, expenses, capital and credit from a business app. Copy the prompt or a code sample for whoever builds that app.'});
+Object.assign(PAGEHELP,{'integrations/supernova':'Supernova in one place: the inbox that Supernova fills (switch automatic processing on or off, press Process now) and the agent file with Check only. Nothing is applied unless the check finds no refusal.','integrations/inbound':'How another application sends figures to Polaris One: vehicle costs from Altair Auto, or combined sales, expenses, capital and credit from a business app. Copy the prompt or a code sample for whoever builds that app.'});
 
 /* ---- r14: 85_methods.js ---- */
 /* =====================================================================
@@ -21833,8 +21834,8 @@ setInterval(pwaBox,2000);
     const t=PAGEHELP[key];
     return (t?`<div class="callout noprint">${ic('info')}<div>${esc(t)}</div></div>`:'')+h};
   const pgAfter=sub=>()=>{const f=AFTER['integrations/'+sub];if(f)f()};
-  const MONO={hub:['St','#0E7C66'],keys:['Ky','#7C5CD6'],inbound:['In','#243B8C'],gwmap:['Mp','#C2410C'],connections:['Im','#1E7B54'],health:['Dh','#D93025'],log:['Lg','#64748B'],setup:['Gd','#1A73E8'],database:['Db','#64748B'],automation:['Ax','#7C5CD6'],altair:['Lk','#0E7C66']};
-  const SUBD={hub:'Is everything up to date?',keys:'Secret keys and the server',inbound:'Other apps send figures',gwmap:'Map items you paste',connections:'Import from other databases',health:'Find and fix old records',log:'What was imported',setup:'Step by step',database:'Schema and connection',automation:'What is created for you',altair:'Queue, errors, conflicts'};
+  const MONO={supernova:['Sn','#7C5CD6'],hub:['St','#0E7C66'],keys:['Ky','#7C5CD6'],inbound:['In','#243B8C'],gwmap:['Mp','#C2410C'],connections:['Im','#1E7B54'],health:['Dh','#D93025'],log:['Lg','#64748B'],setup:['Gd','#1A73E8'],database:['Db','#64748B'],automation:['Ax','#7C5CD6'],altair:['Lk','#0E7C66']};
+  const SUBD={supernova:'Inbox and agent file',hub:'Is everything up to date?',keys:'Secret keys and the server',inbound:'Other apps send figures',gwmap:'Map items you paste',connections:'Import from other databases',health:'Find and fix old records',log:'What was imported',setup:'Step by step',database:'Schema and connection',automation:'What is created for you',altair:'Queue, errors, conflicts'};
   const pgType=(sub,id,name,extra)=>Object.assign({id:id||sub,mono:(MONO[sub]||[])[0],tint:(MONO[sub]||[])[1],name:name||subLabel(sub),title:name||subLabel(sub),bare:true,sub:SUBD[sub]||'',body:pgBody(sub),after:pgAfter(sub)},extra||{});
   const allowed=sub=>{try{return typeof subAllowed!=='function'||subAllowed('integrations',sub)}catch(e){return false}};
   const hasView=sub=>typeof VIEWS['integrations/'+sub]==='function';
@@ -21855,6 +21856,11 @@ setInterval(pwaBox,2000);
   Object.defineProperty(apis,'types',{enumerable:true,get(){
     return API_SUBS.filter(k=>hasView(k)&&allowed(k)).map(k=>pgType(k,k,subLabel(k)))}});
   connAdd(apis);
+  /* Rev 200n: Supernova has its own card in Connections (inbox and agent file with Check only) */
+  const supc={id:'supernova',group:'sys',name:'Supernova',mono:'Sn',tint:'#7C5CD6',tool:true,by:'Your own Supernova, same sign-in',kw:'supernova inbox outbox agent file check only polaris-agent analysis report',
+    desc:'Results that Supernova leaves for you (checked first, applied only when nothing is refused) and the agent file with Check only.'};
+  Object.defineProperty(supc,'types',{enumerable:true,get(){return hasView('supernova')&&allowed('supernova')?[pgType('supernova','inbox','Inbox and Check only')]:[]}});
+  connAdd(supc);
   const dbc=connApp('database');if(dbc)Object.defineProperty(dbc,'types',{enumerable:true,configurable:true,get(){return [pgType('database','db','Database & schema')].concat(DB_SUBS.filter(k=>hasView(k)&&allowed(k)).map(k=>pgType(k,k,subLabel(k))))}});
   const ordo0=connApp('ordo');if(ordo0&&hasView('gwmap')&&!ordo0.types.some(x=>x.id==='map'))ordo0.types.push(pgType('gwmap','map','Field mapping'));
 
@@ -21864,7 +21870,7 @@ setInterval(pwaBox,2000);
 
   /* old addresses: open the gallery, then the pop-up that now holds that screen */
   const MAP={database:['database','db'],automation:['automation','auto'],altair:['ordo','status']};
-  API_SUBS.forEach(k=>MAP[k]=['apis',k]);DB_SUBS.forEach(k=>MAP[k]=['database',k]);MAP.gwmap=['ordo','map'];
+  API_SUBS.forEach(k=>MAP[k]=['apis',k]);MAP.supernova=['supernova','inbox'];DB_SUBS.forEach(k=>MAP[k]=['database',k]);MAP.gwmap=['ordo','map'];
   /* going to any other screen closes a pop-up that is still open (a screen of the old API Hub is no longer a page) */
   const og=go;
   go=function(p,s){if(p!=='integrations'&&cdEl())closeModal(true);return og.apply(this,arguments)};
@@ -25011,7 +25017,7 @@ function agCard(){
    <details class="card mt"><summary class="b" style="cursor:pointer">Optional: a direct link for an agent that can reach the database</summary>
    <p class="sm ink2" style="margin-top:8px">Only if an agent should report by itself without a file. Run the SQL once in Supabase (one table and one function), allow the life areas below, and give that agent its prompt. ${S.agrErr?'<span style="color:var(--amber)">Rules could not be read ('+esc(S.agrErr)+'): run the SQL first.</span>':''}</p>
    <button class="btn s" data-act="copycmd" data-c="${esc(AGENT_SQL)}">${ic('copy',14)} Copy SQL</button>${rows}</details>`}
-{const v0=VIEWS['integrations/inbound'];VIEWS['integrations/inbound']=adminOnly(function(){return v0.apply(this,arguments)+agCard()})}
+VIEWS['integrations/supernova']=adminOnly(function(){return agCard()});
 CHG.agarea=async el=>{const src=el.dataset.src,box=[...document.querySelectorAll('input[data-change="agarea"][data-src="'+src+'"]')],areas=box.filter(b=>b.checked).map(b=>b.dataset.a);
   try{await agRulesSave(src,areas);toast('Saved')}catch(e){toast('Could not save: '+(e&&e.message||e),true)}};
 async function agCore(j,dry){
@@ -25075,7 +25081,7 @@ async function sniProcess(manual){
     if(pend.length){S.sni.rows=await sniFetch(cl);toast(`Supernova inbox: ${ok} applied, ${no} rejected`)}
     else if(manual)toast('Supernova inbox: nothing pending');
   }catch(e){S.sni.err=String(e&&e.message||e).slice(0,300);if(manual)toast('Supernova inbox: '+S.sni.err,true)}
-  finally{sniBusy=false;if(/inbound/.test(location.hash||'')||S.view==='integrations/inbound'||S.ui&&S.ui.sniOpen)try{renderView()}catch(e){}}}
+  finally{sniBusy=false;if(/inbound|supernova/.test(location.hash||'')||S.view==='integrations/supernova'||S.view==='integrations/inbound'||S.ui&&S.ui.sniOpen)try{renderView()}catch(e){}}}
 function sniCard(){
   const sn=S.sni||{rows:[],err:'',at:0},auto=prefs().sniAuto!==false,n=st=>sn.rows.filter(r=>r.status===st).length;
   const pill=st=>`<span class="badge ${st==='applied'?'b-green':st==='rejected'?'b-red':'b-orange'}">${esc(st)}</span>`;
@@ -25088,7 +25094,7 @@ function sniCard(){
 ACT.sniprocess=async()=>{await sniProcess(true)};
 CHG.sniauto=async el=>{await setPrefs({sniAuto:!!el.checked});toast(el.checked?'Automatic processing is on':'Automatic processing is off');sniArm()};
 function sniArm(){clearInterval(sniTm);if(prefs().sniAuto!==false)sniTm=setInterval(()=>{if(!document.hidden)sniProcess(false)},300000)}
-{const v0=VIEWS['integrations/inbound'];if(v0)VIEWS['integrations/inbound']=adminOnly(function(){setTimeout(()=>{if(!(S.sni&&S.sni.at)&&sniClient())sniProcess(false)},300);return v0.apply(this,arguments)+sniCard()})}
+{const v0=VIEWS['integrations/supernova'];VIEWS['integrations/supernova']=adminOnly(function(){setTimeout(()=>{if(!(S.sni&&S.sni.at)&&sniClient())sniProcess(false)},300);return `<div class="card"><div class="ch"><h3>Supernova</h3></div><p class="sm ink2">Everything that comes from Supernova is here: the inbox that Supernova fills (checked first, applied only when nothing is refused) and the agent file you paste or upload with Check only. Reports are read in Analysis & Improvement › Intake & Supernova.</p></div>`+sniCard().replace('card mt','card mt')+v0.apply(this,arguments)})}
 setTimeout(()=>{try{if(sniClient()&&isAdmin()){sniArm();sniProcess(false)}}catch(e){}},9000);
 /* ---- r94: Test lab (learning mode) ---- */
 /* Every test has steps and what you should see. You mark Pass, Fail or Skip and write what happened and what we should learn.
@@ -27616,7 +27622,7 @@ RELEASE_NOTES.unshift({rev:93,date:'2026-11-22',groups:[
 RELEASE_NOTES.unshift({rev:92,date:'2026-11-22',groups:[
  {t:'Integrations',items:[
   ['Agents send Activities and Actions','Altair Project Management, Aero Engineering and Auto can report each Activity and Daily Action through one function. Completed items complete here and move the KPI they name. You choose the life areas each agent may write to.','integrations','inbound','Open Inbound links'],
-  ['Agent file','The same messages as a JSON file you upload once, for example the work recorded for Polaris One development.','integrations','inbound','Open Inbound links']
+  ['Agent file','The same messages as a JSON file you upload once, for example the work recorded for Polaris One development.','integrations','supernova','Open Supernova']
  ]}
 ]});
 RELEASE_NOTES.unshift({rev:91,date:'2026-11-22',groups:[
@@ -28320,6 +28326,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200n',date:'2027-01-01',groups:[{t:'Integrations',items:[['Supernova has its own menu','Settings › Connections › Supernova (its own card) now holds the Supernova inbox (automatic processing, Process now) and the agent file with Check only. Before, they sat at the bottom of Inbound links.']]}]});
 RELEASE_NOTES.unshift({rev:'200m',date:'2027-01-01',groups:[{t:'Analysis & Improvement',items:[['Intake reads Finance and Market Desk','Trading losses, trades without a stop loss, holdings more than 10% below cost, holdings maturing within 30 days, savings goals past their date, credit use above 80% and the latest Finance review gaps now appear in Intake by Life Area, with the module shown on each row.']]}]});
 RELEASE_NOTES.unshift({rev:'200l',date:'2027-01-01',groups:[{t:'Analysis & Improvement',items:[['Intake & Supernova','One list of every problem, error, defect, performance gap, SOP need and overdue item from Plan to Market Desk, by Life Area. Select items, copy the request for Supernova, link the returned report and open it inside Polaris One in the same layout (read-only).']]}]});
 RELEASE_NOTES.unshift({rev:'200k',date:'2027-01-01',groups:[{t:'Settings',items:[['Morning and evening brief by notification','With notifications on, the morning Top 3, the evening Top 3 still open, overdue actions and Monday red KPIs are queued for the next three days and sent by the server. The in-app reminder then steps aside so you are not reminded twice.']]}]});
