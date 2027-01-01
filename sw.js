@@ -3,7 +3,7 @@
    - Only same-origin GET requests are handled. Supabase, Notion proxy, fonts and any other
      cross-origin call go straight to the network and are NEVER cached (no personal data in the cache).
    - Change VERSION on every delivery so users get the new app. */
-const VERSION = 'po-30-pwa127';
+const VERSION = 'po-30-pwa128';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -40,4 +40,22 @@ self.addEventListener('fetch', e => {
     const net = fetch(r).then(async res => { if (res && res.ok) (await caches.open(VERSION)).put(r, res.clone()); return res; }).catch(() => null);
     return hit || (await net) || new Response('', { status: 504 });
   })());
+});
+
+/* Web Push: show the reminder the server sends, and open the app when it is tapped. */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'Polaris One', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Polaris One').slice(0, 120), {
+    body: String(d.body || '').slice(0, 200), tag: d.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  let url = self.location.origin + '/';
+  try { const u = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope); if (u.origin === self.location.origin) url = u.href; } catch (_) {}
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) { try { if (c.navigate) c.navigate(url); } catch (_) {} return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
