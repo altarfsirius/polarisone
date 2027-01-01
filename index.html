@@ -386,6 +386,38 @@ html[lang="id"] .vg-twin-id{display:none}
 .top{padding-right:calc(20px + (100vw - (env(titlebar-area-x,100vw) + env(titlebar-area-width,0px))))}
 }
 .callout:has(>.rlw){flex-wrap:wrap}.rlw{flex:1 1 100%;min-width:0}
+/* r4.0.6 polish: one softer, rounder look for cards, buttons, tabs, forms and pop-ups */
+:root{--polish-sh:0 1px 2px rgba(15,27,45,.05),0 8px 24px rgba(15,27,45,.06)}
+.card{border-radius:18px;box-shadow:var(--polish-sh)}
+.stat{border-radius:16px;box-shadow:0 1px 2px rgba(15,27,45,.05)}
+.btn{border-radius:12px;transition:transform .12s,box-shadow .15s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn.p{box-shadow:0 4px 12px rgba(14,124,102,.28)}
+.pill{transition:background .15s}.pill.on{box-shadow:0 3px 10px rgba(15,27,45,.2)}
+.badge{letter-spacing:.01em}
+.ch h3{font-weight:700;letter-spacing:-.01em}
+.list>.item,.list>.xh-row{transition:background .12s}
+.in{border-radius:12px;background:#FBFCFD;border-color:#D5DBE4}
+.in:focus{outline:3px solid #CFEAE3;border-color:var(--brand);background:#fff}
+.fld>label{font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--ink2)}
+.fgrid{gap:14px 14px}
+.mback{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.modal{border-radius:22px;overflow:hidden;animation:poPop .18s ease-out}
+.mh{background:linear-gradient(180deg,#F7FAF9,#fff);position:sticky;top:0;z-index:2}
+.mh h3{font-size:18px}
+.mf{background:#fff;position:sticky;bottom:0}
+.mf .btn.p{min-width:110px;justify-content:center}
+@keyframes poPop{from{transform:translateY(10px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:720px){
+ .mback{align-items:flex-end;padding:0}
+ .modal{max-width:none;border-radius:22px 22px 0 0;max-height:94vh;animation:poSheet .22s ease-out}
+ .modal.cdlg{height:94vh}
+ .mb{padding:16px}.mh{padding:14px 16px}.mf{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+ .mf .btn{flex:1 1 0;justify-content:center}
+ .mh::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:3px;background:#D5DBE4}
+ @keyframes poSheet{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+}
+.xh .pc-an,.xh .xh-row.pc-an{background:transparent!important;border-left:0!important;box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -405,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='5',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='6',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28327,6 +28359,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'6',date:'2027-01-01',groups:[{t:'Home',items:[['Executive home','Prayer times and the meeting agenda come first, then today\'s focus, an executive summary (goals, KPI, overdue work, meeting follow-ups, risks, money, health, trading), what needs attention, project progress and a small month calendar. The journey banner moved to the bottom. The classic home is one tap away at the bottom.']]}]});
 RELEASE_NOTES.unshift({rev:'5',date:'2027-01-01',groups:[{t:'Fix',items:[['Opens instantly','The app now opens from the copy kept on your device and downloads the newest version quietly in the background. A toast tells you when a new version is ready. Before, every opening waited for a 5.7 MB download.']]}]});
 RELEASE_NOTES.unshift({rev:'4',date:'2027-01-01',groups:[{t:'Fix',items:[['Faster, steadier start','The app no longer waits for a script from an outside server (jsdelivr) before it opens. The library now ships inside the app, so the loading bar cannot get stuck at 3% when that server is slow. It also opens offline.']]}]});
 RELEASE_NOTES.unshift({rev:'3',date:'2027-01-01',groups:[{t:'Tidy-up 5R',items:[['Menu order','Pages now run from direction to system: Home, Plan, Execute, Meetings, Performance, Analysis & Improvement, Skills & Knowledge, Evidence, Healthcare, Finance, Market Desk, Toolkit, CV, Thinking, Guide, Settings, Admin. Inside each page the order is Summary, Input, Process, Result.'],['Fixed addresses','Every page keeps its address for good; merged pages still open from their old address. The Guide › Modules map lists each code.'],['Merged pages','Reports (performance and executive), Guides (financial, trading and paths) and XP inside My journey. Development Plan opens in My profile. Test lab moved to Admin and 20 Time Tips to Guide.'],['Clearer names','Summary instead of four Dashboards, Activity levels, Habit designer, Goal methods, Market sources, Team KPIs, Shared KPIs.'],['Search','A search button on every page uses Quick find for pages, settings, how-tos and your records.'],['Forms','Every form now reads top to bottom: name, class, value, time, links, notes, Notion.'],['Fix','The reminder rules on the Notifications page no longer stretch the screen on a phone.']]}]});
@@ -32922,6 +32955,7 @@ function jyCard(){const m=mot(),tot=totXP(),lv=xpLevel(tot),st=streaks(),td=toda
 {const o=VIEWS['dashboard/overview'];VIEWS['dashboard/overview']=function(){const h=o.apply(this,arguments);if(typeof h!=='string')return h;if(typeof isKid==='function'&&isKid())return h;
   let c='';try{c=`<div style="margin-bottom:12px">${jyCard()}</div>`}catch(e){console.warn(e);return h}
   setTimeout(motSync,600);const i=h.indexOf('<div class="g g6 mt">'),j=h.indexOf('<section class="card mt" aria-labelledby="mc_h">');const k=i>=0?i:j;return k>=0?h.slice(0,k)+c+h.slice(k):c+h}}
+window.jyCard=jyCard;
 ACT.jyrefl=()=>{S.ui.jyTab='reflect';go('growth','journey')};
 /* ---- My journey page ---- */
 S.ui.jyTab=S.ui.jyTab||'progress';
@@ -34298,6 +34332,155 @@ agApply=async function(src,it,rules,dry){
  {const o=openModal;openModal=function(){const r=o.apply(this,arguments);try{run()}catch(e){console.warn('arrange',e)}return r}}
  try{new MutationObserver(()=>{if(document.querySelector('.modal form#form .fgrid:not([data-arr])'))run()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
  window.__arrangeForms=run;
+})();
+
+
+/* Rev 4.0.6 · Executive home: prayer times and meeting agenda first, then the few numbers an executive needs, project progress, small month calendar */
+(function(){
+ const old=VIEWS['dashboard/overview'];
+ const css=document.createElement('style');css.textContent=`
+.xh{--xh-sh:0 1px 2px rgba(15,27,45,.06),0 8px 22px rgba(15,27,45,.06)}
+.xh .card{border-radius:18px;box-shadow:var(--xh-sh)}
+.xh-top{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.xh-top>.card{margin:0}
+.xh-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.xh-t{cursor:pointer;min-width:0;position:relative;overflow:hidden;border-radius:16px;box-shadow:var(--xh-sh);padding:14px 14px 12px 16px;transition:transform .15s}
+.xh-t:active{transform:scale(.98)}
+.xh-t::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#94A3B8}
+.xh-t.green::before{background:#1F9D55}.xh-t.amber::before{background:#E0A100}.xh-t.red::before{background:#D64545}.xh-t.blue::before{background:#2F6FDE}
+.xh-t .l{font-size:12px;font-weight:600;color:var(--ink2);display:flex;gap:6px;align-items:center}
+.xh-t .v{font:700 26px var(--serif);margin-top:2px;overflow-wrap:anywhere;line-height:1.15}
+.xh-t .s{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.35}
+.xh-hero{background:linear-gradient(135deg,#0F1B2D 0%,#17405F 55%,#0E7C66 120%);color:#fff;border:0!important;border-radius:22px!important;padding:18px!important;position:relative;overflow:hidden}
+.xh-hero::after{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.07)}
+.xh-hero h2{color:#fff;font:700 24px var(--serif);margin:2px 0 6px}
+.xh-hero .sm,.xh-hero .mut{color:rgba(255,255,255,.78)}
+.xh-hero .fi{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 12px;margin-top:8px;cursor:pointer;min-width:0}
+.xh-hero .fi span.t{flex:1;min-width:0;overflow-wrap:anywhere}
+.xh-hero .btn{border:0}
+.xh-hero .fi,.xh-hero .fi *{color:#fff!important}.xh-hero .fi{background:rgba(255,255,255,.16)!important}
+.xh-ring{background:#fff;border-radius:50%;padding:5px;flex:0 0 auto;position:relative;z-index:1;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.xh-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);min-width:0}.xh-row:first-child{border-top:0}
+.xh-row .nm{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xh-row .pb{flex:0 0 38%;min-width:0}
+.xh-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.xh-cal .hd{font-size:11px;font-weight:600;color:var(--mut);padding:2px 0}
+.xh-cal .dy{border-radius:10px;padding:6px 0 4px;min-height:42px;cursor:pointer;background:var(--soft);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.xh-cal .dy.t{background:var(--brand);color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(14,124,102,.35)}.xh-cal .dy.h b{color:#B32626}.xh-cal .dy.t.h b{color:#fff}
+.xh-cal .dots{display:flex;gap:2px;height:6px}.xh-cal .dots i{width:5px;height:5px;border-radius:50%;background:#2F6FDE;display:block}.xh-cal .dots i.a{background:#C97F00}.xh-cal .dots i.r{background:#D64545}
+.xh-cal .dy.t .dots i{background:#fff}
+.xh-sec{display:flex;align-items:center;gap:8px;font:700 13px var(--sans,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:22px 2px 10px}
+.xh-sec::before{content:"";width:4px;height:16px;border-radius:3px;background:var(--brand)}
+.xh-flow>.card,.xh-flow>div{margin-top:14px}
+@media(min-width:900px){
+ .xh-top{grid-template-columns:1fr 1fr}
+ .xh-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .xh-flow{column-count:2;column-gap:16px}
+ .xh-flow>*{break-inside:avoid;margin:0 0 16px!important;display:block}
+ .xh-cal .dy{min-height:58px;font-size:14px}
+ .xh-hero{padding:22px 26px!important}.xh-hero h2{font-size:30px}
+ .xh-t .v{font-size:30px}
+}`;
+ document.head.appendChild(css);
+ const ID=()=>document.documentElement.lang==='id';
+ const T=()=>todayS();
+ const tile=(go,l,v,sub,tone,em)=>`<div class="stat xh-t ${tone||''}" data-act="go" data-p="${go[0]}" data-s="${go[1]}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()"><div class="l"><span>${({goals:'🎯',kpi:'📊',activities:'⏰',items:'📝',risks:'⚠️',overview:'💰'}[go[1]])||(go[0]==='health'?'❤️':'📈')}</span>${l}</div><div class="v">${v}</div><div class="s">${sub||''}</div></div>`;
+ const cmp=v=>{const a=Math.abs(v),sg=v<0?'−':'';return a>=1e9?sg+'Rp '+(a/1e9).toFixed(1).replace('.',',')+' M':a>=1e6?sg+'Rp '+Math.round(a/1e5)/10+' jt':sg+'Rp '+fmtN(a,0)};
+ const num_=v=>{v=+v;return isFinite(v)?v:0};
+ function meetingsCard(){
+  const t=T(),up=FD('meetings').filter(m=>m.meeting_date>=t&&m.status!=='Cancelled'&&(m.status==='Planned'||m.meeting_date===t)).sort((a,b)=>(a.meeting_date+' '+tm(a.start_time)).localeCompare(b.meeting_date+' '+tm(b.start_time))).slice(0,5);
+  return `<div class="card"><div class="ch"><h3>${L('Meeting agenda','Agenda rapat')}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="meetings" data-s="list">${L('Meetings','Rapat')}</button></div>${up.length?`<div class="list">${up.map(m=>`<div class="item" data-act="open" data-k="meetings" data-id="${m.id}">${ic('users',16)}<span class="t" style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">${esc(m.title)}</span><span class="sm mut" style="white-space:nowrap">${m.meeting_date===t?L('Today','Hari ini'):fmtS(m.meeting_date)} ${tm(m.start_time)}</span></div>`).join('')}</div>`:`<div class="empty-mini">${L('No meetings planned.','Tidak ada rapat terjadwal.')}</div>`}</div>`}
+ function focusCard(){
+  const t=T(),A=FD('daily_actions').filter(x=>x.action_date===t&&!isLight(x)),done=A.filter(x=>isDone(x.status)).length,pct=A.length?Math.round(done/A.length*100):0;
+  const open=A.filter(x=>!isClosed(x)),top=open.filter(x=>x.is_top3),show=(top.length?top:open.slice().sort((a,b)=>String(tm(a.start_time)).localeCompare(String(tm(b.start_time))))).slice(0,3);
+  const hr=new Date().getHours(),first=String(S.profile.full_name||'').split(' ')[0]||'';
+  const hello=ID()?(hr<11?'Selamat pagi':hr<15?'Selamat siang':hr<18?'Selamat sore':'Selamat malam'):(hr<11?'Good morning':hr<15?'Good afternoon':'Good evening');
+  return `<div class="card xh-hero mt"><div class="row" style="gap:14px;align-items:center;flex-wrap:nowrap"><div style="flex:1;min-width:0"><div class="sm">${DOW[new Date().getDay()]}, ${fmtD(t)}</div><h2>${hello}, ${esc(first)}</h2><div class="sm">${L(done+' of '+A.length+' daily actions done','Aksi harian selesai '+done+' dari '+A.length)}</div></div><div class="xh-ring">${ring(pct,84)}</div></div>
+  ${show.map(x=>`<div class="fi" data-act="open" data-k="daily_actions" data-id="${x.id}">${ic('target',16)}<span class="t">${esc(x.title)}</span><span class="sm">${tm(x.start_time)||''}</span></div>`).join('')}
+  <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn p" data-act="go" data-p="execute" data-s="daily">${ic('bolt')} ${L('Open today','Buka hari ini')}</button><button class="btn" data-act="quick" data-k="activities">${ic('plus')} ${L('New activity','Aktivitas baru')}</button></div></div>`}
+ function scorecard(){
+  const t=T(),yr=+t.slice(0,4),el=Math.round((Date.parse(t)-Date.parse(yr+'-01-01'))/864e5/365*100),tiles=[];
+  try{const gs=FD('goals').filter(g=>g.type==='Goal'&&goalInYear(g,String(yr))!==false);if(gs.length){const a=Math.round(sum(gs.map(g=>goalProgress(g)))/gs.length);tiles.push(tile(['plan','goals'],L('Goals this year','Tujuan tahun ini'),a+'%',L(gs.length+' goals · year '+el+'% elapsed',gs.length+' tujuan · tahun berjalan '+el+'%'),a>=el-5?'green':a>=el-20?'amber':'red'))}}catch(e){console.warn(e)}
+  try{let ks=FD('kpis').filter(k=>+k.year===yr);if(!ks.length)ks=FD('kpis');if(ks.length){const ac=ks.map(kpiAch),a=Math.round(sum(ac)/ks.length),red=ac.filter(v=>v<50).length;tiles.push(tile(['performance','kpi'],L('KPI achievement','Capaian KPI'),a+'%',red?L(red+' KPI below 50%',red+' KPI di bawah 50%'):L('no KPI below 50%','tidak ada KPI di bawah 50%'),a>=90?'green':a>=70?'amber':'red'))}}catch(e){console.warn(e)}
+  try{const op=FD('activities').filter(a=>a.status!=='Cancelled'&&!isDone(a.status)),ov=op.filter(a=>a.planned_finish&&a.planned_finish<t).length,d7=op.filter(a=>a.planned_finish&&a.planned_finish>=t&&diffD(a.planned_finish,t)<=7).length;tiles.push(tile(['execute','activities'],L('Overdue activities','Aktivitas terlambat'),ov,L(d7+' due in 7 days',d7+' jatuh tempo 7 hari'),ov?'red':'green'))}catch(e){console.warn(e)}
+  try{const v=mfData(),o=v.sets.over.length;if(v.all.length)tiles.push(tile(['meetings','items'],L('Meeting follow-ups late','Tindak lanjut rapat telat'),o,L(v.sets.open.length+' still open',v.sets.open.length+' masih terbuka'),o?'red':'green'))}catch(e){console.warn(e)}
+  try{const rs=(D().risks||[]).filter(r=>r.status!=='Closed'),hi=rs.filter(r=>riskScore(r)>=15).length,pr=(D().problems||[]).filter(r=>!/closed|resolved|done|selesai/i.test(r.status||'')).length;if(rs.length||pr)tiles.push(tile(['improve','risks'],L('High risks','Risiko tinggi'),hi,L(rs.length+' open risks · '+pr+' open problems',rs.length+' risiko · '+pr+' masalah terbuka'),hi?'red':rs.length?'amber':'green'))}catch(e){console.warn(e)}
+  try{if(window.finRange){const R=finRange('m',0),A=finActual(R.a,R.b);if(A.n){const net=A.incT-A.expT,sv=A.incT?Math.round((A.sav+A.inv)/A.incT*100):0;tiles.push(tile(['finance','overview'],L('Left this month','Sisa bulan ini'),cmp(net),L('saved or invested '+sv+'% of income','ditabung/diinvestasikan '+sv+'% dari pendapatan'),net<0?'red':'green'))}}}catch(e){console.warn(e)}
+  try{const hr=(D().health_records||[]),dd=r=>String(r.rec_date).slice(0,10),a=addD(t,-6),w=hr.filter(r=>dd(r)>=a&&dd(r)<=t),tx=r=>String(r.kind||'')+' '+String(r.title||''),ex=sum(w.filter(r=>/exercis|workout|sport|olahraga/i.test(tx(r))).map(r=>num_(r.value))),sl=w.filter(r=>/sleep|tidur/i.test(tx(r))&&r.value!==''&&r.value!=null).map(r=>num_(r.value)),ci=new Set(w.filter(r=>/condition/i.test(tx(r))).map(dd)).size;
+   if(w.length)tiles.push(tile(['health','summary'],L('Health, 7 days','Kesehatan, 7 hari'),ci+'/7',L('check-ins · exercise '+Math.round(ex)+' min'+(sl.length?' · sleep '+(Math.round(sum(sl)/sl.length*10)/10)+' h':''),'cek kondisi · olahraga '+Math.round(ex)+' mnt'+(sl.length?' · tidur '+(Math.round(sum(sl)/sl.length*10)/10)+' j':'')),ci>=5?'green':ci>=3?'amber':''))}catch(e){console.warn(e)}
+  try{const from=addD(t,-30),cl=(D().finance_entries||[]).filter(r=>(r.category==='Trading'||r.category==='Investment')&&String(r.entry_date||'').slice(0,10)>=from&&r.pnl!=null&&r.pnl!=='').map(r=>{const v=toIdr(r.pnl,r.currency||'IDR');return v==null?null:Object.assign({},r,{idr:v})}).filter(Boolean);
+   if(cl.length){const st=mkStats(cl);tiles.push(tile(['market','summary'],L('Trading, 30 days','Trading, 30 hari'),cmp(st.net),L('win rate '+Math.round(st.winRate*100)+'% · '+st.n+' closed','win rate '+Math.round(st.winRate*100)+'% · '+st.n+' selesai'),st.net>=0?'green':'red'))}}catch(e){console.warn(e)}
+  return tiles.length?`<div class="xh-sec">${L('Executive summary','Ringkasan eksekutif')}</div><div class="xh-g">${tiles.join('')}</div>`:''}
+ function attentionCard(){
+  let at=[];try{at=attention().slice(0,5)}catch(e){}
+  if(!at.length)return '';
+  return `<div class="card mt"><div class="ch"><h3>${L('Needs attention','Perlu perhatian')}</h3><span class="sp"></span><button class="btn s" data-act="go" data-p="execute" data-s="activities">${L('All activities','Semua aktivitas')}</button></div>${at.map(i=>`<div class="xh-row" data-act="open" data-k="${i.k}" data-id="${i.id}" style="cursor:pointer"><span style="width:8px;height:8px;border-radius:50%;background:#D64545;flex:0 0 auto"></span><div style="flex:1;min-width:0"><div style="overflow-wrap:anywhere;font-weight:600">${esc(i.title)}</div><div class="sm mut">${esc(i.meta)}</div></div></div>`).join('')}</div>`}
+ function projectsCard(){
+  const t=T(),ps=FD('projects').filter(p=>!isDone(p.status)&&p.status!=='Cancelled'),acts=FD('activities');
+  if(!ps.length)return '';
+  const rows=ps.map(p=>{const a=acts.filter(x=>x.project_id===p.id&&x.status!=='Cancelled'&&!isDone(x.status)),ov=a.filter(x=>x.planned_finish&&x.planned_finish<t).length;return {p,pr:Math.round(projectProgress(p)),ov}}).sort((x,y)=>y.ov-x.ov||x.pr-y.pr).slice(0,8);
+  return `<div class="card mt"><div class="ch"><h3>${L('Project progress','Progres proyek')}</h3><span class="sp"></span><span class="sm mut">${ps.length}</span><button class="btn s" data-act="go" data-p="plan" data-s="projects">${L('All projects','Semua proyek')}</button></div>${rows.map(r=>`<div class="xh-row" data-act="open" data-k="projects" data-id="${r.p.id}" style="cursor:pointer"><span class="nm">${esc(r.p.name)}</span>${r.ov?`<span class="badge b-red" style="flex:0 0 auto">${r.ov}</span>`:''}<span class="pb">${pbar(r.pr)}</span></div>`).join('')}</div>`}
+ function calDays(d){
+  const t=T(),out=[],mt=FD('meetings').filter(m=>m.meeting_date===d&&m.status!=='Cancelled'),ac=FD('activities').filter(a=>a.planned_finish===d&&a.status!=='Cancelled'&&!isDone(a.status));
+  return {mt,ac,hol:(typeof holidayOn==='function'?holidayOn(d):[])||[]}}
+ function calendarCard(){
+  const t=T(),ym=S.ui.hcm||t.slice(0,7),[y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,dim=new Date(y,m,0).getDate();
+  const names=ID()?['Sen','Sel','Rab','Kam','Jum','Sab','Min']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const mt={},ac={};FD('meetings').forEach(x=>{if(x.status!=='Cancelled'&&String(x.meeting_date).slice(0,7)===ym)mt[x.meeting_date]=1});FD('activities').forEach(x=>{if(x.status!=='Cancelled'&&!isDone(x.status)&&String(x.planned_finish||'').slice(0,7)===ym)ac[x.planned_finish]=(ac[x.planned_finish]||0)+1});
+  let cells=names.map(n=>`<div class="hd">${n}</div>`).join('');
+  for(let i=0;i<lead;i++)cells+='<div></div>';
+  for(let d=1;d<=dim;d++){const ds=ym+'-'+String(d).padStart(2,'0');let hol=false;try{hol=(holidayOn(ds)||[]).length>0}catch(e){}
+   cells+=`<div class="dy ${ds===t?'t':''} ${hol?'h':''}" data-act="hcalday" data-d="${ds}" role="button" tabindex="0"><b style="font-weight:${ds===t?700:500}">${d}</b><span class="dots">${mt[ds]?'<i></i>':''}${ac[ds]?'<i class="'+(ds<t?'r':'a')+'"></i>':''}</span></div>`}
+  return `<div class="card mt"><div class="ch"><button class="btn s" data-act="hcalnav" data-v="-1" aria-label="${L('Previous month','Bulan sebelumnya')}">‹</button><h3 style="flex:1;text-align:center">${monthLabel(ym)}</h3><button class="btn s" data-act="hcalnav" data-v="1" aria-label="${L('Next month','Bulan berikutnya')}">›</button></div><div class="xh-cal">${cells}</div><p class="xs mut" style="margin-top:8px"><span style="color:#2F6FDE">●</span> ${L('meeting','rapat')} &nbsp;<span style="color:#C97F00">●</span> ${L('activity deadline','tenggat aktivitas')} &nbsp;<span style="color:#D64545">●</span> ${L('late','terlambat')} &nbsp;<span style="color:#B32626">${L('red number = holiday','angka merah = libur')}</span></p></div>`}
+ ACT.hcalnav=el=>{const ym=S.ui.hcm||T().slice(0,7),[y,m]=ym.split('-').map(Number),n=new Date(y,m-1+(+el.dataset.v),1);S.ui.hcm=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');renderView()};
+ ACT.hcalday=el=>{const d=el.dataset.d,c=calDays(d),h=c.hol.length&&typeof holLabel==='function'?holLabel(d):'';
+  const body=`${h?`<div class="callout" style="background:var(--redsoft);color:#8a2222">${ic('flag')}<div><b>${esc(h)}</b></div></div>`:''}
+  <div class="ch"><h3>${L('Meetings','Rapat')}</h3></div>${c.mt.length?`<div class="list">${c.mt.map(m=>`<div class="item" data-act="mfitem0" data-id="${m.id}"><span class="t" style="flex:1;white-space:normal">${esc(m.title)}</span><span class="sm mut">${tm(m.start_time)}</span></div>`).join('')}</div>`:`<div class="empty-mini">${L('None','Tidak ada')}</div>`}
+  <div class="ch" style="margin-top:12px"><h3>${L('Activity deadlines','Tenggat aktivitas')}</h3></div>${c.ac.length?`<div class="list">${c.ac.map(a=>`<div class="item" data-act="mfitem1" data-id="${a.id}"><span class="t" style="flex:1;white-space:normal">${esc(a.name)}</span></div>`).join('')}</div>`:`<div class="empty-mini">${L('None','Tidak ada')}</div>`}`;
+  openModal(fmtD(d),body)};
+ ACT.mfitem0=el=>{try{closeModal()}catch(e){}openDetail('meetings',el.dataset.id)};
+ ACT.mfitem1=el=>{try{closeModal()}catch(e){}openDetail('activities',el.dataset.id)};
+ ACT.homeclassic=async()=>{await setPrefs({homeClassic:!prefs().homeClassic});renderView()};
+ function detailSections(){
+  const t=T(),A=FD('activities'),all=A.filter(a=>a.status!=='Cancelled'),open=all.filter(a=>!isDone(a.status)),done=all.length-open.length,out=[];
+  const card=(h,b,act)=>`<div class="card mt"><div class="ch"><h3>${h}</h3>${act?`<span class="sp"></span>${act}`:''}</div>${b}</div>`;
+  const goBtn=(p,s2,l)=>`<button class="btn s" data-act="go" data-p="${p}" data-s="${s2}">${l}</button>`;
+  /* strategy: Vision, Mission, Goal, Objective */
+  try{const gs=FD('goals');if(gs.length){const ty=['Vision','Mission','Goal','Objective'],tl={Vision:L('Vision','Visi'),Mission:L('Mission','Misi'),Goal:L('Goal','Tujuan'),Objective:L('Objective','Sasaran')};
+   const sm=ty.map(k=>{const g=gs.filter(x=>x.type===k);return g.length?`<div class="xh-row"><span class="nm">${tl[k]} <span class="xs mut">(${g.length})</span></span><span class="pb">${pbar(Math.round(sum(g.map(x=>goalProgress(x)))/g.length))}</span></div>`:''}).join('');
+   const top=gs.filter(g=>g.type==='Goal').slice(0,6);
+   out.push(card(L('Vision, mission and goals','Visi, misi dan tujuan'),sm+(top.length?`<div class="list" style="margin-top:8px">${top.map(g=>`<div class="item" data-act="open" data-k="goals" data-id="${g.id}"><span class="t" style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">${esc(g.title)}</span><span style="flex:0 0 34%">${pbar(goalProgress(g))}</span></div>`).join('')}</div>`:''),goBtn('plan','goals',L('Goals','Tujuan'))))}}catch(e){console.warn(e)}
+  /* KPI */
+  try{const yr=+t.slice(0,4);let ks=FD('kpis').filter(k=>+k.year===yr);if(!ks.length)ks=FD('kpis');ks=ks.slice(0,7);if(ks.length)out.push(card(L('KPI progress','Progres KPI'),hbars(ks.map(k=>({label:k.name,value:kpiAch(k),color:kpiAch(k)>=100?'#1F9D55':kpiAch(k)>=75?'#0E7C66':kpiAch(k)>=50?'#C97F00':'#D64545'}))),goBtn('performance','kpi','KPI')))}catch(e){console.warn(e)}
+  /* activities: numbers and status pie */
+  try{if(all.length){const sp=pie(opts('status').map(x=>({label:x,value:A.filter(a=>a.status===x).length,color:STATUS_COLOR[x]||'#94A3B8'})),{size:150}),ov=open.filter(a=>a.planned_finish&&a.planned_finish<t).length,est=sum(all.map(a=>a.est_hours)),act=sum(all.map(a=>a.actual_hours));
+   out.push(card(L('Activity progress','Progres aktivitas'),`<div class="xh-g" style="margin-bottom:12px">${stat(L('Activities','Aktivitas'),all.length,L('in all plans','di semua plan'))}${stat(L('Completed','Selesai'),Math.round(done/all.length*100)+'%',done+' / '+all.length,'green')}${stat(L('Overdue','Terlambat'),ov,L('past planned finish','lewat rencana selesai'),ov?'red':'')}${stat(L('Hours','Jam'),fmtN(act,0)+' / '+fmtN(est,0),L('actual vs planned','aktual vs rencana'))}</div>${sp}`,goBtn('execute','activities',L('Activities','Aktivitas'))))}}catch(e){console.warn(e)}
+  /* daily actions: this week and per week */
+  try{const ws=weekStart(t),wk=FD('daily_actions').filter(x=>x.action_date>=ws&&x.action_date<=addD(ws,6)&&!isLight(x)),wd=wk.filter(x=>isDone(x.status)).length,wc=weeklyCounts(8);
+   out.push(card(L('Action progress','Progres aksi harian'),`<div class="sm ink2" style="margin-bottom:8px">${L('This week: '+wd+' of '+wk.length+' daily actions done','Minggu ini: '+wd+' dari '+wk.length+' aksi harian selesai')}</div>${pbar(wk.length?Math.round(wd/wk.length*100):0)}<div style="margin-top:12px">${bars(wc.labels,[{name:L('Activities','Aktivitas'),color:'#0E7C66',vals:wc.a},{name:L('Daily actions','Aksi harian'),color:'#2F6FDE',vals:wc.d}],{fmt:v=>fmtN(v,0)})}</div>`,goBtn('execute','daily',L('Today','Hari ini'))))}catch(e){console.warn(e)}
+  /* timeline */
+  try{const w0=addD(weekStart(t),-7),w1=addD(w0,56),tl=[];
+   FD('projects').filter(p=>p.start_date&&p.end_date&&!isDone(p.status)&&p.status!=='Cancelled'&&p.end_date>=w0&&p.start_date<=w1).slice(0,4).forEach(p=>tl.push({label:p.name,start:p.start_date,end:p.end_date,color:'#12263A',pct:projectProgress(p),act:`data-act="open" data-k="projects" data-id="${p.id}"`}));
+   open.filter(a=>a.planned_start&&a.planned_finish&&a.planned_finish>=w0&&a.planned_start<=w1).sort((a,b)=>flagRank(b)-flagRank(a)||a.planned_finish.localeCompare(b.planned_finish)).slice(0,8).forEach(a=>tl.push({label:a.name,start:a.planned_start,end:a.planned_finish,color:flags(a).some(f=>f[0]==='Overdue')?'#D64545':(STATUS_COLOR[a.status]||'#2F6FDE'),pct:num(a.progress),act:`data-act="open" data-k="activities" data-id="${a.id}"`}));
+   if(tl.length)out.push(card(L('Timeline','Linimasa'),`<div class="sm mut" style="margin-bottom:6px">${L('8 weeks · red line = today · dark bars = projects','8 minggu · garis merah = hari ini · batang gelap = proyek')}</div><div style="overflow-x:auto">${gantt(tl,w0,w1)}</div>`))}catch(e){console.warn(e)}
+  /* hours by life area and time this week */
+  try{const pf=(D().portfolios||[]).map(p=>({n:p.name,e:sum(all.filter(a=>a.portfolio_id===p.id).map(a=>a.est_hours)),a:sum(all.filter(a=>a.portfolio_id===p.id).map(a=>a.actual_hours))})).filter(x=>x.e||x.a).sort((x,y)=>y.e-x.e).slice(0,7);
+   if(pf.length)out.push(card(L('Planned vs actual hours by life area','Jam rencana vs aktual per life area'),bars(pf.map(x=>x.n),[{name:L('Planned','Rencana'),color:'#B8C3D1',vals:pf.map(x=>x.e)},{name:L('Actual','Aktual'),color:'#0E7C66',vals:pf.map(x=>x.a)}])))}catch(e){console.warn(e)}
+  try{const ws=weekStart(t),wk=FD('daily_actions').filter(x=>x.action_date>=ws&&x.action_date<=addD(ws,6)),cats={};wk.forEach(x=>{cats[x.time_cat||'Other']=(cats[x.time_cat||'Other']||0)+num(x.actual_min!=null?x.actual_min:x.planned_min)/60});
+   if(Object.keys(cats).length)out.push(card(L('Time this week','Waktu minggu ini'),pie(Object.keys(cats).map(c=>({label:c,value:cats[c],color:TIMECAT_COLOR[c]||'#94A3B8',fmt:fmtN(cats[c],1)+' h'})),{size:150,donut:true,center:fmtN(sum(Object.values(cats)),0)+' h'})))}catch(e){console.warn(e)}
+  /* the rest of the old home: follow-ups, assistant, money check, leave, holidays, thinking sessions */
+  [()=>typeof mfCard==='function'&&mfCard(),()=>typeof vgHomeCard==='function'&&vgHomeCard(),()=>typeof asHomeHtml==='function'&&asHomeHtml(),()=>typeof moneyCheckHtml==='function'&&moneyCheckHtml(),()=>typeof leaveCard==='function'&&leaveCard(),()=>typeof outlookCard==='function'&&outlookCard()].forEach(f=>{try{const h=f();if(h)out.push(h)}catch(e){console.warn(e)}});
+  try{const up=upcomingHolidays(4);if(up.length)out.push(card(L('Upcoming holidays','Hari libur mendatang'),`<div class="list">${up.map(x=>`<div class="item"><span class="t" style="flex:1">${esc(x.name||x.label||x.title||'')}</span><span class="sm mut">${fmtS(x.date||x.d||'')}</span></div>`).join('')}</div>`))}catch(e){console.warn(e)}
+  return out.join('')}
+ function execHome(){
+  let wk='';try{wk=typeof wkCard==='function'?wkCard():''}catch(e){}
+  let jy='';try{jy=`<div class="mt">${window.jyCard()}</div>`}catch(e){console.warn('jyCard',e)}
+  return `<div class="xh">${wk}<div class="xh-top mt">${prayerCard(T(),true)}${meetingsCard()}</div>${focusBar()}${focusCard()}${jy}${scorecard()}<div class="xh-sec">${L('Progress and detail','Progres dan detail')}</div><div class="xh-flow">${attentionCard()}${projectsCard()}${calendarCard()}${detailSections()}</div><p class="sm" style="text-align:center;margin:18px 0 4px"><button class="link" data-act="homeclassic">${L('Show the classic home','Tampilkan beranda lama')}</button></p></div>`}
+ VIEWS['dashboard/overview']=function(){
+  if(typeof isKid==='function'&&isKid())return old.apply(this,arguments);
+  if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return old.apply(this,arguments);
+  if(prefs().homeClassic)return `<p class="sm" style="text-align:right;margin-bottom:6px"><button class="link" data-act="homeclassic">${L('Show the executive home','Tampilkan beranda eksekutif')}</button></p>`+old.apply(this,arguments);
+  try{return execHome()}catch(e){console.error(e);return old.apply(this,arguments)}};
 })();
 
 (async function boot(){
