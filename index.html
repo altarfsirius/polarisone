@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='8',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='10',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28359,6 +28359,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'10',date:'2027-01-02',groups:[{t:'Phone',items:[['New button at the bottom right','On a phone, the New button of a table now floats at the bottom right, just above the quick-add button. On a laptop it stays in the toolbar above the table.']]}]});
 RELEASE_NOTES.unshift({rev:'8',date:'2027-01-01',groups:[{t:'Home',items:[['Longer timeline','The home timeline has a wider name column and shows up to 8 projects and 16 activities.']]}]});
 RELEASE_NOTES.unshift({rev:'7',date:'2027-01-01',groups:[{t:'Home',items:[['Wide cards on laptop','Meeting follow-ups and the timeline now use the full width on a laptop, and the attention list is clean again.']]}]});
 RELEASE_NOTES.unshift({rev:'6',date:'2027-01-01',groups:[{t:'Home',items:[['Executive home','Prayer times and the meeting agenda come first, then today\'s focus, an executive summary (goals, KPI, overdue work, meeting follow-ups, risks, money, health, trading), what needs attention, project progress and a small month calendar. The journey banner moved to the bottom. The classic home is one tap away at the bottom.']]}]});
@@ -34488,6 +34489,10 @@ agApply=async function(src,it,rules,dry){
   try{return execHome()}catch(e){console.error(e);return old.apply(this,arguments)}};
 })();
 
+/* Rev 4.0.10 · on a phone the New button of a table floats at the bottom right (above the quick-add button); on a laptop it stays in the toolbar */
+(function(){const c=document.createElement('style');c.textContent=`@media(max-width:720px){
+#view .toolbar .btn.p[data-act="new"]{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:34;border-radius:999px;padding:12px 18px;box-shadow:0 8px 24px rgba(14,124,102,.4)}
+#view:has(.toolbar .btn.p[data-act="new"]){padding-bottom:150px}}`;document.head.appendChild(c)})();
 (async function boot(){
   try{bootStep(8,bootT('Checking your sign-in','Memeriksa akun Anda'))}catch(e){}
   try{await DB.init()}catch(e){console.error(e)}
