@@ -404,7 +404,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='3.0',APP_REV='200u',APP_DATE='2026-12-31';
+const APP_VERSION='3.0',APP_REV='200v',APP_DATE='2026-12-31';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28326,6 +28326,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'200v',date:'2027-01-01',groups:[{t:'Settings',items:[['Rules & thresholds','A new Settings page gathers the numbers the app uses to decide what is late, how many hours you can work in a day, the start date of problem scanning and the other limits. Each has a short description, its value now and a Change button. The outdated Notion keys are hidden from the Setting list unless you pick Outdated.']]}]});
 RELEASE_NOTES.unshift({rev:'200u',date:'2027-01-01',groups:[{t:'Menus',items:[['Fewer tabs, no duplicates','Data checks, Database steps and Data sources are now tabs in Connections › Database, next to Data health and Import log. Release readiness sits at the end of Version history. Health keeps the weekly targets only on Summary. Two Market pages that shared a title were renamed (Your holdings, Suggested sources).']]}]});
 RELEASE_NOTES.unshift({rev:'200t',date:'2027-01-01',groups:[{t:'Menus',items:[['No duplicate menus','Inbound links is no longer a tab in Settings; it stays in Connections › API & server, where it belongs. The Mandala is no longer a separate Thinking menu; it lives in Plan › Strategy (Mandala tab). Old links to both still open the right page.']]}]});
 RELEASE_NOTES.unshift({rev:'200s',date:'2027-01-01',groups:[{t:'Settings',items:[['Purpose and values in My profile','Growth › My profile has two new tabs, Purpose and Values and direction, each with a short description. Your purpose notes (from Toolkit › Goals) and your values, intent and enablers (from Plan › Pyramid) are written there once. Toolkit and the Pyramid now only show them and point to My profile. Nothing you wrote was lost.']]}]});
@@ -32647,7 +32648,7 @@ const pill=(v,cur,t)=>`<button class="pill ${v===cur?'on':''}" data-act="stregf"
  setPrefs=async function(patch){try{const at=Object.assign({},(S.profile&&S.profile.prefs||{}).setAt||{});let ch=false;Object.keys(patch||{}).forEach(k=>{if(ks.has(k)){at[k]=todayS();ch=true}});if(ch)patch=Object.assign({},patch,{setAt:at})}catch(e){}return sp.call(this,patch)}}
 VIEWS['settings/register']=()=>{
   const q=String(S.ui.stQ||'').toLowerCase().trim(),f=S.ui.stF||'all',pr=prefs(),at=pr.setAt||{};
-  const list=REG.filter(r=>{if(f!=='all'&&r[3]!==f)return false;if(f==='all'&&r[3]==='W')return false;if(q&&(r[1]+' '+r[2]+' '+r[0]+' '+r[4]).toLowerCase().indexOf(q)<0)return false;return true});
+  const list=REG.filter(r=>{if(f!=='all'&&r[3]!==f)return false;if(f==='all'&&(r[3]==='W'||r[3]==='O'))return false;if(q&&(r[1]+' '+r[2]+' '+r[0]+' '+r[4]).toLowerCase().indexOf(q)<0)return false;return true});
   const n=g=>REG.filter(r=>r[3]===g).length;
   const card=r=>{const c=CLS[r[3]],ro=r[6],v=pr[r[0]];const dead=r[3]==='O';
    return `<div class="card" style="margin:0 0 8px${dead?';opacity:.75':''}"><div class="row" style="gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 200px;min-width:0"><b>${esc(L(r[1],r[2]))}</b><div class="xs mut" style="margin-top:2px">${L('Managed in','Dikelola di')}: ${esc(r[4])}</div></div><span class="badge ${c[2]}">${esc(L(c[0],c[1]))}</span></div>
@@ -32765,6 +32766,39 @@ i18nAdd({'Values and direction':'Nilai dan arah','Purpose':'Tujuan','Open My pro
  const SR=VIEWS['market/sources'];
  if(SR)VIEWS['market/sources']=function(){return String(SR.apply(this,arguments)).replace('<h3>What the agent suggests</h3>','<h3>'+L('Suggested sources','Sumber yang disarankan')+'</h3>')};
  i18nAdd({'Open Summary':'Buka Summary','Your holdings':'Kepemilikan Anda','Suggested sources':'Sumber yang disarankan'});
+})();
+
+
+/* Rev 200v · Settings, stage 4: one page for rules and thresholds (what the app treats as late, how many hours a day you can work, limits and targets), each with a short description, its value now and a Change button. Outdated Notion keys are hidden from the list unless you pick Outdated */
+(function(){
+const ED={
+ disc_tol:{t:()=>L('Lateness tolerance','Toleransi keterlambatan'),d:()=>L('How many minutes late an action can be before it counts as a problem.','Berapa menit sebuah action boleh terlambat sebelum dihitung sebagai masalah.'),u:()=>L('minutes','menit'),min:5,max:240,def:30,get:()=>{const v=+(prefs().disc_tol);return v>=5&&v<=240?v:30},set:v=>setPrefs({disc_tol:Math.round(v)})},
+ capacityMin:{t:()=>L('Daily work capacity','Kapasitas kerja harian'),d:()=>L('How many hours of work you can realistically do in a day. Planning and the overload warning use it.','Berapa jam kerja yang realistis Anda lakukan dalam sehari. Perencanaan dan peringatan beban berlebih memakainya.'),u:()=>L('hours','jam'),min:1,max:16,def:6,get:()=>{const v=+(prefs().capacityMin);return (v>0?v:360)/60},set:v=>setPrefs({capacityMin:Math.round(v*60)})},
+ disc_since:{t:()=>L('Start date of problem scanning','Tanggal mulai pemindaian masalah'),d:()=>L('Problems are looked for from this date onward. Older items are ignored.','Masalah dicari mulai tanggal ini. Item yang lebih lama diabaikan.'),date:1,get:()=>prefs().disc_since||'',set:v=>setPrefs({disc_since:v})}};
+const LINKS=[
+ ['mkCaps',()=>L('Position and risk limits per asset class','Batas posisi dan risiko per kelas aset'),()=>L('The most you allow in one class and the risk you accept per trade.','Batas terbesar di satu kelas dan risiko per transaksi yang Anda terima.'),['market','assets']],
+ ['fin_rules',()=>L('Finance keyword rules','Aturan kata kunci Finance'),()=>L('Words in a bank line that decide its category.','Kata dalam baris bank yang menentukan kategorinya.'),['finance','budget']],
+ ['bud_groups',()=>L('Budget groups','Kelompok anggaran'),()=>L('How your budget lines are grouped.','Cara baris anggaran dikelompokkan.'),['finance','budget']],
+ ['ci_src',()=>L('Problem sources','Sumber masalah'),()=>L('Which parts of the app are scanned for problems.','Bagian aplikasi mana yang dipindai untuk mencari masalah.'),['improve','sources']],
+ ['rulesOff',()=>L('Reminder rules switched off','Aturan pengingat yang dimatikan'),()=>L('Reminder kinds you turned off.','Jenis pengingat yang Anda matikan.'),['settings','notifications']],
+ ['pipeline',()=>L('Chance per pipeline stage','Peluang per tahap pipeline'),()=>L('The chance used for each stage when a forecast is made.','Peluang yang dipakai untuk tiap tahap saat membuat perkiraan.'),null],
+ ['hcTargets',()=>L('Health targets','Target kesehatan'),()=>L('Your own numbers for exercise, sleep and water.','Angka Anda sendiri untuk olahraga, tidur dan air.'),['health','summary']],
+ ['retire',()=>L('Retirement assumptions','Asumsi pensiun'),()=>L('Return, inflation and age used in the retirement check.','Imbal hasil, inflasi dan usia yang dipakai dalam cek pensiun.'),null]];
+const val=v=>v===undefined||v===null||v===''?L('Not set','Belum diatur'):typeof v==='boolean'?(v?L('On','Aktif'):L('Off','Mati')):Array.isArray(v)?v.length+' '+L('items','item'):typeof v==='object'?Object.keys(v).length+' '+L('fields','isian'):String(v);
+VIEWS['settings/rules']=()=>{const pr=prefs(),at=pr.setAt||{};
+ const ed=Object.keys(ED).map(k=>{const e=ED[k],v=e.get();return `<div class="card" style="margin:0 0 8px"><b>${esc(e.t())}</b><p class="sm ink2" style="margin:4px 0">${esc(e.d())}</p><div class="sm"><span class="mut">${L('Now','Sekarang')}</span> <b>${e.date?esc(v?fmtD(v):L('Not set','Belum diatur')):esc(String(Math.round(v*10)/10)+' '+e.u())}</b>${at[k]?` <span class="xs mut">· ${L('changed','diubah')} ${esc(fmtD(at[k]))}</span>`:''}</div><div style="margin-top:8px"><button class="btn s" data-act="strule" data-k="${k}">${L('Change','Ubah')}</button></div></div>`}).join('');
+ const ln=LINKS.map(r=>`<div class="card" style="margin:0 0 8px"><b>${esc(r[1]())}</b><p class="sm ink2" style="margin:4px 0">${esc(r[2]())}</p><div class="sm"><span class="mut">${L('Now','Sekarang')}</span> ${esc(val(pr[r[0]]))}</div>${r[3]?`<div style="margin-top:8px"><button class="btn s" data-act="stgo" data-p="${r[3][0]}" data-s="${r[3][1]}">${L('Change','Ubah')}</button></div>`:''}</div>`).join('');
+ return `<div class="card"><div class="ch"><h3>${L('Rules & thresholds','Aturan dan ambang')}</h3></div><p class="sm ink2">${L('The numbers the app uses to decide what is late, what is too much and what is a limit. Change one only on purpose.','Angka yang dipakai aplikasi untuk menentukan apa yang terlambat, apa yang terlalu banyak dan apa batasnya. Ubah hanya dengan sengaja.')}</p></div><div style="margin-top:10px">${ed}${ln}</div>`};
+PAGEHELP['settings/rules']='The numbers the app uses to decide what is late, what is too much and what is a limit, each with its value now and a Change button.';
+ACT.strule=el=>{const k=el.dataset.k,e=ED[k];if(!e)return;const v=e.get();
+ openModal(e.t(),`<p class="sm ink2">${esc(e.d())}</p><div class="fld"><label for="strv">${esc(e.t())}${e.date?'':' ('+esc(e.u())+')'}</label><input class="in" id="strv" ${e.date?'type="date"':'type="number" inputmode="decimal" min="'+e.min+'" max="'+e.max+'" step="'+(k==='capacityMin'?'0.5':'1')+'"'} value="${esc(String(v))}"></div>`,
+ `<button class="btn" data-act="closeModal">${L('Cancel','Batal')}</button><button class="btn p" data-act="strulesave" data-k="${k}">${L('Save','Simpan')}</button>`)};
+ACT.strulesave=async el=>{const k=el.dataset.k,e=ED[k],i=document.getElementById('strv');if(!e||!i)return;let v=i.value;
+ if(e.date){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return toast(L('Pick a date.','Pilih tanggal.'),1)}
+ else{v=+v;if(!(v>=e.min&&v<=e.max))return toast(L('Enter a number from '+e.min+' to '+e.max+'.','Isi angka dari '+e.min+' sampai '+e.max+'.'),1)}
+ await e.set(v);closeModal(true);toast(L('Saved','Tersimpan'));renderView()};
+{const n=navP('settings');if(n&&!n.subs.some(x=>x[0]==='rules')){const i=n.subs.findIndex(x=>x[0]==='workday');n.subs.splice(i<0?n.subs.length:i+1,0,['rules','Rules & thresholds'])}}
+i18nAdd({'Rules & thresholds':'Aturan dan ambang'});
 })();
 
 /* Rev 198 · achievement: baseline, target, date and how far ahead or behind, in green, yellow or red */
