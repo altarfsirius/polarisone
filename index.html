@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='12',APP_DATE='2027-01-01';
+const APP_VERSION='5',APP_REV='99',APP_DATE='2027-01-02';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -2275,7 +2275,7 @@ ACT.openday=el=>{S.ui.day=el.dataset.d;go('execute','daily')};
 /* =====================================================================
    EXECUTE — Habits & routine
    ===================================================================== */
-const PACK_IBADAH=[['Shalat Subuh','Ibadah',7,'🌅'],['Shalat Dzuhur','Ibadah',7,'🕌'],['Shalat Ashar','Ibadah',7,'🕌'],['Shalat Maghrib','Ibadah',7,'🌇'],['Shalat Isya','Ibadah',7,'🌙'],['Shalat Dhuha','Ibadah',5,'☀️'],['Tahajud','Ibadah',3,'✨'],['Tilawah Qur\'an','Ibadah',7,'📖'],['Dzikir pagi & petang','Ibadah',7,'📿'],['Puasa sunnah Senin–Kamis','Ibadah',2,'🤲'],['Sedekah','Ibadah',3,'💝']];
+const PACK_IBADAH=[['Shalat Subuh','Ibadah',7,'🌅'],['Shalat Dzuhur','Ibadah',7,'🕌'],['Shalat Ashar','Ibadah',7,'🕌'],['Shalat Maghrib','Ibadah',7,'🌇'],['Shalat Isya','Ibadah',7,'🌙'],['Shalat Dhuha','Ibadah',5,'☀️'],['Tahajud','Ibadah',3,'✨'],['Shalat Witir','Ibadah',5,'🌙'],['Muhasabah malam','Ibadah',7,'🤲'],['Tilawah Qur\'an','Ibadah',7,'📖'],['Dzikir pagi & petang','Ibadah',7,'📿'],['Puasa sunnah Senin–Kamis','Ibadah',2,'🤲'],['Sedekah','Ibadah',3,'💝']];
 const PACK_LIFE=[['Exercise','Health',4,'🏃'],['Read 20 pages','Learning',5,'📚'],['Family time','Family',4,'👨‍👩‍👧'],['Plan tomorrow tonight','Work',6,'🗓️'],['Sleep before 23:00','Health',6,'😴']];
 ACT.habitPack=async el=>{const pack=el.dataset.pack==='ibadah'?PACK_IBADAH:PACK_LIFE,have=(D().habits||[]).map(h=>h.name.toLowerCase());
   const rows=pack.filter(p=>!have.includes(p[0].toLowerCase())).map(p=>({name:p[0],category:p[1],target_per_week:p[2],icon:p[3],active:true}));
@@ -27539,7 +27539,7 @@ function relState(){
   return {P,man,pl,done,bugs,days,RD,miss,off,bak:P.last_backup&&diffD(todayS(),P.last_backup)<=7,notion:typeof ngLive==='function'&&ngLive()&&!!(prefs().ng_on||prefs().fw_notion||prefs().mx_notion)}}
 VIEWS['integrations/readiness']=adminOnly(()=>{
   const R=relState(),pct=R.pl.length?Math.round(R.done*100/R.pl.length):0;
-  const auto=[['Version running',VL(APP_REV),APP_VERSION==='4.0'?'green':'amber','Target 4.0'],
+  const auto=[['Version running',VL(APP_REV),APP_VERSION==='5'?'green':'amber','Target 5'],
    ['Days left until '+R.RD,String(Math.max(R.days,0)),R.days>7?'green':R.days>2?'amber':'red','Set the target date above'],
    ['Plan items finished',R.pl.length?R.done+' of '+R.pl.length+' ('+pct+'%)':'No plan sent yet',pct>=90?'green':pct>=50?'amber':'slate','From the activity plan sent as POLARIS'],
    ['High and Critical problems still open',String(R.bugs),R.bugs===0?'green':'red','Must be 0 to release'],
@@ -28359,6 +28359,10 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'99',date:'2027-01-02',groups:[
+ {t:'4.1 Intention and reflection',items:[['Intention & vision card on Home','One vision sentence, an identity, a daily intention, an obstacle plan (if-then), an affirmation and an optional good-thought line. It guides focus; results still come from action.'],['Deeper evening reflection','Control and what you release, three gratitudes, what you may not be aware of, muhasabah, and which action gave energy.']]},
+ {t:'4.3 Intuition and interest',items:[['Intuition journal','Write a hunch before a decision, close it later as right, wrong or unclear, and see your hit rate per life area.'],['Energy summary','Which life areas give and drain energy, from your reflections.'],['Weekly and yearly review','This week against last week, and this year against last year.']]},
+ {t:'4.5 to 5.9 Life map',items:[['Life map','A yearly target, measure and progress for career, work, family, people, body, mind, money and faith.'],['Important people','Reminders to stay in touch.'],['Yearly checks','Health and other checks with due dates.'],['Backup','Export your reflection data as a file.'],['Reading list','One button adds popular books to the Knowledge Base as learning items.'],['Worship','Witir and muhasabah added to the worship habit pack.']]}]});
 RELEASE_NOTES.unshift({rev:'12',date:'2027-01-02',groups:[{t:'Reflection',items:[['One reflection across devices','Before the popup or reminder shows, the app checks your saved reflections on the server. If you already wrote today on your phone, the laptop stays quiet and the reminder is cleared. A reminder notification is shown once a day at the reflection hour if you allowed notifications.']]}]});
 RELEASE_NOTES.unshift({rev:'11',date:'2027-01-02',groups:[{t:'Reflection',items:[['Evening reflection popup','At your reflection hour the app opens an evening reflection once a day: write your story, see the actions and proof of today and your open problems, and follow agent suggestions (plan tomorrow, add proof, record a problem). Later, skip, or turn the popup off in Settings › Motivation.']]}]});
 RELEASE_NOTES.unshift({rev:'10',date:'2027-01-02',groups:[{t:'Phone',items:[['New button at the bottom right','On a phone, the New button of a table now floats at the bottom right, just above the quick-add button. On a laptop it stays in the toolbar above the table.']]}]});
@@ -32980,7 +32984,7 @@ VIEWS['growth/journey']=()=>{const m=mot(),tab=S.ui.jyTab,tot=totXP(),lv=xpLevel
    ${[['w',L('What went well today?','Apa yang berjalan baik hari ini?'),rT&&rT.well],['b',L('What got in the way?','Apa yang menghambat?'),rT&&rT.block],['i',L('One intention for tomorrow','Satu niat untuk besok'),rT&&rT.intent]].map(f=>`<div class="fld"><label for="rf_${f[0]}">${esc(f[1])}</label><textarea class="in" id="rf_${f[0]}" rows="2">${esc(f[2]||'')}</textarea></div>`).join('')}
    <div class="row" style="margin-top:8px"><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button></div></div>
    ${old?`<div class="card mt"><p class="sm ink2">${L('It has been over a month since your Wheel of life. A quick review shows what changed.','Sudah lebih dari sebulan sejak Roda hidup Anda. Tinjau sebentar untuk melihat yang berubah.')}</p><button class="btn s" data-act="stprof" data-t="wheel">${L('Open Wheel of life','Buka Roda hidup')}</button></div>`:''}
-   <div class="card mt"><div class="ch"><h3>${L('History','Riwayat')} (${rf.length})</h3></div>${rf.length?rf.slice().sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10).map(r=>`<div class="item" style="display:block;padding:8px 0;border-bottom:1px solid var(--line)"><b class="sm">${esc(fmtD(r.day))}</b><div class="sm ink2">${r.story?esc(r.story)+'<br>':''}${r.well?esc(L('Well','Baik'))+': '+esc(r.well)+'<br>':''}${r.block?esc(L('Blocked','Hambatan'))+': '+esc(r.block)+'<br>':''}${r.intent?esc(L('Intention','Niat'))+': '+esc(r.intent):''}</div></div>`).join(''):`<p class="sm mut">${L('Nothing yet. The first one takes a minute.','Belum ada. Yang pertama hanya semenit.')}</p>`}</div>`}
+   <div class="card mt"><div class="ch"><h3>${L('History','Riwayat')} (${rf.length})</h3></div>${rf.length?rf.slice().sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10).map(r=>`<div class="item" style="display:block;padding:8px 0;border-bottom:1px solid var(--line)"><b class="sm">${esc(fmtD(r.day))}</b><div class="sm ink2">${r.story?esc(r.story)+'<br>':''}${window.reflExtra?window.reflExtra(r):''}${r.well?esc(L('Well','Baik'))+': '+esc(r.well)+'<br>':''}${r.block?esc(L('Blocked','Hambatan'))+': '+esc(r.block)+'<br>':''}${r.intent?esc(L('Intention','Niat'))+': '+esc(r.intent):''}</div></div>`).join(''):`<p class="sm mut">${L('Nothing yet. The first one takes a minute.','Belum ada. Yang pertama hanya semenit.')}</p>`}</div>`}
  const wa=weekArea(),mx=Math.max(1,...wa.map(x=>x[1])),ms=mission(),wk=wa.reduce((s,x)=>s+x[1],0),low=wa.length>1?wa[wa.length-1]:null;
  return head+`<div class="jy${m.calm?' calm':''}">${BIGSTAR}<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:1.15em">${L('Level','Level')} ${lv.level} · ${esc(lvName(lv.level))}</b></div><div class="jyb"><i style="width:${lv.pct}%"></i></div><div class="xs">${fmtN(tot)} XP · ${fmtN(Math.max(0,lv.hi-tot))} ${L('to level','ke level')} ${lv.level+1}</div>
   <div class="row" style="gap:18px;margin-top:10px;flex-wrap:wrap"><div><div style="font-size:1.6em;font-weight:700">${st.cur}</div><div class="xs">${L('day streak','hari beruntun')}</div></div><div><div style="font-size:1.6em;font-weight:700">${st.best}</div><div class="xs">${L('longest','terpanjang')}</div></div><div><div style="font-size:1.6em;font-weight:700">${td.done}/${td.n}</div><div class="xs">${L('today','hari ini')}</div></div></div></div>
@@ -34483,7 +34487,7 @@ agApply=async function(src,it,rules,dry){
  function execHome(){
   let wk='';try{wk=typeof wkCard==='function'?wkCard():''}catch(e){}
   let jy='';try{jy=`<div class="mt">${window.jyCard()}</div>`}catch(e){console.warn('jyCard',e)}
-  return `<div class="xh">${wk}<div class="xh-top mt">${prayerCard(T(),true)}${meetingsCard()}</div>${focusBar()}${focusCard()}${window.reflNudge?window.reflNudge():''}${jy}${scorecard()}<div class="xh-sec">${L('Progress and detail','Progres dan detail')}</div><div class="xh-flow">${attentionCard()}${projectsCard()}${calendarCard()}${detailSections()}</div><p class="sm" style="text-align:center;margin:18px 0 4px"><button class="link" data-act="homeclassic">${L('Show the classic home','Tampilkan beranda lama')}</button></p></div>`}
+  return `<div class="xh">${wk}<div class="xh-top mt">${prayerCard(T(),true)}${meetingsCard()}</div>${focusBar()}${focusCard()}${window.niatCard?window.niatCard():''}${window.reflNudge?window.reflNudge():''}${jy}${scorecard()}<div class="xh-sec">${L('Progress and detail','Progres dan detail')}</div><div class="xh-flow">${attentionCard()}${projectsCard()}${calendarCard()}${detailSections()}</div><p class="sm" style="text-align:center;margin:18px 0 4px"><button class="link" data-act="homeclassic">${L('Show the classic home','Tampilkan beranda lama')}</button></p></div>`}
  VIEWS['dashboard/overview']=function(){
   if(typeof isKid==='function'&&isKid())return old.apply(this,arguments);
   if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return old.apply(this,arguments);
@@ -34516,26 +34520,45 @@ agApply=async function(src,it,rules,dry){
   return o}
  const sec=(h,b)=>`<div style="margin:12px 0 4px"><b class="sm">${h}</b></div>${b}`;
  const row=(t,m,b)=>`<div class="row sm" style="gap:8px;padding:5px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span>${m?`<span class="mut" style="flex:0 0 auto">${m}</span>`:''}${b||''}</div>`;
+ const FLD=['story','i','ci','co','th','rl','un','mh'];
  function reflHtml(){
-  const m=mot(),t=T(),f=facts(),rT=(m.refl||[]).find(r=>r.day===t),dr=m.rflDraft&&m.rflDraft.day===t?m.rflDraft:{},story=(rT&&rT.story)||dr.story||'',inten=(rT&&rT.intent)||dr.intent||'';
-  const sg=suggestions(f,story);
+  const m=mot(),t=T(),f=facts(),rT=(m.refl||[]).find(r=>r.day===t)||{},dr=m.rflDraft&&m.rflDraft.day===t?m.rflDraft:{};
+  const v=(k,rk)=>(rT[rk||k]!=null&&rT[rk||k]!==''?rT[rk||k]:(dr[k]||''));
+  const story=v('story'),sg=suggestions(f,story);
+  const extra=[v('ci','ci'),v('co','co'),v('th','th'),v('rl','rl'),v('un','un'),v('mh','mh')].some(Boolean);
+  S.ui.rfEn=S.ui.rfEn||{};const enOld={};(rT.en||[]).forEach(e=>enOld[e.t]=e.v);
+  const ta=(id,lab,val,rows,ph)=>`<div class="fld"><label for="${id}">${lab}</label><textarea class="in" id="${id}" rows="${rows||2}" maxlength="600" ${ph?`placeholder="${esc(ph)}"`:''}>${esc(val||'')}</textarea></div>`;
   return `<p class="sm ink2" style="margin:0 0 4px">${esc(fmtD(t))} · ${L('Tell how today went. Below are the facts from your data.','Ceritakan bagaimana hari ini. Di bawah ada fakta dari data Anda.')}</p>
   <div class="fld"><label for="rf_story">${L('Your story today','Cerita Anda hari ini')}</label><textarea class="in" id="rf_story" rows="5" maxlength="1500" placeholder="${esc(L('What did you do, how did it feel, what did you learn?','Apa yang Anda kerjakan, bagaimana rasanya, apa yang dipelajari?'))}">${esc(story)}</textarea></div>
   ${sec(L('Actions today','Aksi hari ini')+` (${f.done.length}/${f.acts.length})`,f.acts.length?f.acts.slice(0,8).map(x=>row((isDone(x.status)?'✅ ':'⬜ ')+esc(x.title),tm(x.start_time)||'')).join('')+(f.acts.length>8?`<div class="xs mut">+${f.acts.length-8}</div>`:''):`<div class="sm mut">${L('No actions were planned today.','Tidak ada aksi terencana hari ini.')}</div>`)}
+  ${f.done.length?sec(L('Which one gave you energy?','Mana yang memberi energi?')+' <span class="xs mut">'+L('(optional)','(opsional)')+'</span>',f.done.slice(0,6).map((x,ix)=>{const cur=S.ui.rfEn[ix]!=null?S.ui.rfEn[ix]:(enOld[x.title]||0);return row(esc(x.title),'',`<span style="flex:0 0 auto;white-space:nowrap"><button class="btn s ${cur===1?'p':''}" data-act="rfen" data-i="${ix}" data-v="1" aria-label="${L('Gave energy','Memberi energi')}">⬆</button> <button class="btn s ${cur===-1?'p':''}" data-act="rfen" data-i="${ix}" data-v="-1" aria-label="${L('Drained energy','Menguras energi')}">⬇</button></span>`)}).join('')):''}
   ${sec(L('Proof recorded today','Bukti hari ini')+` (${f.ev.length})`,f.ev.length?f.ev.slice(0,5).map(e=>row('📎 '+esc(e.title),esc(e.type||''))).join(''):`<div class="sm mut">${L('None yet.','Belum ada.')}</div>`)}
   ${sec(L('Problems you are facing','Masalah yang sedang dihadapi')+` (${f.pr.length})`,(f.pr.length?f.pr.slice(0,5).map(p=>row('⚠️ '+esc(p.title),esc(p.severity||''))).join(''):`<div class="sm mut">${L('No open problems.','Tidak ada masalah terbuka.')}</div>`)+(f.od.length?`<div class="sm" style="margin-top:4px">${L(f.od.length+' overdue activities','Aktivitas terlambat: '+f.od.length)}</div>`:''))}
   ${sec(L('Agent suggestions','Saran agen')+' <span class="xs mut">'+L('(from your data)','(dari data Anda)')+'</span>',sg.map(x=>row(esc(x.txt),'',x.btn?`<button class="btn s" data-act="rfact" data-t="${x.k}" data-id="${x.id||''}">${esc(x.btn)}</button>`:'')).join(''))}
-  <div class="fld" style="margin-top:12px"><label for="rf_i">${L('One intention for tomorrow','Satu niat untuk besok')}</label><textarea class="in" id="rf_i" rows="2" maxlength="300">${esc(inten)}</textarea></div>`}
+  <details style="margin-top:12px" ${extra?'open':''}><summary class="sm" style="cursor:pointer"><b>${L('Go deeper: control, gratitude, release','Lebih dalam: kendali, syukur, melepas')}</b></summary>
+   ${ta('rf_ci',L('What was in my control today?','Apa yang ada dalam kendali saya hari ini?'),v('ci'))}
+   ${ta('rf_co',L('What was outside my control? (I let it go)','Apa yang di luar kendali saya? (saya lepaskan)'),v('co'))}
+   ${ta('rf_th',L('Three things I am grateful for','Tiga hal yang saya syukuri'),v('th'),3)}
+   ${ta('rf_rl',L('What I release tonight (a fear, a grudge)','Yang saya lepaskan malam ini (rasa takut, dendam)'),v('rl'))}
+   ${ta('rf_un',L('What might I not be aware of? (a bias, a pattern)','Apa yang mungkin tidak saya sadari? (bias, pola)'),v('un'))}
+   ${ta('rf_mh',L('Muhasabah: what did I do well, what to repair, what to ask forgiveness for?','Muhasabah: apa yang baik, apa yang diperbaiki, apa yang dimintakan ampun?'),v('mh'),3)}
+  </details>
+  <div class="fld" style="margin-top:12px"><label for="rf_i">${L('One intention for tomorrow','Satu niat untuk besok')}</label><textarea class="in" id="rf_i" rows="2" maxlength="300">${esc(v('i','intent'))}</textarea></div>`}
+ window.reflExtra=r=>{const o=[];const P=(k,lab)=>{if(r[k])o.push('<b>'+esc(lab)+'</b>: '+esc(r[k]))};
+  P('ci',L('In control','Dalam kendali'));P('co',L('Outside control','Di luar kendali'));P('th',L('Grateful','Syukur'));P('rl',L('Released','Dilepas'));P('un',L('Unaware','Tidak disadari'));P('mh','Muhasabah');return o.length?o.join('<br>')+'<br>':''};
+ ACT.rfen=el=>{const i=+el.dataset.i,v=+el.dataset.v;S.ui.rfEn=S.ui.rfEn||{};S.ui.rfEn[i]=S.ui.rfEn[i]===v?0:v;const cur=S.ui.rfEn[i];el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('p',+b.dataset.v===cur))};
  function openRefl(){
   if(document.querySelector('#layer .mback .rfmark'))return;
   const d=openModal(L('Evening reflection','Refleksi malam'),`<div class="rfmark">${reflHtml()}</div>`,`<button class="btn" data-act="rfskip">${L('Skip today','Lewati hari ini')}</button><button class="btn" data-act="rfsnooze">${L('Later (30 min)','Nanti (30 menit)')}</button><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button>`,'rfwide');return d}
  window.openRefl=openRefl;
  const val=id=>String((document.getElementById(id)||{}).value||'').trim();
- async function draft(){const st=val('rf_story').slice(0,1500),it=val('rf_i').slice(0,300);if(st||it)await motSet({rflDraft:{day:T(),story:st,intent:it}})}
- ACT.rfsave=async()=>{const st=val('rf_story').slice(0,1500),it=val('rf_i').slice(0,300),w=val('rf_w'),b=val('rf_b');
-  if(!st&&!it&&!w&&!b&&!val('rf_story'))return toast(L('Write at least one line.','Tulis setidaknya satu baris.'),1);
-  const rf=(mot().refl||[]).filter(r=>r.day!==T());rf.push({day:T(),story:st,well:w,block:b,intent:it});
-  await motSet({refl:rf.slice(-90),rflDraft:null});clearNote();try{closeModal(true)}catch(e){}
+ const collect=()=>({story:val('rf_story').slice(0,1500),i:val('rf_i').slice(0,300),ci:val('rf_ci'),co:val('rf_co'),th:val('rf_th'),rl:val('rf_rl'),un:val('rf_un'),mh:val('rf_mh')});
+ async function draft(){const c=collect();if(Object.values(c).some(Boolean))await motSet({rflDraft:Object.assign({day:T()},c)})}
+ ACT.rfsave=async()=>{const c=collect();if(!Object.values(c).some(Boolean))return toast(L('Write at least one line.','Tulis setidaknya satu baris.'),1);
+  const f=facts(),en=[];f.done.slice(0,6).forEach((x,ix)=>{const v=(S.ui.rfEn||{})[ix];if(v){const a=(D().activities||[]).find(q=>q.id===x.activity_id);en.push({t:x.title,a:x.portfolio_id||(a&&a.portfolio_id)||'',v})}});
+  const e={day:T(),story:c.story,intent:c.i,ci:c.ci,co:c.co,th:c.th,rl:c.rl,un:c.un,mh:c.mh};if(en.length)e.en=en;
+  const rf=(mot().refl||[]).filter(r=>r.day!==T());rf.push(e);
+  await motSet({refl:rf.slice(-90),rflDraft:null});clearNote();S.ui.rfEn={};try{closeModal(true)}catch(_){}
   toast(L('Reflection saved','Refleksi tersimpan'));cele(L('Reflection saved. Rest well.','Refleksi tersimpan. Istirahat yang cukup.'));setTimeout(motSync,400);renderView()};
  ACT.rfsnooze=async()=>{await draft();S.ui.rfSnooze=Date.now()+30*60000;try{closeModal(true)}catch(e){}};
  ACT.rfskip=async()=>{await draft();await motSet({rflSkip:T()});try{closeModal(true)}catch(e){}toast(L('Skipped for today. You can still write it in My journey.','Dilewati hari ini. Anda tetap bisa menulisnya di Perjalanan saya.'))};
@@ -34577,6 +34600,166 @@ agApply=async function(src,it,rules,dry){
   if(i<0)return out;const on=m.rpop!==false;
   return out.slice(0,i)+`<div class="card" style="margin:0 0 8px"><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 200px"><b>${L('Reflection popup','Popup refleksi')}</b><p class="sm ink2" style="margin:3px 0 0">${L('Open the evening reflection by itself at the reflection hour, once a day.','Buka refleksi malam otomatis pada jam refleksi, sekali sehari.')}</p></div><div><button class="btn s ${on?'p':''}" data-act="motset" data-k="rpop" data-v="${on?0:1}" aria-pressed="${on}">${on?L('On','Aktif'):L('Off','Mati')}</button></div></div></div>`+out.slice(i)};
  i18nAdd({'Evening reflection':'Refleksi malam','Your story today':'Cerita Anda hari ini'});
+})();
+
+/* ===== Polaris One 5.99 · Life loop: intention & vision, intuition journal, review, life map, people, checks, backup, reading list ===== */
+(function(){
+ const T=()=>todayS(),dd=v=>String(v||'').slice(0,10),uid=()=>'x'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+ const lf=()=>Object.assign({},(prefs().lf&&typeof prefs().lf==='object')?prefs().lf:{});
+ const live=a=>(a||[]).filter(x=>x&&!x.x);
+ async function lfSet(o){try{const pr=await DB.getProfile(),sv=pr&&pr.prefs&&pr.prefs.lf;if(sv&&typeof sv==='object'){const cur=lf(),m=Object.assign({},sv,cur);['intu','people','checks'].forEach(k=>{const by={};(sv[k]||[]).concat(cur[k]||[]).forEach(x=>{if(x&&x.id)by[x.id]=x});m[k]=Object.values(by)});S.profile.prefs=Object.assign({},S.profile.prefs||{},{lf:m})}}catch(e){}
+  await setPrefs({lf:Object.assign({},lf(),o)})}
+ const val=id=>String((document.getElementById(id)||{}).value||'').trim();
+ const fld=(id,lab,v,rows,ph,max)=>`<div class="fld"><label for="${id}">${lab}</label><textarea class="in" id="${id}" rows="${rows||2}" maxlength="${max||300}" ${ph?`placeholder="${esc(ph)}"`:''}>${esc(v||'')}</textarea></div>`;
+ const inp=(id,lab,v,type,extra)=>`<div class="fld"><label for="${id}">${lab}</label><input class="in" id="${id}" type="${type||'text'}" value="${esc(v==null?'':v)}" ${extra||''}></div>`;
+ const areas=()=>(D().portfolios||[]);
+ const aName=id=>{const p=areas().find(x=>x.id===id);return p?p.name:L('No area','Tanpa area')};
+ const foot=(act,lab)=>`<button class="btn" data-act="closeModal">${L('Cancel','Batal')}</button><button class="btn p" data-act="${act}">${lab||L('Save','Simpan')}</button>`;
+ /* ---------- Home: intention and vision ---------- */
+ window.niatCard=()=>{try{if(typeof isKid==='function'&&isKid())return '';const l=lf(),n=(l.niat&&l.niat.day===T())?l.niat:null,has=l.vision||l.identity||n;
+  const line=(lab,v)=>v?`<div class="sm" style="margin:3px 0"><b>${lab}:</b> ${esc(v)}</div>`:'';
+  return `<div class="card mt" style="border-left:5px solid #C8963E"><div class="ch"><h3>${L('Intention & vision','Niat dan visi')}</h3><span class="sp"></span><button class="btn s" data-act="niatedit">${has?L('Edit','Ubah'):L('Set','Isi')}</button></div>
+  ${has?line(L('Vision','Visi'),l.vision)+line(L('I am someone who','Saya orang yang'),l.identity)+(n?line(L('Today','Hari ini'),n.intent)+(n.obst?`<div class="sm" style="margin:3px 0"><b>${L('If','Jika')}</b> ${esc(n.obst)} <b>${L('then','maka')}</b> ${esc(n.plan||'')}</div>`:'')+line(L('Affirmation','Afirmasi'),n.afirm)+line(L('Good thought','Husnuzan'),n.husn):`<div class="sm mut">${L('No intention for today yet.','Belum ada niat untuk hari ini.')}</div>`)
+  :`<div class="sm ink2">${L('Write one vision sentence and today\'s intention. It guides your focus; the result comes from action.','Tulis satu kalimat visi dan niat hari ini. Niat mengarahkan fokus; hasil datang dari aksi.')}</div>`}</div>`}catch(e){return ''}};
+ ACT.niatedit=()=>{const l=lf(),n=(l.niat&&l.niat.day===T())?l.niat:{};
+  openModal(L('Intention & vision','Niat dan visi'),
+   fld('nt_vision',L('My vision in one sentence','Visi saya dalam satu kalimat'),l.vision,2,'',240)+
+   fld('nt_identity',L('I am someone who… (identity)','Saya orang yang… (identitas)'),l.identity,2,'',200)+
+   `<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">`+
+   fld('nt_intent',L('Today\'s intention (linked to an action)','Niat hari ini (terkait satu aksi)'),n.intent,2)+
+   fld('nt_obst',L('If this obstacle appears…','Jika hambatan ini muncul…'),n.obst,1)+
+   fld('nt_plan',L('…then I will','…maka saya akan'),n.plan,1)+
+   fld('nt_afirm',L('Affirmation (short, specific)','Afirmasi (singkat dan spesifik)'),n.afirm,1,'',160)+
+   fld('nt_husn',L('Good thought toward Allah (optional)','Husnuzan kepada Allah (opsional)'),n.husn,1,'',160)+
+   `<p class="xs mut">${L('Intention guides focus. Results come from action, effort and what is beyond your control.','Niat mengarahkan fokus. Hasil datang dari aksi, usaha, dan hal di luar kendali Anda.')}</p>`,foot('niatsave'))};
+ ACT.niatsave=async()=>{await lfSet({vision:val('nt_vision'),identity:val('nt_identity'),niat:{day:T(),intent:val('nt_intent'),obst:val('nt_obst'),plan:val('nt_plan'),afirm:val('nt_afirm'),husn:val('nt_husn')}});closeModal(true);toast(L('Saved','Tersimpan'));renderView()};
+ /* ---------- Intuition ---------- */
+ ACT.intnew=()=>openModal(L('New hunch','Firasat baru'),
+   `<p class="sm ink2">${L('Write the hunch BEFORE you decide. You will close it later.','Tulis firasatnya SEBELUM memutuskan. Anda menutupnya nanti.')}</p>`+
+   `<div class="fld"><label for="in_area">${L('Life area','Life Area')}</label><select class="in" id="in_area"><option value="">${L('No area','Tanpa area')}</option>${areas().map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></div>`+
+   fld('in_hunch',L('What does my gut say, and how strongly?','Apa kata firasat saya, dan seberapa kuat?'),'',3,'',400)+
+   fld('in_dec',L('What I decide to do','Yang saya putuskan'),'',2)+
+   inp('in_due',L('Check the result on','Cek hasilnya pada'),addD(T(),7),'date'),foot('intsave'));
+ ACT.intsave=async()=>{const h=val('in_hunch');if(!h)return toast(L('Write the hunch.','Tulis firasatnya.'),1);const a=live(lf().intu).concat([]);a.push({id:uid(),day:T(),area:val('in_area'),hunch:h,dec:val('in_dec'),due:val('in_due'),res:''});await lfSet({intu:(lf().intu||[]).concat([a[a.length-1]])});closeModal(true);toast(L('Saved','Tersimpan'));renderView()};
+ ACT.intclose=async el=>{const id=el.dataset.id,r=el.dataset.r,a=(lf().intu||[]).map(x=>x.id===id?Object.assign({},x,{res:r,closed:T()}):x);await lfSet({intu:a});renderView()};
+ ACT.intdel=async el=>{const id=el.dataset.id;await lfSet({intu:(lf().intu||[]).map(x=>x.id===id?Object.assign({},x,{x:1}):x)});renderView()};
+ function intuView(){const all=live(lf().intu),open=all.filter(x=>!x.res),closed=all.filter(x=>x.res&&x.res!=='u'),cl=all.filter(x=>x.res);
+  const right=closed.filter(x=>x.res==='r').length,pct=closed.length?Math.round(right/closed.length*100):null;
+  const by={};closed.forEach(x=>{const k=x.area||'';(by[k]=by[k]||{n:0,r:0}).n++;if(x.res==='r')by[k].r++});
+  const rows=Object.keys(by).map(k=>`<div class="row sm" style="padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(aName(k))}</span><span class="sp"></span><b>${Math.round(by[k].r/by[k].n*100)}%</b><span class="mut" style="margin-left:6px">(${by[k].r}/${by[k].n})</span></div>`).join('');
+  const btn=(id,r,t)=>`<button class="btn s" data-act="intclose" data-id="${esc(id)}" data-r="${r}">${t}</button>`;
+  return `<div class="card"><div class="ch"><h3>${L('Intuition journal','Jurnal intuisi')}</h3><span class="sp"></span><button class="btn p s" data-act="intnew">${L('New hunch','Firasat baru')}</button></div>
+  <p class="sm ink2">${L('Intuition is reliable mostly where you get steady feedback. Log hunches and their results to learn where yours can be trusted.','Intuisi paling bisa diandalkan di bidang yang memberi umpan balik teratur. Catat firasat dan hasilnya untuk tahu di bidang mana firasat Anda layak dipercaya.')}</p>
+  <div class="row" style="gap:18px;flex-wrap:wrap"><div><div style="font-size:1.6em;font-weight:700">${pct==null?'–':pct+'%'}</div><div class="xs">${L('hit rate','tingkat tepat')}</div></div><div><div style="font-size:1.6em;font-weight:700">${closed.length}</div><div class="xs">${L('closed','ditutup')}</div></div><div><div style="font-size:1.6em;font-weight:700">${open.length}</div><div class="xs">${L('open','terbuka')}</div></div></div>
+  ${closed.length>=3?`<p class="xs mut" style="margin-top:8px">${L('With few entries the rate is only a hint.','Dengan entri sedikit, angka ini hanya petunjuk.')}</p>`:''}</div>
+  <div class="card mt"><div class="ch"><h3>${L('Open hunches','Firasat terbuka')}</h3></div>${open.length?open.slice().sort((a,b)=>String(a.due).localeCompare(String(b.due))).map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="sm"><b>${esc(x.hunch)}</b></div><div class="xs mut">${esc(aName(x.area))} · ${esc(fmtD(x.day))}${x.dec?' · '+esc(x.dec):''}${x.due?' · '+L('check','cek')+' '+esc(fmtD(x.due)):''}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${btn(x.id,'r',L('Right','Tepat'))}${btn(x.id,'w',L('Wrong','Meleset'))}${btn(x.id,'u',L('Unclear','Belum jelas'))}<button class="btn s" data-act="intdel" data-id="${esc(x.id)}">${L('Remove','Hapus')}</button></div></div>`).join(''):`<p class="sm mut">${L('No open hunches.','Tidak ada firasat terbuka.')}</p>`}</div>
+  ${rows?`<div class="card mt"><div class="ch"><h3>${L('By life area','Per Life Area')}</h3></div>${rows}</div>`:''}
+  ${cl.length?`<div class="card mt"><div class="ch"><h3>${L('History','Riwayat')}</h3></div>${cl.slice().sort((a,b)=>String(b.closed).localeCompare(String(a.closed))).slice(0,10).map(x=>`<div class="sm" style="padding:5px 0;border-bottom:1px solid var(--line)">${x.res==='r'?'✅':x.res==='w'?'❌':'➖'} ${esc(x.hunch)}<span class="xs mut"> · ${esc(aName(x.area))}</span></div>`).join('')}</div>`:''}`}
+ /* ---------- Review ---------- */
+ const ws=d=>{const x=new Date(d+'T00:00:00');return addD(d,-((x.getDay()+6)%7))};
+ const dOf=r=>dd(r.action_date||r.evidence_date||r.date_found||r.record_date||r.entry_date||r.meeting_date||r.date||r.created_at);
+ const inR=(rows,a,b)=>rows.filter(r=>{const d=dOf(r);return d>=a&&d<=b}).length;
+ function reviewView(){const t=T(),w0=ws(t),w1=addD(w0,6),p0=addD(w0,-7),p1=addD(w0,-1),d=D(),refl=mot().refl||[];
+  const done=(d.daily_actions||[]).filter(x=>isDone(x.status));
+  const rd=(a,b)=>refl.filter(r=>r.day>=a&&r.day<=b).length,ic=(a,b)=>live(lf().intu).filter(x=>x.closed&&x.closed>=a&&x.closed<=b).length;
+  const wrow=[[L('Actions done','Aksi selesai'),inR(done,w0,w1),inR(done,p0,p1)],[L('Reflection nights','Malam refleksi'),rd(w0,w1),rd(p0,p1)],[L('Evidence','Bukti'),inR(d.evidence||[],w0,w1),inR(d.evidence||[],p0,p1)],[L('Problems found','Masalah ditemukan'),inR(d.problems||[],w0,w1),inR(d.problems||[],p0,p1)],[L('Hunches closed','Firasat ditutup'),ic(w0,w1),ic(p0,p1)]];
+  const dl=(a,b)=>{const x=a-b;return `<span class="${x>0?'':'mut'}">${x>0?'▲ +'+x:x<0?'▼ '+x:'='}</span>`};
+  const tbl=rows=>`<div style="overflow-x:auto"><table class="tbl" style="width:100%"><thead><tr><th></th><th>${rows.h1}</th><th>${rows.h2}</th><th>Δ</th></tr></thead><tbody>${rows.r.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${dl(r[1],r[2])}</td></tr>`).join('')}</tbody></table></div>`;
+  const y=+t.slice(0,4),ys=n=>[n+'-01-01',n+'-12-31'],[a0,a1]=ys(y),[b0,b1]=ys(y-1);
+  const yr=[[L('Actions done','Aksi selesai'),inR(done,a0,a1),inR(done,b0,b1)],[L('Reflection nights','Malam refleksi'),rd(a0,a1),rd(b0,b1)],[L('Evidence','Bukti'),inR(d.evidence||[],a0,a1),inR(d.evidence||[],b0,b1)],[L('Problems found','Masalah ditemukan'),inR(d.problems||[],a0,a1),inR(d.problems||[],b0,b1)],[L('Meetings','Rapat'),inR(d.meetings||[],a0,a1),inR(d.meetings||[],b0,b1)],[L('Finance entries','Catatan keuangan'),inR(d.finance_entries||[],a0,a1),inR(d.finance_entries||[],b0,b1)],[L('Health records','Catatan kesehatan'),inR(d.health_records||[],a0,a1),inR(d.health_records||[],b0,b1)],[L('Hunches logged','Firasat dicatat'),live(lf().intu).filter(x=>x.day>=a0&&x.day<=a1).length,live(lf().intu).filter(x=>x.day>=b0&&x.day<=b1).length]];
+  /* energy, last 28 days */
+  const en={};refl.filter(r=>r.day>=addD(t,-27)).forEach(r=>(r.en||[]).forEach(e=>{const k=e.a||'';(en[k]=en[k]||{up:0,dn:0});e.v>0?en[k].up++:en[k].dn++}));
+  const ek=Object.keys(en),enRows=ek.map(k=>`<div class="row sm" style="padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(aName(k))}</span><span class="sp"></span><span>⬆ ${en[k].up}</span><span style="margin-left:10px">⬇ ${en[k].dn}</span></div>`).join('');
+  const best=ek.slice().sort((a,b)=>(en[b].up-en[b].dn)-(en[a].up-en[a].dn))[0],low=ek.slice().sort((a,b)=>(en[a].up-en[a].dn)-(en[b].up-en[b].dn))[0];
+  const nW=rd(w0,w1);let concl;
+  if(nW<3)concl=L('Write the evening reflection on at least three nights this week.','Tulis refleksi malam minimal tiga malam minggu ini.');
+  else if(ek.length&&low&&en[low].dn>en[low].up)concl=L('"'+aName(low)+'" has been draining you lately. Ask what to change or drop.','"'+aName(low)+'" akhir-akhir ini menguras energi. Tanyakan apa yang diubah atau dilepas.');
+  else if(best)concl=L('"'+aName(best)+'" gives you energy. Give it a protected block next week.','"'+aName(best)+'" memberi Anda energi. Beri ia satu blok waktu terlindungi minggu depan.');
+  else concl=L('Steady week. Pick one intention for next week.','Minggu yang stabil. Pilih satu niat untuk minggu depan.');
+  return `<div class="card"><div class="ch"><h3>${L('This week','Minggu ini')}</h3></div><p class="sm" style="margin:0 0 8px"><b>${esc(concl)}</b></p>${tbl({h1:L('This week','Minggu ini'),h2:L('Last week','Minggu lalu'),r:wrow})}</div>
+  <div class="card mt"><div class="ch"><h3>${L('This year vs last year','Tahun ini dan tahun lalu')}</h3></div>${tbl({h1:String(y),h2:String(y-1),r:yr})}<p class="xs mut" style="margin:8px 0 0">${L('Counts of what you recorded. A lower number can also mean you recorded less.','Jumlah yang Anda catat. Angka lebih rendah bisa juga berarti Anda mencatat lebih sedikit.')}</p></div>
+  <div class="card mt"><div class="ch"><h3>${L('Energy, last 4 weeks','Energi, 4 minggu terakhir')}</h3></div>${enRows||`<p class="sm mut">${L('Mark ⬆ or ⬇ on finished actions in the evening reflection to see which areas give and drain energy.','Tandai ⬆ atau ⬇ pada aksi selesai di refleksi malam untuk melihat area mana yang memberi dan menguras energi.')}</p>`}</div>`}
+ /* ---------- Life map ---------- */
+ const LM=()=>[['career',L('Career','Karier'),L('A visible piece of work, and a mentor','Karya yang terlihat, dan seorang mentor'),L('Visible works per year','Karya terlihat per tahun')],['work',L('Work','Pekerjaan'),L('Protected deep-focus blocks','Blok fokus dalam yang terlindungi'),L('Blocks per week','Blok per minggu')],['family',L('Family','Keluarga'),L('Scheduled phone-free time','Waktu berkualitas terjadwal tanpa ponsel'),L('Hours per week','Jam per minggu')],['people',L('People','Hubungan'),L('Regular contact and appreciation','Kontak rutin dan apresiasi'),L('Contacts per month','Kontak per bulan')],['body',L('Body','Fisik'),L('Regular sleep and strength training','Tidur teratur dan olahraga kekuatan'),L('Training days per week','Hari olahraga per minggu')],['mind',L('Mind','Mental'),L('Real recovery and regular reflection','Pemulihan nyata dan refleksi rutin'),L('Reflection nights per week','Malam refleksi per minggu')],['money',L('Money','Finansial'),L('Emergency fund, insurance, automatic investing','Dana darurat, asuransi, investasi otomatis'),L('Months of emergency fund','Bulan dana darurat')],['faith',L('Faith','Rohani'),L('On-time prayer, Qur\'an, charity','Salat tepat waktu, tilawah, sedekah'),L('% prayers on time','% salat tepat waktu')]];
+ const pbar2=p=>`<div style="height:6px;border-radius:4px;background:var(--line,#ddd);margin:4px 0"><i style="display:block;height:100%;width:${Math.max(0,Math.min(100,p))}%;border-radius:4px;background:#4a8f6a"></i></div>`;
+ const dueP=p=>{const e=+p.every||30;if(!p.last)return true;return (new Date(T()+'T00:00:00')-new Date(p.last+'T00:00:00'))/864e5>=e};
+ function mapView(){const m=lf().map||{},ppl=live(lf().people),cks=live(lf().checks);
+  const a=LM().map(r=>{const o=m[r[0]]||{},p=+o.pct||0;return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:8px"><b>${esc(r[1])}</b><span class="sp"></span><button class="btn s" data-act="lmedit" data-k="${r[0]}">${L('Edit','Ubah')}</button></div><div class="sm">${esc(o.target||r[2])}</div><div class="xs mut">${esc(o.measure||r[3])}${o.note?' · '+esc(o.note):''}</div>${pbar2(p)}<div class="xs mut">${p}%</div></div>`}).join('');
+  const pl=ppl.length?ppl.map(p=>`<div class="row sm" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><span style="flex:1 1 140px"><b>${esc(p.name)}</b> <span class="xs mut">${L('every','tiap')} ${p.every||30} ${L('days','hari')}${p.last?' · '+L('last','terakhir')+' '+esc(fmtD(p.last)):''}</span></span>${dueP(p)?`<span class="badge b-amber">${L('Due','Waktunya')}</span>`:''}<button class="btn s" data-act="plseen" data-id="${esc(p.id)}">${L('Contacted today','Sudah dihubungi')}</button><button class="btn s" data-act="pldel" data-id="${esc(p.id)}">${L('Remove','Hapus')}</button></div>`).join(''):`<p class="sm mut">${L('Add the few people who matter most.','Tambahkan beberapa orang yang paling penting.')}</p>`;
+  const ck=cks.length?cks.slice().sort((a,b)=>String(a.due).localeCompare(String(b.due))).map(c=>`<div class="row sm" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap"><span style="flex:1 1 140px">${c.done?'✅':'⬜'} ${esc(c.title)} <span class="xs mut">${c.done?esc(fmtD(c.done)):esc(fmtD(c.due))}</span></span>${!c.done?`<button class="btn s" data-act="ckdone" data-id="${esc(c.id)}">${L('Done','Selesai')}</button>`:''}<button class="btn s" data-act="ckdel" data-id="${esc(c.id)}">${L('Remove','Hapus')}</button></div>`).join(''):`<p class="sm mut">${L('No checks yet.','Belum ada pengecekan.')}</p>`;
+  const bk=lf().backup;
+  return `<div class="card"><div class="ch"><h3>${L('Life map','Peta hidup')}</h3></div><p class="sm ink2">${L('One yearly target and one measure for each part of life. Update the progress when you review.','Satu target tahunan dan satu ukuran untuk tiap bagian hidup. Perbarui kemajuannya saat tinjauan.')}</p>${a}</div>
+  <div class="card mt"><div class="ch"><h3>${L('Important people','Orang penting')}</h3><span class="sp"></span><button class="btn s p" data-act="pladd">${L('Add','Tambah')}</button></div>${pl}</div>
+  <div class="card mt"><div class="ch"><h3>${L('Yearly checks','Pengecekan tahunan')}</h3><span class="sp"></span><button class="btn s" data-act="ckpack">${L('Add common ones','Tambah yang umum')}</button><button class="btn s p" data-act="ckadd">${L('Add','Tambah')}</button></div>${ck}</div>
+  <div class="card mt"><div class="ch"><h3>${L('Backup','Cadangan')}</h3></div><p class="sm ink2">${L('Save a copy of your reflections, intentions, hunches and life map as a file you keep.','Simpan salinan refleksi, niat, firasat, dan peta hidup sebagai berkas milik Anda.')}</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn s p" data-act="lfexport">${L('Export file','Ekspor berkas')}</button><span class="xs mut">${bk?L('Last backup','Cadangan terakhir')+': '+esc(fmtD(bk)):L('No backup yet.','Belum ada cadangan.')}</span></div></div>`}
+ ACT.lmedit=el=>{const k=el.dataset.k,r=LM().find(x=>x[0]===k),o=((lf().map||{})[k])||{};
+  openModal(r[1],fld('lm_t',L('Target for this year','Target tahun ini'),o.target||r[2],2)+fld('lm_m',L('How I measure it','Cara mengukur'),o.measure||r[3],1)+inp('lm_p',L('Progress (0 to 100)','Kemajuan (0 sampai 100)'),o.pct||0,'number','min="0" max="100"')+fld('lm_n',L('Next step','Langkah berikutnya'),o.note,1),foot('lmsave').replace('data-act="lmsave"','data-act="lmsave" data-k="'+k+'"'))};
+ ACT.lmsave=async el=>{const k=el.dataset.k,m=Object.assign({},lf().map||{});m[k]={target:val('lm_t'),measure:val('lm_m'),pct:Math.max(0,Math.min(100,+val('lm_p')||0)),note:val('lm_n')};await lfSet({map:m});closeModal(true);toast(L('Saved','Tersimpan'));renderView()};
+ ACT.pladd=()=>openModal(L('Important person','Orang penting'),inp('pl_n',L('Name','Nama'),'','text')+inp('pl_e',L('Stay in touch every (days)','Hubungi tiap (hari)'),30,'number','min="1" max="365"')+inp('pl_l',L('Last contact','Kontak terakhir'),'','date'),foot('plsave'));
+ ACT.plsave=async()=>{const n=val('pl_n');if(!n)return toast(L('Enter a name.','Isi nama.'),1);await lfSet({people:(lf().people||[]).concat([{id:uid(),name:n,every:Math.max(1,+val('pl_e')||30),last:val('pl_l')}])});closeModal(true);renderView()};
+ ACT.plseen=async el=>{await lfSet({people:(lf().people||[]).map(p=>p.id===el.dataset.id?Object.assign({},p,{last:T()}):p)});renderView()};
+ ACT.pldel=async el=>{await lfSet({people:(lf().people||[]).map(p=>p.id===el.dataset.id?Object.assign({},p,{x:1}):p)});renderView()};
+ ACT.ckadd=()=>openModal(L('Check','Pengecekan'),inp('ck_t',L('What to check','Yang dicek'),'','text')+inp('ck_d',L('Due date','Tenggat'),addD(T(),30),'date'),foot('cksave'));
+ ACT.cksave=async()=>{const t=val('ck_t');if(!t)return toast(L('Enter a title.','Isi judul.'),1);await lfSet({checks:(lf().checks||[]).concat([{id:uid(),title:t,due:val('ck_d'),done:''}])});closeModal(true);renderView()};
+ ACT.ckpack=async()=>{const have=live(lf().checks).map(c=>c.title.toLowerCase()),base=[L('Medical check-up','Pemeriksaan kesehatan tahunan'),L('Dental check','Cek gigi'),L('Eye check','Cek mata'),L('Blood pressure and glucose','Tekanan darah dan gula darah'),L('Insurance review','Tinjau asuransi'),L('Emergency fund review','Tinjau dana darurat'),L('Important family documents','Dokumen penting keluarga')];
+  const add=base.filter(b=>!have.includes(b.toLowerCase())).map((b,i)=>({id:uid(),title:b,due:addD(T(),30+i*14),done:''}));if(!add.length)return toast(L('Already added.','Sudah ditambahkan.'));await lfSet({checks:(lf().checks||[]).concat(add)});toast(add.length+' '+L('added','ditambahkan'));renderView()};
+ ACT.ckdone=async el=>{await lfSet({checks:(lf().checks||[]).map(c=>c.id===el.dataset.id?Object.assign({},c,{done:T()}):c)});renderView()};
+ ACT.ckdel=async el=>{await lfSet({checks:(lf().checks||[]).map(c=>c.id===el.dataset.id?Object.assign({},c,{x:1}):c)});renderView()};
+ ACT.lfexport=async()=>{try{download('polaris-reflection-'+T()+'.json',JSON.stringify({exported:T(),reflections:mot().refl||[],life:lf()},null,1),'application/json');await lfSet({backup:T()});toast(L('Exported','Diekspor'));renderView()}catch(e){toast(L('Export failed','Ekspor gagal'),1)}};
+ /* ---------- journey tabs ---------- */
+ const NEW=()=>[['intuit',L('Intuition','Intuisi')],['review',L('Review','Tinjauan')],['map',L('Life map','Peta hidup')]];
+ const OLD=()=>[['progress',L('Progress','Kemajuan')],['badges',L('Badges','Lencana')],['words',L('Words','Kata')],['xp','XP'],['reflect',L('Reflection','Refleksi')]];
+ const bar=t=>`<div class="seg" role="group" style="margin-bottom:12px;flex-wrap:wrap;gap:4px">${OLD().concat(NEW()).map(x=>`<button class="btn s ${x[0]===t?'p':''}" data-act="jytab" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+ const oj=VIEWS['growth/journey'];
+ VIEWS['growth/journey']=function(){const t=S.ui.jyTab;
+  if(t==='intuit')return bar(t)+intuView();if(t==='review')return bar(t)+reviewView();if(t==='map')return bar(t)+mapView();
+  let out=oj.apply(this,arguments);const k=out.indexOf('data-t="reflect">');if(k<0)return out;const e=out.indexOf('</button>',k)+9;
+  out=out.slice(0,e)+NEW().map(x=>`<button class="btn s" data-act="jytab" data-t="${x[0]}">${x[1]}</button>`).join('')+out.slice(e);
+  return out.replace('style="margin-bottom:12px">','style="margin-bottom:12px;flex-wrap:wrap;gap:4px">')};
+ /* ---------- reading list into the Knowledge Base ---------- */
+ const BK=[
+ ['Designing Your Life','Burnett & Evans','minat','Catat aktivitas mana yang memberi energi dan keterlibatan, lalu rancang hidup dari situ.'],
+ ['Flow','Mihaly Csikszentmihalyi','minat','Keterlibatan dalam tertinggi muncul saat tantangan seimbang dengan kemampuan.'],
+ ['Essentialism','Greg McKeown','minat','Pilih sedikit hal yang paling penting, lepaskan sisanya.'],
+ ['The Secret','Rhonda Byrne','niat','Fokus dan visualisasi tujuan. Baca dengan kritis: hasil tetap datang dari aksi dan faktor di luar kendali.'],
+ ['Think and Grow Rich','Napoleon Hill','niat','Tujuan yang jelas, keyakinan, dan ketekunan sebagai dasar pencapaian.'],
+ ['The Power of Your Subconscious Mind','Joseph Murphy','niat','Keyakinan dan kebiasaan berpikir mengarahkan tindakan; gunakan afirmasi dan niat yang terikat aksi.'],
+ ['The Game of Life and How to Play It','Florence Scovel Shinn','niat','Afirmasi singkat, melepas rasa takut dan dendam, menyimak petunjuk batin, memberi dan menerima.'],
+ ['Atomic Habits','James Clear','kebiasaan','Perubahan kecil berantai, kebiasaan mengikuti identitas, rancang isyarat dan kemudahan.'],
+ ['Tiny Habits','BJ Fogg','kebiasaan','Mulai dari perilaku sangat kecil yang dikaitkan dengan kebiasaan yang sudah ada.'],
+ ['The Obstacle Is the Way','Ryan Holiday','stoik','Hambatan bisa dijadikan jalan: persepsi, tindakan, dan kemauan.'],
+ ['Rethinking Positive Thinking','Gabriele Oettingen','hambatan','Bayangkan tujuan dan hambatannya sekaligus, lalu buat rencana jika-maka (WOOP).'],
+ ['Getting Things Done','David Allen','aksi','Tangkap semua, tentukan langkah berikutnya, tinjau rutin.'],
+ ['Deep Work','Cal Newport','aksi','Lindungi blok waktu fokus dalam tanpa gangguan.'],
+ ['The 7 Habits of Highly Effective People','Stephen Covey','aksi','Proaktif, mulai dari tujuan akhir, utamakan yang utama, lingkaran pengaruh.'],
+ ['Blink','Malcolm Gladwell','intuisi','Penilaian cepat kadang sangat akurat, kadang bias. Uji dengan catatan hasil.'],
+ ['Gut Feelings','Gerd Gigerenzer','intuisi','Aturan praktis dan insting bisa unggul di kondisi tertentu.'],
+ ['Incognito: The Secret Lives of the Brain','David Eagleman','intuisi','Sebagian besar proses otak tidak disadari; alasan yang kita ceritakan tidak selalu penyebabnya.'],
+ ['Thinking, Fast and Slow','Daniel Kahneman','intuisi','Dua cara berpikir; intuisi layak dipercaya hanya di bidang teratur dengan umpan balik.'],
+ ['The Social Animal','David Brooks','hubungan','Emosi, hubungan, dan lingkungan membentuk keputusan dan keberhasilan.'],
+ ['Meditations','Marcus Aurelius','stoik','Catatan pribadi seorang kaisar tentang disiplin, tugas, dan ketenangan.'],
+ ['Letters from a Stoic','Seneca','stoik','Surat tentang waktu, persahabatan, dan tinjauan diri harian.'],
+ ['Enchiridion','Epictetus','stoik','Bedakan yang ada dalam kendali dan yang tidak.'],
+ ['A Guide to the Good Life','William B. Irvine','stoik','Pengantar praktis Stoikisme: visualisasi negatif, kendali, latihan kecil.'],
+ ['The Daily Stoic','Ryan Holiday & Stephen Hanselman','stoik','Satu latihan Stoik untuk setiap hari.'],
+ ["Man's Search for Meaning",'Viktor Frankl','makna','Makna sebagai sumber ketahanan dalam penderitaan.'],
+ ['Mindset','Carol Dweck','pola pikir','Pola pikir bertumbuh: kemampuan dapat dikembangkan; kata kuncinya "belum".'],
+ ['How to Win Friends and Influence People','Dale Carnegie','hubungan','Apresiasi tulus, minat pada orang lain, mendengarkan.'],
+ ['Nonviolent Communication','Marshall Rosenberg','hubungan','Amati, rasakan, ungkap kebutuhan, ajukan permintaan.'],
+ ['The Psychology of Money','Morgan Housel','keuangan','Perilaku lebih menentukan daripada kecerdasan; cadangan dan kesabaran.'],
+ ['Ihya Ulumuddin','Al-Ghazali','rohani','Kitab tentang ilmu, ibadah, akhlak, dan pembersihan jiwa, termasuk muhasabah.'],
+ ['Riyadhus Shalihin','Imam An-Nawawi','rohani','Kumpulan hadis tentang niat, akhlak, dan amal harian.'],
+ ['Al-Hikam','Ibn Athaillah','rohani','Hikmah singkat tentang tawakal, ikhtiar, dan hubungan dengan Allah.']];
+ const bkTitle=b=>b[0]+' ('+b[1]+')';
+ const kv=VIEWS['growth/knowledge'];
+ VIEWS['growth/knowledge']=function(){const out=kv.apply(this,arguments);const have=(D().knowledge||[]).map(k=>String(k.title||'').toLowerCase()),miss=BK.filter(b=>!have.includes(bkTitle(b).toLowerCase())).length;
+  const card=`<div class="card" style="margin-bottom:10px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 220px"><b>${L('Reading list','Daftar bacaan')}</b><div class="sm ink2">${miss?L(miss+' popular books on habits, intuition, Stoicism, intention and faith can be added here as learning items.',miss+' buku populer tentang kebiasaan, intuisi, Stoikisme, niat, dan rohani bisa ditambahkan di sini sebagai bahan belajar.'):L('All books are already in your Knowledge Base.','Semua buku sudah ada di Knowledge Base Anda.')}</div></div>${miss?`<button class="btn p s" data-act="bookpack">${L('Add books','Tambah buku')} (${miss})</button>`:''}</div></div>`;
+  return card+out};
+ ACT.bookpack=async()=>{const have=(D().knowledge||[]).map(k=>String(k.title||'').toLowerCase());
+  const rows=BK.filter(b=>!have.includes(bkTitle(b).toLowerCase())).map(b=>({title:bkTitle(b),category:'Reference',content:b[3]+'\n\n'+L('Loop stage','Tahap loop')+': '+b[2]+'. '+L('Summary in my own words; read the book for the full idea.','Ringkasan dengan kata sendiri; baca bukunya untuk gagasan utuh.'),tags:'buku,'+b[2]}));
+  if(!rows.length)return toast(L('Already added.','Sudah ditambahkan.'));
+  try{const r=await DB.insertMany('knowledge',rows);D().knowledge=(D().knowledge||[]).concat(r);toast(rows.length+' '+L('books added','buku ditambahkan'))}catch(e){toast(L('Could not add the books: ','Gagal menambah buku: ')+(e&&e.message||''),1)}renderView()};
+ i18nAdd({'Intention & vision':'Niat dan visi','Life map':'Peta hidup','Intuition':'Intuisi','Review':'Tinjauan'});
 })();
 
 (async function boot(){
