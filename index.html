@@ -28360,6 +28360,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
 RELEASE_NOTES.unshift({rev:'99',date:'2027-01-02',groups:[
+ {t:'Reflection on Home',items:[['Reflection button on Home all day','Write or vent any time. One reflection per day: pressing it again updates today\'s entry, and a new day starts a new one.']]},
  {t:'Guides',items:[['Page guide link','Every page has a small Guide link: suggestion, how to fill in, how to process and how to finish, with links to the full guide and related pages.']]},
  {t:'4.1 Intention and reflection',items:[['Intention & vision card on Home','One vision sentence, an identity, a daily intention, an obstacle plan (if-then), an affirmation and an optional good-thought line. It guides focus; results still come from action.'],['Deeper evening reflection','Control and what you release, three gratitudes, what you may not be aware of, muhasabah, and which action gave energy.']]},
  {t:'4.3 Intuition and interest',items:[['Intuition journal','Write a hunch before a decision, close it later as right, wrong or unclear, and see your hit rate per life area.'],['Energy summary','Which life areas give and drain energy, from your reflections.'],['Weekly and yearly review','This week against last week, and this year against last year.']]},
@@ -34550,14 +34551,14 @@ agApply=async function(src,it,rules,dry){
  ACT.rfen=el=>{const i=+el.dataset.i,v=+el.dataset.v;S.ui.rfEn=S.ui.rfEn||{};S.ui.rfEn[i]=S.ui.rfEn[i]===v?0:v;const cur=S.ui.rfEn[i];el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('p',+b.dataset.v===cur))};
  function openRefl(){
   if(document.querySelector('#layer .mback .rfmark'))return;
-  const d=openModal(L('Evening reflection','Refleksi malam'),`<div class="rfmark">${reflHtml()}</div>`,`<button class="btn" data-act="rfskip">${L('Skip today','Lewati hari ini')}</button><button class="btn" data-act="rfsnooze">${L('Later (30 min)','Nanti (30 menit)')}</button><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button>`,'rfwide');return d}
+  const d=openModal(done()?L('Today\'s reflection (update)','Refleksi hari ini (perbarui)'):L('Evening reflection','Refleksi malam'),`<div class="rfmark">${reflHtml()}</div>`,`<button class="btn" data-act="rfskip">${L('Skip today','Lewati hari ini')}</button><button class="btn" data-act="rfsnooze">${L('Later (30 min)','Nanti (30 menit)')}</button><button class="btn p" data-act="rfsave">${done()?L('Update reflection','Perbarui refleksi'):L('Save reflection','Simpan refleksi')}</button>`,'rfwide');return d}
  window.openRefl=openRefl;
  const val=id=>String((document.getElementById(id)||{}).value||'').trim();
  const collect=()=>({story:val('rf_story').slice(0,1500),i:val('rf_i').slice(0,300),ci:val('rf_ci'),co:val('rf_co'),th:val('rf_th'),rl:val('rf_rl'),un:val('rf_un'),mh:val('rf_mh')});
  async function draft(){const c=collect();if(Object.values(c).some(Boolean))await motSet({rflDraft:Object.assign({day:T()},c)})}
  ACT.rfsave=async()=>{const c=collect();if(!Object.values(c).some(Boolean))return toast(L('Write at least one line.','Tulis setidaknya satu baris.'),1);
   const f=facts(),en=[];f.done.slice(0,6).forEach((x,ix)=>{const v=(S.ui.rfEn||{})[ix];if(v){const a=(D().activities||[]).find(q=>q.id===x.activity_id);en.push({t:x.title,a:x.portfolio_id||(a&&a.portfolio_id)||'',v})}});
-  const e={day:T(),story:c.story,intent:c.i,ci:c.ci,co:c.co,th:c.th,rl:c.rl,un:c.un,mh:c.mh};if(en.length)e.en=en;
+  const nw=new Date(),e={day:T(),at:String(nw.getHours()).padStart(2,'0')+':'+String(nw.getMinutes()).padStart(2,'0'),story:c.story,intent:c.i,ci:c.ci,co:c.co,th:c.th,rl:c.rl,un:c.un,mh:c.mh};if(en.length)e.en=en;
   const rf=(mot().refl||[]).filter(r=>r.day!==T());rf.push(e);
   await motSet({refl:rf.slice(-90),rflDraft:null});clearNote();S.ui.rfEn={};try{closeModal(true)}catch(_){}
   toast(L('Reflection saved','Refleksi tersimpan'));cele(L('Reflection saved. Rest well.','Refleksi tersimpan. Istirahat yang cukup.'));setTimeout(motSync,400);renderView()};
@@ -34571,7 +34572,9 @@ agApply=async function(src,it,rules,dry){
  /* the reflection card on Home, after the reflection hour */
  const done=()=>(mot().refl||[]).some(r=>r.day===T());
  const after=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')>=(mot().hour||'20:00')};
- window.reflNudge=()=>{if(done()||!after())return '';return `<div class="card mt" style="border-left:5px solid #7C5CD6"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px"><b>${L('Evening reflection','Refleksi malam')}</b><div class="sm ink2">${L('Tell how today went, with your proof and open problems.','Ceritakan harimu, lengkap dengan bukti dan masalah yang terbuka.')}</div></div><button class="btn p" data-act="rfopen">${L('Write now','Tulis sekarang')}</button></div></div>`};
+ window.reflNudge=()=>{const dn=done(),rT=(mot().refl||[]).find(r=>r.day===T()),late=!dn&&after();
+  const txt=dn?L('Today\'s reflection is saved'+(rT&&rT.at?' at '+rT.at:'')+'. You can add to it any time; tomorrow starts a new one.','Refleksi hari ini tersimpan'+(rT&&rT.at?' pukul '+rT.at:'')+'. Anda bisa menambahnya kapan saja; besok dibuka yang baru.'):(late?L('Tell how today went, with your proof and open problems.','Ceritakan harimu, lengkap dengan bukti dan masalah yang terbuka.'):L('Want to vent or write something down? It is saved for today and you can update it all day.','Ingin curhat atau menulis sesuatu? Tersimpan untuk hari ini dan bisa diperbarui sepanjang hari.'));
+  return `<div class="card mt" style="border-left:5px solid ${dn?'#4a8f6a':'#7C5CD6'}"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px"><b>${L('Reflection','Refleksi')}</b><div class="sm ink2">${txt}</div></div><button class="btn ${late?'p':''}" data-act="rfopen">${dn?L('Add or edit','Tambah atau ubah'):(late?L('Write now','Tulis sekarang'):L('Write','Tulis'))}</button></div></div>`};
  ACT.rfopen=()=>openRefl();
  /* the popup at the reflection hour */
  function due(){try{const m=mot();if(m.rpop===false||!S.profile||typeof isKid==='function'&&isKid())return false;if(!document.getElementById('view'))return false;
