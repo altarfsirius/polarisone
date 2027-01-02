@@ -1702,7 +1702,7 @@ function quickPop(){return `<div class="pop" style="width:240px">${quickAllowed(
 function bellPop(){const a=alerts();return `<div class="pop">${a.length?a.slice(0,30).map(x=>`<div class="it" data-act="alertgo" ${x.fn?`data-fn="${x.fn}"`:''} ${x.k?`data-k="${x.k}" data-id="${x.id}"`:`data-p="${x.go[0]}" data-s="${x.go[1]}"`}><span class="badge b-${x.tone}" style="align-self:flex-start">${esc(x.t)}</span><span class="sm" style="flex:1">${esc(trunc(x.m,70))}</span></div>`).join(''):'<div class="empty-mini">You are all caught up.</div>'}</div>`}
 function renderTop(){
   const n=navP(S.route.p),al=alerts().length,isHome=S.route.p==='dashboard';
-  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b5</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
+  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b6</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
   <div style="position:relative"><button class="iconbtn" data-act="bell" aria-label="${al?(al>99?'99+':al)+' ':''}Notifications">${ic('bell')}${al?`<span class="dot">${al>99?'99+':al}</span>`:''}</button>${S.pop==='bell'?bellPop():''}</div>
   <div class="seg noprint" role="group" aria-label="Language" data-noi18n style="margin-left:6px"><button class="btn s ${S.lang==='en'?'p':''}" data-act="lang" data-v="en" title="English">EN</button><button class="btn s ${S.lang==='id'?'p':''}" data-act="lang" data-v="id" title="Bahasa Indonesia">ID</button></div>
   ${!isHome&&quickAllowed().length?`<div style="position:relative" class="noprint newbtn"><button class="btn p" data-act="quickmenu">${ic('plus')} New</button>${S.pop==='quick'&&window.innerWidth>900?quickPop():''}</div>`:''}`;
@@ -22023,7 +22023,7 @@ function schBody(n){
     const ul=document.createElement('ul');ul.className='pk-l';ul.id=id;ul.setAttribute('role','listbox');ul.setAttribute('aria-label',lab);
     box.append(q,ul);document.body.append(back,box);
     const c=cur={sel,box,back,q,ul,all,shown:[],act:-1,guard:Date.now()};
-    const touchG=()=>{c.guard=Date.now()};q.addEventListener('focus',touchG);q.addEventListener('input',touchG);q.addEventListener('keydown',touchG);q.addEventListener('touchstart',touchG,{passive:true});
+    const touchG=()=>{c.guard=Date.now()};q.addEventListener('focus',touchG);q.addEventListener('blur',touchG);q.addEventListener('input',touchG);q.addEventListener('keydown',touchG);q.addEventListener('touchstart',touchG,{passive:true});
     const busy=()=>document.activeElement===q||Date.now()-c.guard<1200;
     const r=sel.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,sheet=vw<600||(matchMedia&&matchMedia('(pointer:coarse)').matches&&vw<800);
     if(sheet)box.classList.add('sheet');
@@ -22070,7 +22070,7 @@ function schBody(n){
     ul.addEventListener('click',e=>{const li=e.target.closest('.pk-o');if(li)choose(c,c.shown[+li.dataset.k])});
     back.addEventListener('mousedown',e=>{e.preventDefault();if(busy())return;close(true)});
     back.addEventListener('touchstart',e=>{e.preventDefault();if(busy())return;close(true)},{passive:false});
-    const vv=window.visualViewport,fit=()=>{if(!sheet||!vv)return;const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);box.style.setProperty('bottom',(kb+8)+'px','important');box.style.setProperty('max-height',Math.max(160,Math.min(vv.height-24,window.innerHeight*.7))+'px','important')};c.onvv=fit;if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+    const vv=window.visualViewport,fit=()=>{if(!sheet||!vv)return;c.guard=Date.now();const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop),ex=kb>120?60:0;box.style.setProperty('bottom',(kb+ex+8)+'px','important');box.style.setProperty('max-height',Math.max(160,Math.min(vv.height-ex-24,window.innerHeight*.7))+'px','important')};c.onvv=fit;if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
     c.onscroll=e=>{if(sheet||box.contains(e.target)||busy())return;const n=sel.getBoundingClientRect();if(Math.abs(n.top-r.top)>2||Math.abs(n.left-r.left)>2)close(false)};c.onresize=()=>{if(sheet||busy())fit();else close(false)};fit();
     document.addEventListener('scroll',c.onscroll,true);window.addEventListener('resize',c.onresize);
     c.iv=setInterval(()=>{if((!sel.isConnected||sel.disabled)&&!busy())close(false)},300);
