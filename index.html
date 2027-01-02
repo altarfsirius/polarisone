@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='10',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='11',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28359,6 +28359,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'11',date:'2027-01-02',groups:[{t:'Reflection',items:[['Evening reflection popup','At your reflection hour the app opens an evening reflection once a day: write your story, see the actions and proof of today and your open problems, and follow agent suggestions (plan tomorrow, add proof, record a problem). Later, skip, or turn the popup off in Settings › Motivation.']]}]});
 RELEASE_NOTES.unshift({rev:'10',date:'2027-01-02',groups:[{t:'Phone',items:[['New button at the bottom right','On a phone, the New button of a table now floats at the bottom right, just above the quick-add button. On a laptop it stays in the toolbar above the table.']]}]});
 RELEASE_NOTES.unshift({rev:'8',date:'2027-01-01',groups:[{t:'Home',items:[['Longer timeline','The home timeline has a wider name column and shows up to 8 projects and 16 activities.']]}]});
 RELEASE_NOTES.unshift({rev:'7',date:'2027-01-01',groups:[{t:'Home',items:[['Wide cards on laptop','Meeting follow-ups and the timeline now use the full width on a laptop, and the attention list is clean again.']]}]});
@@ -32958,7 +32959,7 @@ function jyCard(){const m=mot(),tot=totXP(),lv=xpLevel(tot),st=streaks(),td=toda
 {const o=VIEWS['dashboard/overview'];VIEWS['dashboard/overview']=function(){const h=o.apply(this,arguments);if(typeof h!=='string')return h;if(typeof isKid==='function'&&isKid())return h;
   let c='';try{c=`<div style="margin-bottom:12px">${jyCard()}</div>`}catch(e){console.warn(e);return h}
   setTimeout(motSync,600);const i=h.indexOf('<div class="g g6 mt">'),j=h.indexOf('<section class="card mt" aria-labelledby="mc_h">');const k=i>=0?i:j;return k>=0?h.slice(0,k)+c+h.slice(k):c+h}}
-window.jyCard=jyCard;
+window.jyCard=jyCard;window.mot=mot;window.motSet=motSet;window.motSync=typeof motSync==='function'?motSync:function(){};window.cele=typeof cele==='function'?cele:function(){};
 ACT.jyrefl=()=>{S.ui.jyTab='reflect';go('growth','journey')};
 /* ---- My journey page ---- */
 S.ui.jyTab=S.ui.jyTab||'progress';
@@ -32978,7 +32979,7 @@ VIEWS['growth/journey']=()=>{const m=mot(),tab=S.ui.jyTab,tot=totXP(),lv=xpLevel
    ${[['w',L('What went well today?','Apa yang berjalan baik hari ini?'),rT&&rT.well],['b',L('What got in the way?','Apa yang menghambat?'),rT&&rT.block],['i',L('One intention for tomorrow','Satu niat untuk besok'),rT&&rT.intent]].map(f=>`<div class="fld"><label for="rf_${f[0]}">${esc(f[1])}</label><textarea class="in" id="rf_${f[0]}" rows="2">${esc(f[2]||'')}</textarea></div>`).join('')}
    <div class="row" style="margin-top:8px"><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button></div></div>
    ${old?`<div class="card mt"><p class="sm ink2">${L('It has been over a month since your Wheel of life. A quick review shows what changed.','Sudah lebih dari sebulan sejak Roda hidup Anda. Tinjau sebentar untuk melihat yang berubah.')}</p><button class="btn s" data-act="stprof" data-t="wheel">${L('Open Wheel of life','Buka Roda hidup')}</button></div>`:''}
-   <div class="card mt"><div class="ch"><h3>${L('History','Riwayat')} (${rf.length})</h3></div>${rf.length?rf.slice().sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10).map(r=>`<div class="item" style="display:block;padding:8px 0;border-bottom:1px solid var(--line)"><b class="sm">${esc(fmtD(r.day))}</b><div class="sm ink2">${r.well?esc(L('Well','Baik'))+': '+esc(r.well)+'<br>':''}${r.block?esc(L('Blocked','Hambatan'))+': '+esc(r.block)+'<br>':''}${r.intent?esc(L('Intention','Niat'))+': '+esc(r.intent):''}</div></div>`).join(''):`<p class="sm mut">${L('Nothing yet. The first one takes a minute.','Belum ada. Yang pertama hanya semenit.')}</p>`}</div>`}
+   <div class="card mt"><div class="ch"><h3>${L('History','Riwayat')} (${rf.length})</h3></div>${rf.length?rf.slice().sort((a,b)=>b.day.localeCompare(a.day)).slice(0,10).map(r=>`<div class="item" style="display:block;padding:8px 0;border-bottom:1px solid var(--line)"><b class="sm">${esc(fmtD(r.day))}</b><div class="sm ink2">${r.story?esc(r.story)+'<br>':''}${r.well?esc(L('Well','Baik'))+': '+esc(r.well)+'<br>':''}${r.block?esc(L('Blocked','Hambatan'))+': '+esc(r.block)+'<br>':''}${r.intent?esc(L('Intention','Niat'))+': '+esc(r.intent):''}</div></div>`).join(''):`<p class="sm mut">${L('Nothing yet. The first one takes a minute.','Belum ada. Yang pertama hanya semenit.')}</p>`}</div>`}
  const wa=weekArea(),mx=Math.max(1,...wa.map(x=>x[1])),ms=mission(),wk=wa.reduce((s,x)=>s+x[1],0),low=wa.length>1?wa[wa.length-1]:null;
  return head+`<div class="jy${m.calm?' calm':''}">${BIGSTAR}<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:1.15em">${L('Level','Level')} ${lv.level} · ${esc(lvName(lv.level))}</b></div><div class="jyb"><i style="width:${lv.pct}%"></i></div><div class="xs">${fmtN(tot)} XP · ${fmtN(Math.max(0,lv.hi-tot))} ${L('to level','ke level')} ${lv.level+1}</div>
   <div class="row" style="gap:18px;margin-top:10px;flex-wrap:wrap"><div><div style="font-size:1.6em;font-weight:700">${st.cur}</div><div class="xs">${L('day streak','hari beruntun')}</div></div><div><div style="font-size:1.6em;font-weight:700">${st.best}</div><div class="xs">${L('longest','terpanjang')}</div></div><div><div style="font-size:1.6em;font-weight:700">${td.done}/${td.n}</div><div class="xs">${L('today','hari ini')}</div></div></div></div>
@@ -34481,7 +34482,7 @@ agApply=async function(src,it,rules,dry){
  function execHome(){
   let wk='';try{wk=typeof wkCard==='function'?wkCard():''}catch(e){}
   let jy='';try{jy=`<div class="mt">${window.jyCard()}</div>`}catch(e){console.warn('jyCard',e)}
-  return `<div class="xh">${wk}<div class="xh-top mt">${prayerCard(T(),true)}${meetingsCard()}</div>${focusBar()}${focusCard()}${jy}${scorecard()}<div class="xh-sec">${L('Progress and detail','Progres dan detail')}</div><div class="xh-flow">${attentionCard()}${projectsCard()}${calendarCard()}${detailSections()}</div><p class="sm" style="text-align:center;margin:18px 0 4px"><button class="link" data-act="homeclassic">${L('Show the classic home','Tampilkan beranda lama')}</button></p></div>`}
+  return `<div class="xh">${wk}<div class="xh-top mt">${prayerCard(T(),true)}${meetingsCard()}</div>${focusBar()}${focusCard()}${window.reflNudge?window.reflNudge():''}${jy}${scorecard()}<div class="xh-sec">${L('Progress and detail','Progres dan detail')}</div><div class="xh-flow">${attentionCard()}${projectsCard()}${calendarCard()}${detailSections()}</div><p class="sm" style="text-align:center;margin:18px 0 4px"><button class="link" data-act="homeclassic">${L('Show the classic home','Tampilkan beranda lama')}</button></p></div>`}
  VIEWS['dashboard/overview']=function(){
   if(typeof isKid==='function'&&isKid())return old.apply(this,arguments);
   if(!(D().activities||[]).length&&!(D().portfolios||[]).length)return old.apply(this,arguments);
@@ -34493,6 +34494,79 @@ agApply=async function(src,it,rules,dry){
 (function(){const c=document.createElement('style');c.textContent=`@media(max-width:720px){
 #view .toolbar .btn.p[data-act="new"]{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:34;border-radius:999px;padding:12px 18px;box-shadow:0 8px 24px rgba(14,124,102,.4)}
 #view:has(.toolbar .btn.p[data-act="new"]){padding-bottom:150px}}`;document.head.appendChild(c)})();
+
+/* Rev 4.0.11 · Evening reflection: a story, today's proof, the problems you face, agent suggestions, and a popup at your reflection hour */
+(function(){
+ const T=()=>todayS(),TM=()=>addD(T(),1),dd=v=>String(v||'').slice(0,10);
+ const closedP=st=>/closed|resolved|done|selesai|verified|cancel/i.test(st||'');
+ function facts(){
+  const t=T(),d=D(),acts=(d.daily_actions||[]).filter(x=>dd(x.action_date)===t),done=acts.filter(x=>isDone(x.status)),left=acts.filter(x=>!isClosed(x)),
+   ev=(d.evidence||[]).filter(e=>dd(e.evidence_date)===t),
+   pr=(d.problems||[]).filter(p=>!closedP(p.status)).sort((a,b)=>dd(b.date_found).localeCompare(dd(a.date_found))),
+   od=(d.activities||[]).filter(a=>a.status!=='Cancelled'&&!isDone(a.status)&&a.planned_finish&&dd(a.planned_finish)<t).sort((a,b)=>dd(a.planned_finish).localeCompare(dd(b.planned_finish)));
+  return {acts,done,left,ev,pr,od}}
+ function suggestions(f,story){
+  const o=[];
+  f.left.slice(0,3).forEach(x=>o.push({k:'move',id:x.id,txt:L('"'+x.title+'" is not finished. Move it to tomorrow?','"'+x.title+'" belum selesai. Pindahkan ke besok?'),btn:L('Plan for tomorrow','Rencanakan besok')}));
+  if(f.od.length){const a=f.od[0];o.push({k:'od',id:a.id,txt:L(f.od.length+' overdue activities. Oldest: "'+a.name+'". Plan one action for tomorrow?',f.od.length+' aktivitas terlambat. Tertua: "'+a.name+'". Rencanakan satu aksi untuk besok?'),btn:L('Plan for tomorrow','Rencanakan besok')})}
+  if(f.done.length&&!f.ev.length)o.push({k:'ev',txt:L('You finished '+f.done.length+' action(s) today but recorded no proof. Add one?','Anda menyelesaikan '+f.done.length+' aksi hari ini tetapi belum mencatat bukti. Tambahkan satu?'),btn:L('Add evidence','Tambah bukti')});
+  if(/kendala|masalah|problem|gagal|terhambat|blocked|issue|stuck|error/i.test(story||''))o.push({k:'pr',txt:L('Your story mentions an obstacle. Record it as a problem so it can be analysed?','Cerita Anda menyebut kendala. Catat sebagai masalah agar bisa dianalisis?'),btn:L('Record problem','Catat masalah')});
+  if(!o.length)o.push({k:'none',txt:f.acts.length?L('Nothing pressing. Write what you learned and one intention for tomorrow.','Tidak ada yang mendesak. Tulis apa yang Anda pelajari dan satu niat untuk besok.'):L('No actions were planned for today. Tomorrow, plan at least one.','Tidak ada aksi terencana hari ini. Besok, rencanakan setidaknya satu.')});
+  return o}
+ const sec=(h,b)=>`<div style="margin:12px 0 4px"><b class="sm">${h}</b></div>${b}`;
+ const row=(t,m,b)=>`<div class="row sm" style="gap:8px;padding:5px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span>${m?`<span class="mut" style="flex:0 0 auto">${m}</span>`:''}${b||''}</div>`;
+ function reflHtml(){
+  const m=mot(),t=T(),f=facts(),rT=(m.refl||[]).find(r=>r.day===t),dr=m.rflDraft&&m.rflDraft.day===t?m.rflDraft:{},story=(rT&&rT.story)||dr.story||'',inten=(rT&&rT.intent)||dr.intent||'';
+  const sg=suggestions(f,story);
+  return `<p class="sm ink2" style="margin:0 0 4px">${esc(fmtD(t))} · ${L('Tell how today went. Below are the facts from your data.','Ceritakan bagaimana hari ini. Di bawah ada fakta dari data Anda.')}</p>
+  <div class="fld"><label for="rf_story">${L('Your story today','Cerita Anda hari ini')}</label><textarea class="in" id="rf_story" rows="5" maxlength="1500" placeholder="${esc(L('What did you do, how did it feel, what did you learn?','Apa yang Anda kerjakan, bagaimana rasanya, apa yang dipelajari?'))}">${esc(story)}</textarea></div>
+  ${sec(L('Actions today','Aksi hari ini')+` (${f.done.length}/${f.acts.length})`,f.acts.length?f.acts.slice(0,8).map(x=>row((isDone(x.status)?'✅ ':'⬜ ')+esc(x.title),tm(x.start_time)||'')).join('')+(f.acts.length>8?`<div class="xs mut">+${f.acts.length-8}</div>`:''):`<div class="sm mut">${L('No actions were planned today.','Tidak ada aksi terencana hari ini.')}</div>`)}
+  ${sec(L('Proof recorded today','Bukti hari ini')+` (${f.ev.length})`,f.ev.length?f.ev.slice(0,5).map(e=>row('📎 '+esc(e.title),esc(e.type||''))).join(''):`<div class="sm mut">${L('None yet.','Belum ada.')}</div>`)}
+  ${sec(L('Problems you are facing','Masalah yang sedang dihadapi')+` (${f.pr.length})`,(f.pr.length?f.pr.slice(0,5).map(p=>row('⚠️ '+esc(p.title),esc(p.severity||''))).join(''):`<div class="sm mut">${L('No open problems.','Tidak ada masalah terbuka.')}</div>`)+(f.od.length?`<div class="sm" style="margin-top:4px">${L(f.od.length+' overdue activities','Aktivitas terlambat: '+f.od.length)}</div>`:''))}
+  ${sec(L('Agent suggestions','Saran agen')+' <span class="xs mut">'+L('(from your data)','(dari data Anda)')+'</span>',sg.map(x=>row(esc(x.txt),'',x.btn?`<button class="btn s" data-act="rfact" data-t="${x.k}" data-id="${x.id||''}">${esc(x.btn)}</button>`:'')).join(''))}
+  <div class="fld" style="margin-top:12px"><label for="rf_i">${L('One intention for tomorrow','Satu niat untuk besok')}</label><textarea class="in" id="rf_i" rows="2" maxlength="300">${esc(inten)}</textarea></div>`}
+ function openRefl(){
+  if(document.querySelector('#layer .mback .rfmark'))return;
+  const d=openModal(L('Evening reflection','Refleksi malam'),`<div class="rfmark">${reflHtml()}</div>`,`<button class="btn" data-act="rfskip">${L('Skip today','Lewati hari ini')}</button><button class="btn" data-act="rfsnooze">${L('Later (30 min)','Nanti (30 menit)')}</button><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button>`,'rfwide');return d}
+ window.openRefl=openRefl;
+ const val=id=>String((document.getElementById(id)||{}).value||'').trim();
+ async function draft(){const st=val('rf_story').slice(0,1500),it=val('rf_i').slice(0,300);if(st||it)await motSet({rflDraft:{day:T(),story:st,intent:it}})}
+ ACT.rfsave=async()=>{const st=val('rf_story').slice(0,1500),it=val('rf_i').slice(0,300),w=val('rf_w'),b=val('rf_b');
+  if(!st&&!it&&!w&&!b&&!val('rf_story'))return toast(L('Write at least one line.','Tulis setidaknya satu baris.'),1);
+  const rf=(mot().refl||[]).filter(r=>r.day!==T());rf.push({day:T(),story:st,well:w,block:b,intent:it});
+  await motSet({refl:rf.slice(-90),rflDraft:null});try{closeModal(true)}catch(e){}
+  toast(L('Reflection saved','Refleksi tersimpan'));cele(L('Reflection saved. Rest well.','Refleksi tersimpan. Istirahat yang cukup.'));setTimeout(motSync,400);renderView()};
+ ACT.rfsnooze=async()=>{await draft();S.ui.rfSnooze=Date.now()+30*60000;try{closeModal(true)}catch(e){}};
+ ACT.rfskip=async()=>{await draft();await motSet({rflSkip:T()});try{closeModal(true)}catch(e){}toast(L('Skipped for today. You can still write it in My journey.','Dilewati hari ini. Anda tetap bisa menulisnya di Perjalanan saya.'))};
+ ACT.rfact=async el=>{await draft();const t=el.dataset.t,id=el.dataset.id,f=facts();
+  if(t==='move'){const x=(D().daily_actions||[]).find(a=>a.id===id);if(x)openForm('daily_actions',null,{title:x.title,action_date:TM(),activity_id:x.activity_id||'',portfolio_id:x.portfolio_id||''})}
+  else if(t==='od'){const a=(D().activities||[]).find(a=>a.id===id);if(a)openForm('daily_actions',null,{title:L('Progress: ','Lanjutkan: ')+a.name,action_date:TM(),activity_id:a.id})}
+  else if(t==='ev')openForm('evidence',null,{evidence_date:T()});
+  else if(t==='pr')openForm('problems',null,{title:val('rf_story').split(/[.\n]/)[0].slice(0,120),date_found:T(),description:val('rf_story').slice(0,500)})};
+ /* the reflection card on Home, after the reflection hour */
+ const done=()=>(mot().refl||[]).some(r=>r.day===T());
+ const after=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')>=(mot().hour||'20:00')};
+ window.reflNudge=()=>{if(done()||!after())return '';return `<div class="card mt" style="border-left:5px solid #7C5CD6"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px"><b>${L('Evening reflection','Refleksi malam')}</b><div class="sm ink2">${L('Tell how today went, with your proof and open problems.','Ceritakan harimu, lengkap dengan bukti dan masalah yang terbuka.')}</div></div><button class="btn p" data-act="rfopen">${L('Write now','Tulis sekarang')}</button></div></div>`};
+ ACT.rfopen=()=>openRefl();
+ /* the popup at the reflection hour */
+ function due(){try{const m=mot();if(m.rpop===false||!S.profile||typeof isKid==='function'&&isKid())return false;if(!document.getElementById('view'))return false;
+   if(!after()||done()||m.rflSkip===T())return false;if(S.ui.rfSnooze&&Date.now()<S.ui.rfSnooze)return false;if(document.querySelector('#layer .mback'))return false;return true}catch(e){return false}}
+ const tick=()=>{if(due())openRefl()};
+ setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,1500)});setTimeout(tick,9000);
+ /* Journey tab: the same form instead of the three short questions */
+ const oj=VIEWS['growth/journey'];
+ VIEWS['growth/journey']=function(){const out=oj.apply(this,arguments);if(S.ui.jyTab!=='reflect')return out;
+  const h=out.indexOf('<div class="card"><div class="ch"><h3>'+L('Evening reflection','Refleksi malam')),k=out.indexOf('data-act="rfsave"'),e=k<0?-1:out.indexOf('</button></div></div>',k);
+  if(h<0||e<0)return out;
+  return out.slice(0,h)+`<div class="card"><div class="ch"><h3>${L('Evening reflection','Refleksi malam')}</h3></div>${reflHtml()}<div class="row" style="margin-top:8px"><button class="btn p" data-act="rfsave">${L('Save reflection','Simpan refleksi')}</button></div></div>`+out.slice(e+'</button></div></div>'.length)};
+ /* settings: popup on or off */
+ const os=VIEWS['settings/motivation'];
+ VIEWS['settings/motivation']=function(){const out=os.apply(this,arguments),m=mot(),a='<b>'+L('Reflection hour','Jam refleksi')+'</b>',i=out.lastIndexOf('<div class="card" style="margin:0 0 8px">',out.indexOf(a));
+  if(i<0)return out;const on=m.rpop!==false;
+  return out.slice(0,i)+`<div class="card" style="margin:0 0 8px"><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 200px"><b>${L('Reflection popup','Popup refleksi')}</b><p class="sm ink2" style="margin:3px 0 0">${L('Open the evening reflection by itself at the reflection hour, once a day.','Buka refleksi malam otomatis pada jam refleksi, sekali sehari.')}</p></div><div><button class="btn s ${on?'p':''}" data-act="motset" data-k="rpop" data-v="${on?0:1}" aria-pressed="${on}">${on?L('On','Aktif'):L('Off','Mati')}</button></div></div></div>`+out.slice(i)};
+ i18nAdd({'Evening reflection':'Refleksi malam','Your story today':'Cerita Anda hari ini'});
+})();
+
 (async function boot(){
   try{bootStep(8,bootT('Checking your sign-in','Memeriksa akun Anda'))}catch(e){}
   try{await DB.init()}catch(e){console.error(e)}
