@@ -1702,7 +1702,7 @@ function quickPop(){return `<div class="pop" style="width:240px">${quickAllowed(
 function bellPop(){const a=alerts();return `<div class="pop">${a.length?a.slice(0,30).map(x=>`<div class="it" data-act="alertgo" ${x.fn?`data-fn="${x.fn}"`:''} ${x.k?`data-k="${x.k}" data-id="${x.id}"`:`data-p="${x.go[0]}" data-s="${x.go[1]}"`}><span class="badge b-${x.tone}" style="align-self:flex-start">${esc(x.t)}</span><span class="sm" style="flex:1">${esc(trunc(x.m,70))}</span></div>`).join(''):'<div class="empty-mini">You are all caught up.</div>'}</div>`}
 function renderTop(){
   const n=navP(S.route.p),al=alerts().length,isHome=S.route.p==='dashboard';
-  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b4</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
+  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b5</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
   <div style="position:relative"><button class="iconbtn" data-act="bell" aria-label="${al?(al>99?'99+':al)+' ':''}Notifications">${ic('bell')}${al?`<span class="dot">${al>99?'99+':al}</span>`:''}</button>${S.pop==='bell'?bellPop():''}</div>
   <div class="seg noprint" role="group" aria-label="Language" data-noi18n style="margin-left:6px"><button class="btn s ${S.lang==='en'?'p':''}" data-act="lang" data-v="en" title="English">EN</button><button class="btn s ${S.lang==='id'?'p':''}" data-act="lang" data-v="id" title="Bahasa Indonesia">ID</button></div>
   ${!isHome&&quickAllowed().length?`<div style="position:relative" class="noprint newbtn"><button class="btn p" data-act="quickmenu">${ic('plus')} New</button>${S.pop==='quick'&&window.innerWidth>900?quickPop():''}</div>`:''}`;
@@ -34477,6 +34477,7 @@ agApply=async function(src,it,rules,dry){
   openModal(fmtD(d),body)};
  ACT.mfitem0=el=>{try{closeModal()}catch(e){}openDetail('meetings',el.dataset.id)};
  ACT.mfitem1=el=>{try{closeModal()}catch(e){}openDetail('activities',el.dataset.id)};
+ ACT.hmvtog=el=>{const t=el.dataset.t,H=(window.__hmv=window.__hmv||{Goal:1});H[t]=H[t]?0:1;renderView()};
  ACT.homeclassic=async()=>{await setPrefs({homeClassic:!prefs().homeClassic});renderView()};
  function detailSections(){
   const t=T(),A=FD('activities'),all=A.filter(a=>a.status!=='Cancelled'),open=all.filter(a=>!isDone(a.status)),done=all.length-open.length,out=[];
@@ -34484,9 +34485,11 @@ agApply=async function(src,it,rules,dry){
   const goBtn=(p,s2,l)=>`<button class="btn s" data-act="go" data-p="${p}" data-s="${s2}">${l}</button>`;
   /* strategy: Vision, Mission, Goal, Objective */
   try{const gs=FD('goals');if(gs.length){const ty=['Vision','Mission','Goal','Objective'],tl={Vision:L('Vision','Visi'),Mission:L('Mission','Misi'),Goal:L('Goal','Tujuan'),Objective:L('Objective','Sasaran')};
-   const sm=ty.map(k=>{const g=gs.filter(x=>x.type===k);return g.length?`<div class="xh-row"><span class="nm">${tl[k]} <span class="xs mut">(${g.length})</span></span><span class="pb">${pbar(Math.round(sum(g.map(x=>goalProgress(x)))/g.length))}</span></div>`:''}).join('');
-   const top=gs.filter(g=>g.type==='Goal').slice(0,6);
-   out.push(card(L('Vision, mission and goals','Visi, misi dan tujuan'),sm+(top.length?`<div class="list" style="margin-top:8px">${top.map(g=>`<div class="item" data-act="open" data-k="goals" data-id="${g.id}"><span class="t" style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">${esc(g.title)}</span><span style="flex:0 0 34%">${pbar(goalProgress(g))}</span></div>`).join('')}</div>`:''),goBtn('plan','goals',L('Goals','Tujuan'))))}}catch(e){console.warn(e)}
+   const HV=(window.__hmv=window.__hmv||{Goal:1});
+   const sm=ty.map(k=>{const g=gs.filter(x=>x.type===k);if(!g.length)return '';const o=!!HV[k],lim=12;
+    const items=o?`<div class="list" style="margin:0 0 6px 0">${g.slice(0,lim).map(x=>`<div class="item" data-act="open" data-k="goals" data-id="${x.id}"><span class="t" style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">${esc(x.title)}</span><span style="flex:0 0 34%">${pbar(goalProgress(x))}</span></div>`).join('')}${g.length>lim?`<div class="xs mut" style="padding:6px 2px">${L('+'+(g.length-lim)+' more in ','+'+(g.length-lim)+' lagi di ')}<a href="#" data-act="go" data-p="plan" data-s="goals">${L('Plan › Goals','Plan › Goals')}</a></div>`:''}</div>`:'';
+    return `<div class="xh-row" data-act="hmvtog" data-t="${k}" role="button" tabindex="0" aria-expanded="${o}" style="cursor:pointer"><span class="nm"><span aria-hidden="true">${o?'▾':'▸'}</span> ${tl[k]} <span class="xs mut">(${g.length})</span></span><span class="pb">${pbar(Math.round(sum(g.map(x=>goalProgress(x)))/g.length))}</span></div>${items}`}).join('');
+   out.push(card(L('Vision, mission and goals','Visi, misi dan tujuan'),sm,goBtn('plan','goals',L('Goals','Tujuan'))))}}catch(e){console.warn(e)}
   /* KPI */
   try{const yr=+t.slice(0,4);let ks=FD('kpis').filter(k=>+k.year===yr);if(!ks.length)ks=FD('kpis');ks=ks.slice(0,7);if(ks.length)out.push(card(L('KPI progress','Progres KPI'),hbars(ks.map(k=>({label:k.name,value:kpiAch(k),color:kpiAch(k)>=100?'#1F9D55':kpiAch(k)>=75?'#0E7C66':kpiAch(k)>=50?'#C97F00':'#D64545'}))),goBtn('performance','kpi','KPI')))}catch(e){console.warn(e)}
   /* activities: numbers and status pie */
