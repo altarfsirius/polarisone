@@ -1601,6 +1601,7 @@ const PAGEHELP={
 
 /* ---------- lookups & domain maths ---------- */
 const byId=(t,id)=>(D()[t]||[]).find(r=>r.id===id);
+function truncY(s,n){s=String(s==null?'':s);if(s.length<=n)return s;const m=s.match(/ · \d{4}$/);return m?trunc(s.slice(0,-m[0].length),n-m[0].length)+m[0]:trunc(s,n)}
 function labelOf(t,r){const m=MOD[t];if(m&&m.lab)return m.lab(r);if(t==='portfolios')return ((r.icon||'')+' '+r.name).trim();if(t==='activities')return (r.code&&!String(r.name).startsWith(r.code)?r.code+' · ':'')+r.name;return r.name||r.title||r.value||r.id}
 function refLabel(t,id){const r=byId(t,id);return r?labelOf(t,r):'—'}
 function opts(key){const base=OPT[key]||[];if(base.length&&Array.isArray(base[0]))return base;const extra=(D().master_data||[]).filter(r=>r.category===key&&r.active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order)).map(r=>r.value);return [...base,...extra.filter(x=>!base.includes(x))]}
@@ -1702,7 +1703,7 @@ function quickPop(){return `<div class="pop" style="width:240px">${quickAllowed(
 function bellPop(){const a=alerts();return `<div class="pop">${a.length?a.slice(0,30).map(x=>`<div class="it" data-act="alertgo" ${x.fn?`data-fn="${x.fn}"`:''} ${x.k?`data-k="${x.k}" data-id="${x.id}"`:`data-p="${x.go[0]}" data-s="${x.go[1]}"`}><span class="badge b-${x.tone}" style="align-self:flex-start">${esc(x.t)}</span><span class="sm" style="flex:1">${esc(trunc(x.m,70))}</span></div>`).join(''):'<div class="empty-mini">You are all caught up.</div>'}</div>`}
 function renderTop(){
   const n=navP(S.route.p),al=alerts().length,isHome=S.route.p==='dashboard';
-  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b7</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
+  $('#top').innerHTML=`<button class="iconbtn menu" data-act="toggleNav" aria-label="Menu">${ic('menu')}</button><div class="ttl"><h1 data-act="homego" role="link" tabindex="0" title="Go to Home and refresh" style="cursor:pointer" onkeydown="if(event.key==='Enter')this.click()">${n.label}</h1><button type="button" class="ver" data-act="whatsnew" title="${APP_NAME} ${VL(APP_REV)} (${fmtD(APP_DATE)}) — what is new and the version history"><span aria-hidden="true">${VL(APP_REV)}<small style="opacity:.55;font-size:.8em"> b8</small></span><span class="sr">Version ${VL(APP_REV)}. What is new</span></button></div><span class="sp"></span>
   <div style="position:relative"><button class="iconbtn" data-act="bell" aria-label="${al?(al>99?'99+':al)+' ':''}Notifications">${ic('bell')}${al?`<span class="dot">${al>99?'99+':al}</span>`:''}</button>${S.pop==='bell'?bellPop():''}</div>
   <div class="seg noprint" role="group" aria-label="Language" data-noi18n style="margin-left:6px"><button class="btn s ${S.lang==='en'?'p':''}" data-act="lang" data-v="en" title="English">EN</button><button class="btn s ${S.lang==='id'?'p':''}" data-act="lang" data-v="id" title="Bahasa Indonesia">ID</button></div>
   ${!isHome&&quickAllowed().length?`<div style="position:relative" class="noprint newbtn"><button class="btn p" data-act="quickmenu">${ic('plus')} New</button>${S.pop==='quick'&&window.innerWidth>900?quickPop():''}</div>`:''}`;
@@ -1854,8 +1855,8 @@ function fieldHtml(f,val,vals){
    case 'range':ctl=`<div class="row"><input ${n} type="range" min="0" max="100" step="5" value="${num(v)}" oninput="this.parentNode.querySelector('b').textContent=this.value+'%'"><b style="min-width:42px;text-align:right">${num(v)}%</b></div>`;break;
    case 'check':ctl=`<label class="chk"><input type="checkbox" ${n} ${v===true||v==='true'?'checked':''}> ${esc(f.label||f.l)}</label>`;break;
    case 'select':case 'nsel':{const ol=optList(f);const has=ol.some(x=>String(x[0])===String(v));ctl=`<select class="in" ${n}>${f.req&&v!==''?'':'<option value="">— choose —</option>'}${ol.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(v)?'selected':''}>${esc(x[1])}</option>`).join('')}${v!==''&&!has?`<option value="${esc(v)}" selected>${esc(v)}</option>`:''}</select>`;break}
-   case 'ref':ctl=`<select class="in" ${n}><option value="">— none —</option>${(D()[f.ref]||[]).map(r=>[r.id,labelOf(f.ref,r)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(x=>`<option value="${esc(x[0])}" ${x[0]===v?'selected':''}>${esc(trunc(x[1],60))}</option>`).join('')}</select>`;break;
-   case 'dynref':ctl=`<select class="in" ${n}><option value="">— none —</option>${linkOptions(vals.link_type).map(x=>`<option value="${esc(x[0])}" ${x[0]===v?'selected':''}>${esc(trunc(x[1],60))}</option>`).join('')}</select>`;break;
+   case 'ref':ctl=`<select class="in" ${n}><option value="">— none —</option>${(D()[f.ref]||[]).map(r=>[r.id,labelOf(f.ref,r)]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))).map(x=>`<option value="${esc(x[0])}" ${x[0]===v?'selected':''}>${esc(truncY(x[1],60))}</option>`).join('')}</select>`;break;
+   case 'dynref':ctl=`<select class="in" ${n}><option value="">— none —</option>${linkOptions(vals.link_type).map(x=>`<option value="${esc(x[0])}" ${x[0]===v?'selected':''}>${esc(truncY(x[1],60))}</option>`).join('')}</select>`;break;
   }
   const chg=f.k==='link_type'?' data-change="linkType"':'';
   return `<div class="fld ${f.wide||f.t==='textarea'?'wide':''}"${when}><label for="${id}">${f.t==='check'?esc(f.l):esc(f.l)}${f.req?'<span class="req" aria-hidden="true">*</span>':''}</label>${typeof formAsk==='function'?formAsk(f):''}${chg?ctl.replace('<select',`<select${chg}`):ctl}${f.help?`<p class="help">${esc(f.help)}</p>`:''}</div>`;
@@ -1937,7 +1938,7 @@ function openDetail(key,id){
   const body=`${head}${EXTRA[key+'_top']?EXTRA[key+'_top'](r):''}<dl class="kv">${shown.map(f=>{let v=r[f.k];if(f.k==='link_id')return `<dt>${esc(f.l)}</dt><dd>${fmtField(f,v,r)}</dd>`;return `<dt>${esc(f.l)}</dt><dd>${fmtField(f,v,r)}</dd>`}).join('')}</dl>${EXTRA[key]?EXTRA[key](r):''}${LINKS.some(x=>x[0]===key)?evidenceBlock(key,id):''}`;
   const lvD=typeof canDo==='function'?canDo(m.t,'delete'):'allow',lvE=typeof canDo==='function'?canDo(m.t,'edit'):'allow';
   const foot=`${lvD==='deny'?'':`<button class="btn d" data-act="del" data-k="${key}" data-id="${id}">${ic('trash',15)} Delete${lvD==='ask'?' (needs approval)':''}</button>`}<span class="sp"></span>${BTNS[key]&&lvE!=='deny'?BTNS[key](r):''}${lvE==='deny'?'':`<button class="btn p" data-act="edit" data-k="${key}" data-id="${id}">${ic('edit',15)} Edit${lvE==='ask'?' (needs approval)':''}</button>`}`;
-  const dm=openModal(esc(trunc(labelOf(m.t,r),60)),body,foot,'wide');dm._re=()=>{if(byId(m.t,id))openDetail(key,id)};
+  const dm=openModal(esc(truncY(labelOf(m.t,r),60)),body,foot,'wide');dm._re=()=>{if(byId(m.t,id))openDetail(key,id)};
 }
 ACT.open=el=>openDetail(el.dataset.k,el.dataset.id);
 
@@ -5838,10 +5839,10 @@ function accessErr(msg,extra){const e=new Error(msg);Object.assign(e,extra||{});
 const deniedErr=(m,a)=>accessErr(`Your account is not allowed to ${verbOf(a)} ${m.many.toLowerCase()}. Ask an admin if you need this.`,{accessDenied:true});
 async function submitChange(m,act,id,d,old){
   let payload={},summary;
-  if(act==='create'){Object.keys(d).forEach(k=>{if(!['id','owner','created_at','updated_at'].includes(k)&&d[k]!==undefined)payload[k]=d[k]});summary=`Add ${m.one.toLowerCase()}: ${trunc(labelOf(m.t,Object.assign({id:'new'},d)),60)}`}
+  if(act==='create'){Object.keys(d).forEach(k=>{if(!['id','owner','created_at','updated_at'].includes(k)&&d[k]!==undefined)payload[k]=d[k]});summary=`Add ${m.one.toLowerCase()}: ${truncY(labelOf(m.t,Object.assign({id:'new'},d)),60)}`}
   else if(act==='edit'){const nz=v=>v===undefined||v===''?null:v,blank=v=>v===undefined||v===null||v===''||v===false||v===0;Object.keys(d).forEach(k=>{if(['id','owner','created_at','updated_at'].includes(k))return;if(old[k]===undefined&&(blank(d[k])||(()=>{const f=m.fields.find(x=>x.k===k);return f&&f.def!==undefined&&String(f.def)===String(d[k])})()))return;if(JSON.stringify(nz(d[k]))!==JSON.stringify(nz(old[k])))payload[k]=nz(d[k])});
-    const names=Object.keys(payload).map(k=>{const f=m.fields.find(x=>x.k===k);return f?f.l:k});summary=`Change ${m.one.toLowerCase()} “${trunc(labelOf(m.t,old),50)}”: ${names.slice(0,5).join(', ')||'details'}`}
-  else summary=`Delete ${m.one.toLowerCase()} “${trunc(labelOf(m.t,old),50)}”`;
+    const names=Object.keys(payload).map(k=>{const f=m.fields.find(x=>x.k===k);return f?f.l:k});summary=`Change ${m.one.toLowerCase()} “${truncY(labelOf(m.t,old),50)}”: ${names.slice(0,5).join(', ')||'details'}`}
+  else summary=`Delete ${m.one.toLowerCase()} “${truncY(labelOf(m.t,old),50)}”`;
   if(act==='edit'&&!Object.keys(payload).length)return {summary:'',empty:true};
   const r=await DB.requestChange({tbl:m.t,row_id:id||null,action:act,payload,summary});
   S.reqDirty=true;return {summary,dup:r&&r.dup}}
@@ -6908,7 +6909,7 @@ function miRender(){const b=document.querySelector('[data-mibody]');if(b)b.inner
 ACT.mibatch=el=>{
   const m=byId('meetings',el.dataset.id);if(!m)return;closeModal(true);
   S.mib={mid:m.id,rows:[miBlank(m.project_id),miBlank(m.project_id),miBlank(m.project_id)]};
-  openModal('Discussion items · '+esc(trunc(labelOf('meetings',m),50)),`<div data-mibody>${miBatchBody()}</div>`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="misave">${ic('check',15)} Add the items</button>`,'wide')};
+  openModal('Discussion items · '+esc(truncY(labelOf('meetings',m),50)),`<div data-mibody>${miBatchBody()}</div>`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="misave">${ic('check',15)} Add the items</button>`,'wide')};
 ACT.miaddrow=()=>{miRead();if(S.mib.rows.length<MI_MAX){S.mib.rows.push(miBlank(S.mib.rows[S.mib.rows.length-1].project_id));miRender();const i=S.mib.rows.length-1,e=document.getElementById('mi_t'+i);if(e)e.focus()}};
 ACT.mirem=el=>{miRead();S.mib.rows.splice(+el.dataset.i,1);if(!S.mib.rows.length)S.mib.rows.push(miBlank());miRender()};
 ACT.misave=async el=>{
@@ -7424,7 +7425,7 @@ VIEWS['integrations/health']=()=>{
   ${v.length?`<p class="sm ink2" style="margin-bottom:8px">Some records hold a status or priority exactly as the other system writes it. Polaris One uses its own words, so charts and filters would miss them.</p><div class="tw"><table class="tbl stack"><thead><tr><th>Module</th><th>Field</th><th>Found</th><th>Becomes</th><th>Records</th></tr></thead><tbody>${Object.keys(byPair).map(k=>{const [t,f,from,to]=k.split('|');return `<tr><td>${esc(MOD[t].many)}</td><td data-l="Field">${esc(f)}</td><td data-l="Found"><code>${esc(from)}</code></td><td data-l="Becomes">${to?badge(to,'green'):'<span class="mut">no match, edit by hand</span>'}</td><td data-l="Records">${byPair[k]}</td></tr>`}).join('')}</tbody></table></div>${stuck.length?`<p class="sm mut" style="margin-top:8px">${stuck.length} value${stuck.length>1?'s have':' has'} no match. Open the record and choose the right value.</p>`:''}`
    :`<div class="empty-mini">${ic('check',16)} Every status and priority uses a standard Polaris One word.</div>`}</div>
   <div class="card mt"><div class="ch"><h3>Imported twice</h3><span class="sp"></span>${d.length?`<button class="btn p" data-act="dupfix">${ic('layers',15)} Merge ${d.length} group${d.length>1?'s':''}</button>`:''}</div>
-  ${d.length?`<p class="sm ink2" style="margin-bottom:8px">The same row of the source system was imported more than once. Merging keeps the record that is used most (otherwise the oldest), moves every link to it, fills its empty fields from the others and deletes the extra copies.</p><div class="list">${d.slice(0,25).map(g=>`<div class="item"><span class="badge b-slate">${esc(MOD[g.t].one)}</span><span class="t" style="flex:1;min-width:0;white-space:normal">${esc(trunc(labelOf(g.t,g.rows[0]),80))}</span><span class="sm mut">${g.rows.length} copies</span></div>`).join('')}</div>${d.length>25?`<p class="sm mut">…and ${d.length-25} more.</p>`:''}`
+  ${d.length?`<p class="sm ink2" style="margin-bottom:8px">The same row of the source system was imported more than once. Merging keeps the record that is used most (otherwise the oldest), moves every link to it, fills its empty fields from the others and deletes the extra copies.</p><div class="list">${d.slice(0,25).map(g=>`<div class="item"><span class="badge b-slate">${esc(MOD[g.t].one)}</span><span class="t" style="flex:1;min-width:0;white-space:normal">${esc(truncY(labelOf(g.t,g.rows[0]),80))}</span><span class="sm mut">${g.rows.length} copies</span></div>`).join('')}</div>${d.length>25?`<p class="sm mut">…and ${d.length-25} more.</p>`:''}`
    :`<div class="empty-mini">${ic('check',16)} No record was imported twice. Imports use the ID of the source row, so a row can only exist once.</div>`}
   <p class="help" style="margin-top:10px">How it stays this way: every imported record carries the ID of its source row (for Altair Project Management, <code>gw:&lt;task id&gt;</code>). Running an import again updates that record instead of adding a new one, even if you delete and recreate the connection.</p></div>`};
 ACT.vocabfix=async el=>{el.disabled=true;try{const r=await vocabFix(vocabScan());toast(r.n?`${r.n} value${r.n>1?'s':''} tidied`+(r.skipped?`, ${r.skipped} need an admin`:''):'Nothing could be changed',!r.n)}finally{renderView()}};
@@ -7558,7 +7559,7 @@ const noteLines=n=>String(n.body||'').split('\n').map(x=>x.trim()).map(x=>{let m
 EXTRA.notes_top=n=>{const im=noteImgs(n);return im.length?`<div class="nthumbs" style="margin-bottom:12px">${im.map(i=>noteImgHtml(i,1)).join('')}</div>`:''};
 EXTRA.notes=n=>{
   const acts=(D().daily_actions||[]).filter(a=>a.src_table==='notes'&&a.src_id===n.id),l=n.link_id&&byId(n.link_type,n.link_id);
-  return `${l?`<p class="sm" style="margin-top:12px">Attached to ${esc((NOTE_LINKS.find(x=>x[0]===n.link_type)||[0,''])[1].toLowerCase())}: <a href="#" data-act="open" data-k="${n.link_type}" data-id="${n.link_id}">${esc(trunc(labelOf(n.link_type,l),70))}</a></p>`:''}
+  return `${l?`<p class="sm" style="margin-top:12px">Attached to ${esc((NOTE_LINKS.find(x=>x[0]===n.link_type)||[0,''])[1].toLowerCase())}: <a href="#" data-act="open" data-k="${n.link_type}" data-id="${n.link_id}">${esc(truncY(labelOf(n.link_type,l),70))}</a></p>`:''}
   <div class="ch" style="margin-top:14px"><h3>Actions from this note (${acts.length})</h3></div>${acts.length?`<div class="list">${acts.map(a=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${a.id}"><span class="t" style="flex:1;min-width:0">${esc(a.title)}</span><span class="sm mut">${esc(fmtS(a.action_date))}</span>${badge(a.status)}</div>`).join('')}</div>`:`<p class="sm mut">${noteLines(n).length?'None yet. Turn the lines that matter into Daily Actions.':'None. Start a line with “- ” or “[ ]” to make it an action later.'}</p>`}`};
 BTNS.notes=n=>noteLines(n).length?`<button class="btn" data-act="note2act" data-id="${n.id}">${ic('bolt',15)} Turn lines into actions</button>`:'';
 ACT.note2act=el=>{
@@ -7567,7 +7568,7 @@ ACT.note2act=el=>{
   let actId=n.link_type==='activities'?n.link_id:n.link_type==='daily_actions'?(byId('daily_actions',n.link_id)||{}).activity_id:'';
   const acts=(D().activities||[]).filter(a=>!isClosed(a)||a.id===actId).sort((a,b)=>labelOf('activities',a).localeCompare(labelOf('activities',b)));
   openModal('Turn lines into actions',`<form id="n2a" onsubmit="return false"><p class="sm ink2" style="margin-bottom:10px">Each ticked line becomes a Daily Action that remembers this note. Edit the wording first if you like.</p>
-   <div class="fgrid"><div class="fld"><label for="n2a_d">Plan for</label><input class="in" id="n2a_d" name="d" type="date" value="${todayS()}"></div><div class="fld"><label for="n2a_a">Activity</label><select class="in" id="n2a_a" name="a"><option value="">— none —</option>${acts.map(a=>`<option value="${a.id}" ${a.id===actId?'selected':''}>${esc(trunc(labelOf('activities',a),60))}</option>`).join('')}</select></div></div>
+   <div class="fgrid"><div class="fld"><label for="n2a_d">Plan for</label><input class="in" id="n2a_d" name="d" type="date" value="${todayS()}"></div><div class="fld"><label for="n2a_a">Activity</label><select class="in" id="n2a_a" name="a"><option value="">— none —</option>${acts.map(a=>`<option value="${a.id}" ${a.id===actId?'selected':''}>${esc(truncY(labelOf('activities',a),60))}</option>`).join('')}</select></div></div>
    <div class="list" style="margin-top:10px">${L.map((t,i)=>{const dup=have.has(trunc(t,140));return `<div class="item"><label class="chk" style="flex:1;padding:0"><input type="checkbox" name="c${i}" ${dup?'disabled':'checked'} aria-label="Line ${i+1}"> <input class="in" name="t${i}" value="${esc(t)}" ${dup?'disabled':''} style="flex:1" aria-label="Action ${i+1}"></label>${dup?badge('already an action','slate'):''}</div>`}).join('')}</div></form>`,
    `<button class="btn" data-act="closeModal">Cancel</button><button class="btn p" data-act="n2asave" data-id="${n.id}">${ic('check',15)} Create actions</button>`,'wide')};
 ACT.n2asave=async el=>{
@@ -7629,10 +7630,10 @@ function pickOpen(){openModal('Add an action',`<div id="pkbody"></div>`,`<button
 function pickPaint(){
   const p=S.pick,c=p.ctx,b=$('#pkbody');if(!b)return;
   const acts=(D().activities||[]).filter(a=>!isClosed(a)||a.id===c.activity_id).sort((a,b)=>labelOf('activities',a).localeCompare(labelOf('activities',b)));
-  const actSel=(name,val)=>`<select class="in" name="${name}" id="pk_${name}"><option value="">— none —</option>${acts.map(a=>`<option value="${a.id}" ${a.id===val?'selected':''}>${esc(trunc(labelOf('activities',a),60))}</option>`).join('')}</select>`;
+  const actSel=(name,val)=>`<select class="in" name="${name}" id="pk_${name}"><option value="">— none —</option>${acts.map(a=>`<option value="${a.id}" ${a.id===val?'selected':''}>${esc(truncY(labelOf('activities',a),60))}</option>`).join('')}</select>`;
   const modes=[['new','New action'],['reuse','Repeat an earlier action'],['link','Link an existing action']];
   const tabs=`<div class="pills" role="tablist" aria-label="How to add" style="margin-bottom:12px">${modes.map(m=>`<button class="pill ${p.mode===m[0]?'on':''}" role="tab" aria-selected="${p.mode===m[0]}" data-act="pickmode" data-m="${m[0]}">${m[1]}</button>`).join('')}</div>`;
-  const from=c.src_table?`<div class="callout" style="background:var(--soft);margin-bottom:12px">${ic('info')}<div>Raised from the ${esc(srcLabel(c.src_table).toLowerCase())} <b>${esc(trunc(labelOf(c.src_table,byId(c.src_table,c.src_id)||{}),70))}</b>. The action remembers it.</div></div>`:'';
+  const from=c.src_table?`<div class="callout" style="background:var(--soft);margin-bottom:12px">${ic('info')}<div>Raised from the ${esc(srcLabel(c.src_table).toLowerCase())} <b>${esc(truncY(labelOf(c.src_table,byId(c.src_table,c.src_id)||{}),70))}</b>. The action remembers it.</div></div>`:'';
   let body='';
   if(p.mode==='new'){
     body=`<form id="pkform" onsubmit="return false"><div class="fgrid">
@@ -7692,20 +7693,20 @@ BTNS.activities=a=>(_btnA14?_btnA14(a):'')+(canDo('daily_actions','create')==='d
 function followBlock(key,r){
   const acts=(D().daily_actions||[]).filter(a=>a.src_table===key&&a.src_id===r.id).sort((a,b)=>String(b.action_date).localeCompare(String(a.action_date))),act=r.activity_id&&byId('activities',r.activity_id);
   const open=acts.filter(a=>!isDoneish(a.status)).length;
-  return `${act?`<p class="sm" style="margin-top:12px">Related activity: <a href="#" data-act="open" data-k="activities" data-id="${act.id}">${esc(trunc(labelOf('activities',act),80))}</a></p>`:`<p class="sm mut" style="margin-top:12px">No activity linked yet. Edit this ${esc(srcLabel(key).toLowerCase())} and choose the activity it belongs to.</p>`}
+  return `${act?`<p class="sm" style="margin-top:12px">Related activity: <a href="#" data-act="open" data-k="activities" data-id="${act.id}">${esc(truncY(labelOf('activities',act),80))}</a></p>`:`<p class="sm mut" style="margin-top:12px">No activity linked yet. Edit this ${esc(srcLabel(key).toLowerCase())} and choose the activity it belongs to.</p>`}
   <div class="ch" style="margin-top:14px"><h3>Follow-up actions (${acts.length})${open?` · ${open} open`:''}</h3><span class="sp"></span>${canDo('daily_actions','create')==='deny'?'':`<button class="btn s" data-act="actpick" data-src="${key}" data-sid="${r.id}">${ic('plus',14)} Add action</button>`}</div>
   ${acts.length?`<div class="list">${acts.slice(0,8).map(a=>`<div class="item" data-act="open" data-k="daily_actions" data-id="${a.id}"><span class="t" style="flex:1;min-width:0">${esc(a.title)}</span><span class="sm mut">${esc(fmtS(a.action_date))}</span>${badge(a.status)}</div>`).join('')}</div>`:'<p class="sm mut">Nothing raised yet. Turn the corrective or mitigating step into a Daily Action so it gets done.</p>'}`}
 AN_TABLES.forEach(k=>{const x=EXTRA[k];EXTRA[k]=r=>(x?x(r):'')+followBlock(k,r)});
 /* an action raised from a record says so */
 const _exDA14=EXTRA.daily_actions;
-EXTRA.daily_actions=x=>(_exDA14?_exDA14(x):'')+(x.src_table&&byId(x.src_table,x.src_id)?`<p class="sm" style="margin-top:8px">Raised from the ${esc(srcLabel(x.src_table).toLowerCase())}: <a href="#" data-act="open" data-k="${x.src_table}" data-id="${x.src_id}">${esc(trunc(labelOf(x.src_table,byId(x.src_table,x.src_id)),80))}</a></p>`:'');
+EXTRA.daily_actions=x=>(_exDA14?_exDA14(x):'')+(x.src_table&&byId(x.src_table,x.src_id)?`<p class="sm" style="margin-top:8px">Raised from the ${esc(srcLabel(x.src_table).toLowerCase())}: <a href="#" data-act="open" data-k="${x.src_table}" data-id="${x.src_id}">${esc(truncY(labelOf(x.src_table,byId(x.src_table,x.src_id)),80))}</a></p>`:'');
 
 /* an Activity: everything analysed about it */
 const _exAct14=EXTRA.activities;
 EXTRA.activities=a=>(_exAct14?_exAct14(a):'')+(()=>{
   const sets=[['problems','Problems','probStatus'],['risks','Risks','riskStatus'],['processes','Processes','procStatus'],['improvements','Improvements','impStatus']].map(([t,l])=>[t,l,(D()[t]||[]).filter(r=>r.activity_id===a.id)]),n=sets.reduce((s,x)=>s+x[2].length,0);
   const add=(t,l)=>canDo(t,'create')==='deny'?'':`<button class="btn s" data-act="new" data-k="${t}" data-add='${esc(JSON.stringify({activity_id:a.id,project_id:a.project_id||undefined,portfolio_id:a.portfolio_id||undefined}))}'>${ic('plus',13)} ${esc(MOD[t].one)}</button>`;
-  return `<div class="ch" style="margin-top:18px"><h3>Analysis &amp; improvement (${n})</h3><span class="sp"></span>${['problems','risks','improvements'].map(t=>add(t)).join('')}</div>${n?`<div class="list">${sets.flatMap(([t,l,rows])=>rows.slice(0,6).map(r=>`<div class="item" data-act="open" data-k="${t}" data-id="${r.id}"><span class="badge b-slate">${esc(MOD[t].one)}</span><span class="t" style="flex:1;min-width:0">${esc(trunc(labelOf(t,r),80))}</span>${badge(r.status)}</div>`)).join('')}</div>`:'<p class="sm mut">No problems, risks or improvements linked yet.</p>'}`})();
+  return `<div class="ch" style="margin-top:18px"><h3>Analysis &amp; improvement (${n})</h3><span class="sp"></span>${['problems','risks','improvements'].map(t=>add(t)).join('')}</div>${n?`<div class="list">${sets.flatMap(([t,l,rows])=>rows.slice(0,6).map(r=>`<div class="item" data-act="open" data-k="${t}" data-id="${r.id}"><span class="badge b-slate">${esc(MOD[t].one)}</span><span class="t" style="flex:1;min-width:0">${esc(truncY(labelOf(t,r),80))}</span>${badge(r.status)}</div>`)).join('')}</div>`:'<p class="sm mut">No problems, risks or improvements linked yet.</p>'}`})();
 /* open items show up on the dashboard bell */
 const _alerts14=alerts;alerts=function(){const out=_alerts14(),t=todayS();
   (D().problems||[]).filter(p=>!['Verified','Closed'].includes(p.status)&&p.severity==='Critical'&&!(D().daily_actions||[]).some(a=>a.src_table==='problems'&&a.src_id===p.id)).slice(0,3).forEach(p=>out.push({tone:'red',t:'Critical problem without an action',m:p.title,k:'problems',id:p.id}));return out};
@@ -17544,7 +17545,7 @@ function pdfOptsHtml(){
   const tb=doc.tables.map((t,i)=>pdfO(i,pdfTblLabel(doc,t,i),p.tableIdx)).join(''),listOpt=doc.csv?'':pdfO(-1,'List · one record per line (agenda, to-do list, notes)',p.tableIdx);
   const kind=p.t,d=p.def||{};
   const sel=(key,label,opts,help)=>`<div class="fld"><label for="pdf_d_${key}">${esc(label)}</label><select class="in" id="pdf_d_${key}" data-change="pdfdef" data-k="${key}">${opts}</select>${help?`<p class="help">${esc(help)}</p>`:''}</div>`;
-  const refOpts=(t,cur,filter)=>`<option value="">— none —</option>`+(D()[t]||[]).filter(filter||(()=>true)).slice().sort((a,b)=>labelOf(t,a).localeCompare(labelOf(t,b))).slice(0,400).map(r=>pdfO(r.id,trunc(labelOf(t,r),60),cur)).join('');
+  const refOpts=(t,cur,filter)=>`<option value="">— none —</option>`+(D()[t]||[]).filter(filter||(()=>true)).slice().sort((a,b)=>labelOf(t,a).localeCompare(labelOf(t,b))).slice(0,400).map(r=>pdfO(r.id,truncY(labelOf(t,r),60),cur)).join('');
   const optsOf=(f,cur)=>`<option value="">Use the app’s default</option>`+optList(f).map(o=>pdfO(o[0],o[1],cur)).join('');
   const fp=pdfField(p.t,'priority'),fs=pdfField(p.t,'status');
   let defs='';
@@ -18629,7 +18630,7 @@ function hpTabWork(){
   if(h.act&&!byId('activities',h.act))h.act='';
   if(!acts.length)return `<div class="empty"><b>No open Activity yet</b>High performance is shown on real work. Add an Activity, then come back to see how ready it is.<br><button class="btn p" data-act="new" data-k="activities">${ic('plus')} New activity</button></div>`;
   return `<div class="card"><div class="ch"><h3>How ready is this Activity?</h3></div>
-   <div class="fld" style="max-width:520px"><label for="hp_act">Activity</label><select class="in" id="hp_act" data-change="hpactsel"><option value="">— choose an Activity —</option>${acts.map(a=>`<option value="${a.id}" ${h.act===a.id?'selected':''}>${esc(trunc(labelOf('activities',a),70))}</option>`).join('')}</select></div>
+   <div class="fld" style="max-width:520px"><label for="hp_act">Activity</label><select class="in" id="hp_act" data-change="hpactsel"><option value="">— choose an Activity —</option>${acts.map(a=>`<option value="${a.id}" ${h.act===a.id?'selected':''}>${esc(truncY(labelOf('activities',a),70))}</option>`).join('')}</select></div>
    <div id="hp_work" style="margin-top:12px">${hpWorkOut()}</div></div>`}
 CHG.hpactsel=el=>{HP().act=el.value;const o=$('#hp_work');if(o)o.innerHTML=hpWorkOut()};
 CHG.hppick=el=>{HP().pick=hpP(el.value)?el.value:'clarity';const o=$('#hp_work');if(o)o.innerHTML=hpWorkOut();const s=$('#hp_pick');if(s)s.focus()};
@@ -25405,7 +25406,7 @@ agApply=async function(src,it,rules,dry){
  const fl=MOD.problems.fields,ia=fl.findIndex(x=>x.k==='activity_id');
  if(!fl.some(x=>x.k==='meeting_id'))fl.splice((ia<0?fl.length-1:ia+1),0,F('meeting_id','Found in meeting','ref','The meeting where this finding was raised. The problem then shows up inside that meeting. Leave empty if it did not come from a meeting.',{ref:'meetings'}));
  const addBtn=(add,label)=>canDo('problems','create')==='deny'?'':`<button class="btn s" data-act="new" data-k="problems" data-add='${esc(JSON.stringify(add))}'>${ic('plus',13)} ${esc(label||'Finding')}</button>`;
- const row=r=>`<div class="item" data-act="open" data-k="problems" data-id="${r.id}"><span class="badge b-slate">${esc(r.severity||'Problem')}</span><span class="t" style="flex:1;min-width:0">${esc(trunc(labelOf('problems',r),80))}</span>${badge(r.status)}</div>`;
+ const row=r=>`<div class="item" data-act="open" data-k="problems" data-id="${r.id}"><span class="badge b-slate">${esc(r.severity||'Problem')}</span><span class="t" style="flex:1;min-width:0">${esc(truncY(labelOf('problems',r),80))}</span>${badge(r.status)}</div>`;
  /* a meeting lists its findings and can add many */
  const _exM=EXTRA.meetings;
  EXTRA.meetings=m=>(_exM?_exM(m):'')+(()=>{const rows=(D().problems||[]).filter(p=>p.meeting_id===m.id);
@@ -25413,8 +25414,8 @@ agApply=async function(src,it,rules,dry){
  /* a problem links back to its meeting and activity */
  const _exP=EXTRA.problems;
  EXTRA.problems=p=>{const m=byId('meetings',p.meeting_id),a=byId('activities',p.activity_id),l=[];
-  if(m)l.push(`Found in meeting: <a href="#" data-act="open" data-k="meetings" data-id="${m.id}">${esc(trunc(labelOf('meetings',m),80))}</a>`);
-  if(a)l.push(`Activity: <a href="#" data-act="open" data-k="activities" data-id="${a.id}">${esc(trunc(labelOf('activities',a),80))}</a>`);
+  if(m)l.push(`Found in meeting: <a href="#" data-act="open" data-k="meetings" data-id="${m.id}">${esc(truncY(labelOf('meetings',m),80))}</a>`);
+  if(a)l.push(`Activity: <a href="#" data-act="open" data-k="activities" data-id="${a.id}">${esc(truncY(labelOf('activities',a),80))}</a>`);
   return (_exP?_exP(p):'')+(l.length?`<p class="sm" style="margin-top:12px">${l.join(' · ')}</p>`:'')};
  /* Risk, Process and Improvement: the findings raised on the same activity, and a way to add one */
  ['risks','processes','improvements'].forEach(t=>{const _x=EXTRA[t];
@@ -26335,7 +26336,7 @@ function linksHtml(s){
   const used=(s.links||[]);
   return `<div id="fwlinks"><div class="row" style="flex-wrap:wrap;gap:6px">${used.length?used.map((l,i)=>`<span class="badge b-gray" style="gap:6px">${esc((LNK.find(x=>x[0]===l.t)||[0,l.t])[1])} · ${esc(trunc(refLabel(l.t,l.id),64))} <a href="#" data-act="fwopenrec" data-k="${l.t}" data-id="${l.id}" title="Open the record">open</a> <a href="#" data-act="fwunlink" data-sid="${s.id}" data-i="${i}" title="Remove the link">×</a></span>`).join(''):'<span class="sm mut">Not linked to any record.</span>'}</div>
   <div class="toolbar" style="margin-top:8px"><select class="in" id="fwlt" data-change="fwlt" aria-label="Kind of record">${LNK.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select><select class="in" id="fwlr" aria-label="Record" style="min-width:200px;flex:1">${recOpts(LNK[0][0])}</select><button class="btn" data-act="fwlink" data-sid="${s.id}">Link</button></div></div>`}
-function recOpts(k){const m=MOD[k];return ((D()[m.t])||[]).slice(0,300).map(r=>`<option value="${esc(r.id)}">${esc(trunc(labelOf(m.t,r),70))}</option>`).join('')||'<option value="">No records</option>'}
+function recOpts(k){const m=MOD[k];return ((D()[m.t])||[]).slice(0,300).map(r=>`<option value="${esc(r.id)}">${esc(truncY(labelOf(m.t,r),70))}</option>`).join('')||'<option value="">No records</option>'}
 CHG.fwlt=el=>{const r=document.getElementById('fwlr');if(r)r.innerHTML=recOpts(el.value)};
 function sessHtml(s){
   const f=FWM[s.fw];
@@ -29030,6 +29031,7 @@ ACT.goallinksave=async el=>{const id=($('#gkpi')||{}).value,g=byId('goals',S.gk)
 ACT.kpiaddact=el=>{const k=byId('kpis',el.dataset.id);if(!k)return;openForm('activities',null,{kpi_id:k.id,goal_id:k.goal_id||null,portfolio_id:areaOf('kpis',k)||k.portfolio_id||null})};
 
 /* KPIs often share a name across years or life areas: every dropdown and chip now says which one it is */
+MOD.goals.lab=r=>{const y=String(r.end_date||r.start_date||'').slice(0,4),t=String(r.title||'');return /^\d{4}$/.test(y)&&!/\b\d{4}\s*$/.test(t)?t+' · '+y:t};
 MOD.kpis.lab=r=>{let t=String(r.name||'')+(r.year?' · '+r.year:'')+(r.period&&r.period!=='Annual'?' '+r.period:'');
   const same=(D().kpis||[]).filter(x=>x.id!==r.id&&x.name===r.name&&String(x.year||'')===String(r.year||''));
   if(same.length){const a=areaOf('kpis',r),an=a&&byId('portfolios',a);if(an)t+=' · '+an.name;
