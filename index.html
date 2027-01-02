@@ -437,7 +437,7 @@ html[lang="id"] .vg-twin-id{display:none}
    ===================================================================== */
 const APP_NAME='Polaris One',APP_WORD='Polaris One',APP_TAG='Where direction meets time',APP_TAG_ID='Tempat arah bertemu waktu';
 /* Shown in the header. Change these two lines for every new delivery. */
-const APP_VERSION='4.0',APP_REV='11',APP_DATE='2027-01-01';
+const APP_VERSION='4.0',APP_REV='12',APP_DATE='2027-01-01';
 const VL=rev=>'v'+APP_VERSION+'.'+rev;
 const bootT=(en,id)=>{let l='en';try{l=localStorage.getItem('po_lang')||'en'}catch(e){}return l==='id'?id:en};
 const bootName=t=>{const k=Object.keys(MOD).find(x=>MOD[x].t===t);const en=k?(MOD[k].many||MOD[k].one):(t==='master_data'?'Master data':t==='audit_log'?'Audit trail':t.replace(/_/g,' '));return bootT(en,(typeof i18nTxt==='function'&&i18nTxt(en))||en)};
@@ -28359,6 +28359,7 @@ function ngArchiveLater(t,page,why){if(!page||!NG_T.includes(t)||!ngReady(t))ret
     return res}})();
 /* ---- Rev 141: one Life area focus, chosen on Home, followed by the lists and reports (the chip shows it; forms are never filtered) ---- */
 (function(){FOCUS_ROUTES.forEach(r=>{const v=VIEWS[r];if(typeof v!=='function')return;VIEWS[r]=function(){const h=String(v.apply(this,arguments));return focusChip()+h}})})();
+RELEASE_NOTES.unshift({rev:'12',date:'2027-01-02',groups:[{t:'Reflection',items:[['One reflection across devices','Before the popup or reminder shows, the app checks your saved reflections on the server. If you already wrote today on your phone, the laptop stays quiet and the reminder is cleared. A reminder notification is shown once a day at the reflection hour if you allowed notifications.']]}]});
 RELEASE_NOTES.unshift({rev:'11',date:'2027-01-02',groups:[{t:'Reflection',items:[['Evening reflection popup','At your reflection hour the app opens an evening reflection once a day: write your story, see the actions and proof of today and your open problems, and follow agent suggestions (plan tomorrow, add proof, record a problem). Later, skip, or turn the popup off in Settings › Motivation.']]}]});
 RELEASE_NOTES.unshift({rev:'10',date:'2027-01-02',groups:[{t:'Phone',items:[['New button at the bottom right','On a phone, the New button of a table now floats at the bottom right, just above the quick-add button. On a laptop it stays in the toolbar above the table.']]}]});
 RELEASE_NOTES.unshift({rev:'8',date:'2027-01-01',groups:[{t:'Home',items:[['Longer timeline','The home timeline has a wider name column and shows up to 8 projects and 16 activities.']]}]});
@@ -34534,7 +34535,7 @@ agApply=async function(src,it,rules,dry){
  ACT.rfsave=async()=>{const st=val('rf_story').slice(0,1500),it=val('rf_i').slice(0,300),w=val('rf_w'),b=val('rf_b');
   if(!st&&!it&&!w&&!b&&!val('rf_story'))return toast(L('Write at least one line.','Tulis setidaknya satu baris.'),1);
   const rf=(mot().refl||[]).filter(r=>r.day!==T());rf.push({day:T(),story:st,well:w,block:b,intent:it});
-  await motSet({refl:rf.slice(-90),rflDraft:null});try{closeModal(true)}catch(e){}
+  await motSet({refl:rf.slice(-90),rflDraft:null});clearNote();try{closeModal(true)}catch(e){}
   toast(L('Reflection saved','Refleksi tersimpan'));cele(L('Reflection saved. Rest well.','Refleksi tersimpan. Istirahat yang cukup.'));setTimeout(motSync,400);renderView()};
  ACT.rfsnooze=async()=>{await draft();S.ui.rfSnooze=Date.now()+30*60000;try{closeModal(true)}catch(e){}};
  ACT.rfskip=async()=>{await draft();await motSet({rflSkip:T()});try{closeModal(true)}catch(e){}toast(L('Skipped for today. You can still write it in My journey.','Dilewati hari ini. Anda tetap bisa menulisnya di Perjalanan saya.'))};
@@ -34551,7 +34552,18 @@ agApply=async function(src,it,rules,dry){
  /* the popup at the reflection hour */
  function due(){try{const m=mot();if(m.rpop===false||!S.profile||typeof isKid==='function'&&isKid())return false;if(!document.getElementById('view'))return false;
    if(!after()||done()||m.rflSkip===T())return false;if(S.ui.rfSnooze&&Date.now()<S.ui.rfSnooze)return false;if(document.querySelector('#layer .mback'))return false;return true}catch(e){return false}}
- const tick=()=>{if(due())openRefl()};
+ let lastPull=0;
+ async function pull(){if(Date.now()-lastPull<45000)return;lastPull=Date.now();try{const pr=await DB.getProfile(),sm=pr&&pr.prefs&&pr.prefs.mot;if(!sm||typeof sm!=='object')return;
+   const cur=mot(),by={};(cur.refl||[]).concat(sm.refl||[]).forEach(r=>{if(r&&r.day)by[r.day]=r});
+   const refl=Object.values(by).sort((a,b)=>a.day.localeCompare(b.day)).slice(-90),skip=[cur.rflSkip,sm.rflSkip].filter(Boolean).sort().pop()||null;
+   S.profile.prefs=Object.assign({},S.profile.prefs||{},{mot:Object.assign({},cur,{refl,rflSkip:skip})})}catch(e){}}
+ async function notify(){try{const t=T(),k='po-refl-'+t;if(S.ui.rfNote===t||localStorage.getItem('po.rfnote')===t)return;
+   if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+   if(done()||mot().rflSkip===t)return;localStorage.setItem('po.rfnote',t);S.ui.rfNote=t;
+   const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(),o={body:L('Tell how today went: your story, proof and problems.','Ceritakan harimu: cerita, bukti dan masalah.'),tag:k,icon:'icon-192.png'};
+   if(reg&&reg.showNotification)await reg.showNotification(L('Evening reflection','Refleksi malam'),o);else new Notification(L('Evening reflection','Refleksi malam'),o)}catch(e){}}
+ async function clearNote(){try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg&&reg.getNotifications){(await reg.getNotifications()).filter(n=>/^po-refl-/.test(n.tag)).forEach(n=>n.close())}}catch(e){}}
+ const tick=async()=>{try{if(!after())return;await pull();if(done()){clearNote();return}await notify();if(due())openRefl()}catch(e){}};
  setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tick,1500)});setTimeout(tick,9000);
  /* Journey tab: the same form instead of the three short questions */
  const oj=VIEWS['growth/journey'];
